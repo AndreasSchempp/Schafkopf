@@ -246,6 +246,8 @@ h1{font-size:1.9rem}
 select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
 .fbitem{border-top:1px solid var(--line);padding:8px 0}
 .fbitem .hint{margin:0}
+.beta{display:inline-block;vertical-align:middle;font:600 11px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 7px;border-radius:999px;background:var(--sE,#a0652f);color:#fff;margin-left:6px}
+.betanote{margin:2px 0 6px;font-size:12.5px;opacity:.8}
 .whobar{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card,transparent)}
 .whobar .hint{margin:0 0 8px}
 .whobar .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -283,7 +285,6 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
 .safebox{display:flex;flex-direction:column;gap:12px}
 .okline{color:var(--accent);font-weight:600}
 </style>
-</head><body>
 
 <main class="wrap" id="wrap">
   <section id="secSetup" hidden aria-labelledby="h-setup">
@@ -308,7 +309,8 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
   <header class="top">
     <div>
       <p class="kicker"><span class="sp sE">♣</span><span class="sp sG">♠</span><span class="sp sH">♥</span><span class="sp sS">♦</span> Die Runde im Wirtshaus</p>
-      <h1>Schafkopf-Tabelle</h1>
+      <h1>Schafkopf-Tabelle <span class="beta">Beta</span></h1>
+      <p class="betanote">Testversion: Bitte Ergebnisse gegenprüfen und Fehler unter „Mehr → Feedback“ melden.</p>
       <p class="sub" id="sub">Lädt …</p>
     </div>
     <div class="acts"><span class="pill" id="geber"></span><button type="button" class="btn end" id="endBtn" disabled>Runde abrechnen</button></div>
@@ -320,8 +322,8 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
   <details class="settings" id="roundBox">
     <summary id="roundSum">Runde</summary>
     <div class="setbody">
-      <label class="f" for="r-place">Ort (optional)<input type="text" id="r-place" maxlength="40" autocomplete="off"></label>
       <div class="chips" id="placeChips"></div>
+      <label class="f" for="r-place">Ort (optional)<input type="text" id="r-place" maxlength="40" autocomplete="off"></label>
       <p class="hint" style="margin:0">Die Runde heißt automatisch nach Monat und Nummer, zum Beispiel „Dezember 2“. Der Ort erscheint in Abrechnung, Verlauf und Export.</p>
     </div>
   </details>
@@ -453,6 +455,9 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
       <p>Eine einzelne HTML-Datei mit HTML, CSS und JavaScript, ohne Build-Werkzeuge. Speicherung: im Browser (localStorage), im Claude-Artifact in dessen Datenbank, in der Online-Variante in Google Firestore (Hosting über GitHub Pages). PDFs erzeugt ein eigener PDF-Schreiber.</p>
       <h3>Verlauf</h3>
       <ul>
+        <li><strong>v44:</strong> Hinweis &bdquo;Beta / Testversion&ldquo; im Kopf der Seite.</li>
+        <li><strong>v43:</strong> Nach jeder Rundenabrechnung startet der Einrichtungsassistent wieder (vier Schritte: Sitzordnung und Namen; Geber und Schreiber; Spielformen und Laufende; Tarife). Ort als feste Auswahl: W111, Klingen, Würzburg, Augsburg West. Startseite ist immer &bdquo;Spielen&ldquo;.</li>
+        <li><strong>v42:</strong> Laufende ohne Klickfelder (nur Plus/Minus), Ort-Verlauf als Buttons entfernt.</li>
         <li><strong>v41:</strong> Eingabe: Laufende als Schnellwahl direkt im Formular, Ergebnis als zwei gro&szlig;e Knöpfe, &bdquo;Als Vorlage&ldquo; &uuml;bernimmt das letzte Spiel. Auswertung: Sauspiel-Paare, Serien, Geber und Abendsiege.</li>
         <li><strong>v40:</strong> Papierkorb f&uuml;r gel&ouml;schte Spiele und Runden, Datensicherung als Datei (mit Einspielen und automatischen Tagessicherungen), Admin-PIN gegen versehentliches L&ouml;schen, Warnung bei Speicherproblemen und besch&auml;digten Daten. Rechenlogik mit &uuml;ber 69.000 Testf&auml;llen abgesichert.</li>
         <li><strong>v39:</strong> Layout &uuml;berarbeitet: kompakter Kopf, Foto auf der Seite Stand, Spielkarten mit voller Textbreite, Spielerwahl im 2er-Raster, letztes Spiel mit &bdquo;R&uuml;ckg&auml;ngig&ldquo; auf der Seite Spielen, Feedback vor dem Protokoll.</li>
@@ -497,9 +502,9 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
   var settings=clone(DEFAULTS), games=[], rounds=[], seen=0, mode='pending';
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['archive','Archiv','☰'],['set','Mehr','⚙']];
-  (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='41'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='41', evalScope='all', feedback=[], fbKind='bug';
-  try{ var tv0=localStorage.getItem('schafkopf-tab'); if(TABS.some(function(t){return t[0]===tv0;})) tab=tv0; }catch(e){}
+  (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='44'; })();
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='44', evalScope='all', feedback=[], fbKind='bug';
+  /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   var form=freshForm('sau'), editId=null;
   var ev={kind:'pen',who:null,label:'',amt:50,to:'kasse'}, evEditId=null;
@@ -1241,7 +1246,7 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
       var fr=lfree(form.type,s), cnt=lcount(form,s);
       if(form.add!=='sie'){
         var lq=[0], lq0=lmin(form.type), lqi; for(lqi=lq0;lqi<=lmax(form.type);lqi++) lq.push(lqi);
-        h+='<fieldset><legend>Laufende</legend><div class="chips lchips">'+lq.map(function(v){ return '<button type="button" class="chip" id="c-lq-'+v+'" data-act="lset" data-v="'+v+'" aria-pressed="'+(form.lauf===v)+'">'+(v===0?'keine':v)+'</button>'; }).join('')+'</div><div class="step"><button type="button" class="btn" id="l-minus" data-act="lm" aria-label="Ein Laufender weniger"'+(form.lauf===0?' disabled':'')+'>−</button><output id="l-val" aria-live="polite">'+form.lauf+'</output><button type="button" class="btn" id="l-plus" data-act="lp" aria-label="Ein Laufender mehr"'+(form.lauf>=lmax(form.type)?' disabled':'')+'>+</button><span class="hint" id="l-hint">'+lauInfo(form.lauf,cnt,fr)+'</span></div></fieldset>';
+        h+='<fieldset><legend>Laufende</legend><div class="step"><button type="button" class="btn" id="l-minus" data-act="lm" aria-label="Ein Laufender weniger"'+(form.lauf===0?' disabled':'')+'>−</button><output id="l-val" aria-live="polite">'+form.lauf+'</output><button type="button" class="btn" id="l-plus" data-act="lp" aria-label="Ein Laufender mehr"'+(form.lauf>=lmax(form.type)?' disabled':'')+'>+</button><span class="hint" id="l-hint">'+lauInfo(form.lauf,cnt,fr)+'</span></div></fieldset>';
       }
     }
     if(form.type!=='ramsch'&&form.type!=='kreuz'){
@@ -1424,7 +1429,7 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
       h+='</div><div class="hint" style="margin:6px 0 0">Gesamtwertung: '+ab.players.map(function(p){ return esc(p.name)+' '+fmt(p.total,true); }).join(' · ')+'. Bereits gezahlt wird je Runde, hier nur zur Übersicht.</div></div>';
     }
     h+='<p class="hint" style="margin:10px 0 0">Bezahlt werden Minusbeträge. Unabhängig vom Stand zahlt zusätzlich der Letzte '+fmt(settings.t.z1)+', der Vorletzte '+fmt(settings.t.z2)+' und der davor '+fmt(settings.t.z3)+'. Der Erste zahlt nichts, außer er hat Strafen. Die Summe inklusive Strafen wird auf den nächsten vollen Euro aufgerundet. Bei Gleichstand zahlen alle den höheren Zuschlag.</p>';
-    h+='<div class="abr-acts"><div class="abr-two"><button type="button" class="btn" id="abr-pdf" data-pdf="latest">PDF speichern</button><button type="button" class="btn" id="abr-share" data-share="latest">Text kopieren (WhatsApp)</button></div><p class="hint" style="margin:0">Die PDF wird in den Downloads deines Geräts abgelegt. Je nach Gerät fragt es dich nach dem Speicherort.</p><button type="button" class="btn primary wide" id="abr-close">Fertig, nächste Runde</button><button type="button" class="btn small linkish" id="abr-setup">Spieler oder Regeln ändern</button></div>';
+    h+='<div class="abr-acts"><div class="abr-two"><button type="button" class="btn" id="abr-pdf" data-pdf="latest">PDF speichern</button><button type="button" class="btn" id="abr-share" data-share="latest">Text kopieren (WhatsApp)</button></div><p class="hint" style="margin:0">Die PDF wird in den Downloads deines Geräts abgelegt. Je nach Gerät fragt es dich nach dem Speicherort.</p><button type="button" class="btn primary wide" id="abr-close">Weiter: Regeln für die nächste Runde</button><button type="button" class="btn small linkish" id="abr-setup">Spieler oder Regeln ändern</button></div>';
     setHtml('abr',h);
   }
   function renderArchive(){
@@ -2009,7 +2014,7 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
 
   /* ---------- Einrichtung (Assistent) ---------- */
   function openWizard(auto){
-    draft={n:settings.n,names:settings.names.slice(),order:settings.order.slice(),d0:settings.d0,forms:clone(settings.forms),free:clone(settings.free)};
+    draft={n:settings.n,names:settings.names.slice(),order:settings.order.slice(),d0:settings.d0,forms:clone(settings.forms),free:clone(settings.free),t:clone(settings.t),me:me};
     wizStep=1; wizOpen=true; wizAuto=!!auto; stillTries=0; dodgePos=null;
     fixDraft(); renderAll(); renderWiz();
   }
@@ -2033,15 +2038,16 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
   function finishWizard(){
     cleanNames(); fixDraft();
     settings.n=draft.n; settings.names=draft.names.slice(); settings.order=draft.order.slice(); settings.d0=draft.d0;
-    settings.forms=clone(draft.forms); settings.free=clone(draft.free); settings.setup=true;
+    settings.forms=clone(draft.forms); settings.free=clone(draft.free); settings.t=clone(draft.t); settings.setup=true;
     store.saveSettings(); syncSettings();
+    if(draft.me&&draft.me!==me) setMe(draft.me);
     closeWizard();
     showStatus('Einrichtung gespeichert.','',2500);
   }
   function renderWiz(){
     var d=draft, q=wseq(), h='', k;
     function chip(attr,id,label,on,extra){ return '<button type="button" class="chip" id="'+id+'" '+attr+' aria-pressed="'+on+'"'+(extra||'')+'>'+label+'</button>'; }
-    h+='<p class="hint" style="margin:0">Schritt '+wizStep+' von 3</p>';
+    h+='<p class="hint" style="margin:0">Schritt '+wizStep+' von 4</p>';
     if(wizStep===1){
       h+='<fieldset><legend>Anzahl Spieler</legend><div class="chips">'+chip('data-wn="4"','w-n-4','4 Spieler',d.n===4)+chip('data-wn="5"','w-n-5','5 Spieler (einer setzt aus)',d.n===5)+'</div></fieldset>';
       h+='<fieldset><legend>Sitzordnung und Namen</legend><ol class="olist">';
@@ -2056,6 +2062,15 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
       h+='<fieldset><legend>Wer gibt zuerst?</legend><div class="chips">';
       q.forEach(function(id){ h+=chip('data-wd0="'+id+'"','w-d0-'+id,'<span class="dot" style="background:var(--p'+(id+1)+')"></span>'+esc(d.names[id]),d.d0===id); });
       h+='</div></fieldset>';
+      h+='<fieldset><legend>Wer schreibt?</legend><div class="chips">';
+      q.forEach(function(id){ h+=chip('data-wme="'+esc(d.names[id])+'"','w-me-'+id,esc(d.names[id]),d.me===d.names[id]); });
+      h+=chip('data-wme="Gast"','w-me-gast','Gast',d.me==='Gast');
+      h+='</div><p class="hint" style="margin:8px 0 0">Der Schreiber wird bei jedem Eintrag mitgespeichert.</p></fieldset>';
+    }else if(wizStep===4){
+      var TF=[['sau','Sauspiel'],['wenz','Wenz'],['geier','Geier'],['fwenz','Farbwenz'],['solo','Solo'],['ramsch','Ramsch'],['kreuz','Über Kreuz'],['step','Schneider / Schwarz (je Stufe)'],['lauf','Laufende (je Stück)'],['z1','Zuschlag Letzter'],['z2','Zuschlag Vorletzter'],['z3','Zuschlag davor']];
+      h+='<fieldset><legend>Tarif in Euro</legend><div class="grid2">'+TF.map(function(x){
+        return '<label class="f" for="w-t-'+x[0]+'">'+x[1]+'<input type="number" id="w-t-'+x[0]+'" data-wt="'+x[0]+'" min="0" max="50" step="0.05" inputmode="decimal" value="'+((d.t[x[0]]||0)/100).toFixed(2)+'"></label>';
+      }).join('')+'</div><p class="hint" style="margin:8px 0 0">Neue Tarife gelten nur für neue Spiele. Eingetragene Spiele behalten ihre Beträge.</p></fieldset>';
     }else{
       h+='<fieldset><legend>Welche Spielformen sind erlaubt?</legend><div class="chips">';
       TKEYS.forEach(function(key){ h+=chip('data-wf="'+key+'"','w-f-'+key,TYPES[key].label,!!d.forms[key]); });
@@ -2070,7 +2085,7 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
     h+='<button type="button" class="btn" id="w-later" data-wact="later">'+(settings.setup?'Abbrechen':'Später')+'</button>';
     h+='<span style="flex:1"></span>';
     if(wizStep>1) h+='<button type="button" class="btn" id="w-back" data-wact="back">Zurück</button>';
-    h+=wizStep<3?'<button type="button" class="btn primary" id="w-next" data-wact="next">Weiter</button>':'<button type="button" class="btn primary" id="w-finish" data-wact="finish">Fertig</button>';
+    h+=wizStep<4?'<button type="button" class="btn primary" id="w-next" data-wact="next">Weiter</button>':'<button type="button" class="btn primary" id="w-finish" data-wact="finish">Fertig</button>';
     h+='</div>';
     lastHtml.wiz=h; $('wiz').innerHTML=h;
   }
@@ -2142,14 +2157,15 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
     ['std','wg'].forEach(function(x){var e3=$('t-free-'+x); if(e3&&e3!==ae) e3.value=settings.free[x];});
   }
 
+  var PLACES=['W111','Klingen','Würzburg','Augsburg West'];
   function renderRound(){
     var nm=curRoundName(), pl=(settings.roundPlace||'').trim();
     var sum=$('roundSum'), t='Runde: '+nm+(pl?' · '+pl:'');
     if(sum.textContent!==t) sum.textContent=t;
     var ae=document.activeElement, b=$('r-place');
     if(ae!==b&&b.value!==(settings.roundPlace||'')) b.value=settings.roundPlace||'';
-    var rp=recentPlaces(), cur=(settings.roundPlace||'').trim();
-    setHtml('placeChips',rp.map(function(x,i){ return '<button type="button" class="chip" id="pl-'+i+'" data-place="'+esc(x)+'" aria-pressed="'+(x===cur)+'">'+esc(x)+'</button>'; }).join(''));
+    var cur=(settings.roundPlace||'').trim();
+    setHtml('placeChips',PLACES.map(function(x,i){ return '<button type="button" class="chip" id="pl-'+i+'" data-place="'+esc(x)+'" aria-pressed="'+(x===cur)+'">'+esc(x)+'</button>'; }).join(''));
   }
   function applyTab(){
     TABS.forEach(function(t){
@@ -2326,7 +2342,7 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
     if(b.dataset.share){ doShare(rounds[0],b); return; }
     if(b.id==='abr-close'||b.id==='abr-setup'){
       if(rounds[0]){ seen=rounds[0].ts; store.saveSeen(); }
-      if(b.id==='abr-setup') openWizard(false); else renderAll();
+      openWizard(false);
     }
   });
   $('abendBar').addEventListener('click',function(e){
@@ -2429,11 +2445,12 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
     if(b.dataset.wn){ draft.n=+b.dataset.wn; fixDraft(); renderWiz(); }
     else if(b.dataset.wmv){ wizMove(+b.dataset.pos,+b.dataset.wmv); }
     else if(b.dataset.wd0){ draft.d0=+b.dataset.wd0; renderWiz(); }
+    else if(b.dataset.wme){ draft.me=b.dataset.wme; renderWiz(); }
     else if(b.dataset.wf){
       var key=b.dataset.wf; draft.forms[key]=!draft.forms[key]; fixDraft(); renderWiz();
     }else if(b.dataset.wact){
       var a=b.dataset.wact;
-      if(a==='next'){ if(wizStep===1){cleanNames();fixDraft();} wizStep=Math.min(3,wizStep+1); renderWiz(); }
+      if(a==='next'){ if(wizStep===1){cleanNames();fixDraft();} wizStep=Math.min(4,wizStep+1); renderWiz(); }
       else if(a==='back'){ wizStep=Math.max(1,wizStep-1); renderWiz(); }
       else if(a==='finish'){ finishWizard(); }
       else if(a==='later'){ if(wizAuto) wizSkipped=true; closeWizard(); }
@@ -2452,6 +2469,7 @@ select,textarea{font:inherit;color:inherit;background:var(--surface);border:1px 
   $('wiz').addEventListener('input',function(e){
     var t=e.target;
     if(t.dataset&&t.dataset.wname!==undefined) draft.names[+t.dataset.wname]=t.value;
+    else if(t.dataset&&t.dataset.wt){ var c=Math.round(parseFloat(String(t.value).replace(',','.'))*100); if(!isNaN(c)&&c>=0&&c<=5000) draft.t[t.dataset.wt]=c; }
     else if(t.dataset&&t.dataset.wfree){ var v=parseInt(t.value,10); if(!isNaN(v)&&v>=0&&v<=8) draft.free[t.dataset.wfree]=v; }
   });
   $('evWrap').addEventListener('click',function(e){
