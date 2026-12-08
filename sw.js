@@ -1,6 +1,6 @@
 /* Schafkopf-Tabelle: einfacher Offline-Cache. Immer zuerst das Netz, damit neue Versionen sofort ankommen;
    ohne Netz die zuletzt geladene Fassung. Fremde Adressen (Firebase, Schriften) werden nicht angefasst. */
-var V='schafkopf-shell-2';
+var V='schafkopf-shell-8';
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(V).then(function(c){ return c.addAll(['./','./manifest.webmanifest','./icon-192.png']); }).catch(function(){}));
   self.skipWaiting();
