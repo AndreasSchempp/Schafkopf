@@ -1,0 +1,29 @@
+rules_version = '2';
+// Schafkopf-Tabelle: Firestore-Regeln (ab Version 0.55)
+// In der Firebase-Konsole unter Firestore Database -> Regeln komplett ersetzen und "Veröffentlichen".
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Nur Räume mit langem, zufälligem Code. Die Liste aller Räume kann niemand abfragen.
+    function okRoom(room) { return room.size() >= 10; }
+
+    match /rooms/{room}/{col}/{id} {
+      // Lesen: nur die Bereiche, die die App kennt
+      allow read: if okRoom(room)
+        && col in ['meta', 'games', 'rounds', 'log', 'trash', 'feedback', 'backups'];
+
+      // Neu anlegen: dieselben Bereiche, Einstellungen nur unter bekannten Namen
+      allow create: if okRoom(room)
+        && col in ['meta', 'games', 'rounds', 'log', 'trash', 'feedback', 'backups']
+        && (col != 'meta' || id in ['settings', 'seen', 'backups']);
+
+      // Ändern: nur Einstellungen, Spiele und Runden.
+      // Protokoll, Feedback und Sicherungen lassen sich nicht nachträglich verändern.
+      allow update: if okRoom(room)
+        && (col in ['games', 'rounds'] || (col == 'meta' && id in ['settings', 'seen', 'backups']));
+
+      // Löschen: nur Spiele, Runden und Papierkorb. Sicherungen und Protokoll nie.
+      allow delete: if okRoom(room) && col in ['games', 'rounds', 'trash'];
+    }
+  }
+}

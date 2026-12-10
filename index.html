@@ -379,6 +379,19 @@ header.top.slim{padding:0}
 .kpi b{font-size:var(--fs-m)}
 .kpi span{font-size:var(--fs-xs);line-height:1.15}
 .brandlogo{width:36px;height:36px;border-radius:9px;display:block}
+/* v55 */
+.updbar{position:fixed;left:0;right:0;top:0;z-index:90;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
+  background:var(--accent);color:var(--accent-fg);font-size:var(--fs-s);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.updbar .btn{background:var(--accent-fg);color:var(--accent);border:0;min-height:34px}
+.relnote{border:2px solid var(--accent);border-radius:14px;background:var(--surface);padding:12px 14px}
+.relnote h3{margin:0 0 6px;font-size:var(--fs-m)}
+.relnote ul,#relList ul{margin:0 0 8px;padding-left:20px;font-size:var(--fs-s)}
+.relnote li,#relList li{margin:2px 0}
+#relList h3{font-size:var(--fs-s);margin:12px 0 4px}
+#relList h3:first-child{margin-top:0}
+#themeChips .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.cbrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-s)}
 /* v48 */
 /* v53: ruhigere Seite Spielen */
 .wrap.tabbed #miniStand.empty{display:none}
@@ -473,6 +486,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
 .wsum td:first-child{font-size:var(--fs-xs)}
 </style>
 
+<div id="updBar" class="updbar" hidden role="status"><span id="updTxt">Neue Version verfügbar</span><button type="button" class="btn small" id="updGo">Jetzt laden</button></div>
 <main class="wrap" id="wrap">
   <div class="rauten" aria-hidden="true"></div>
 
@@ -620,12 +634,20 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
         <div class="acts"><button type="button" class="btn primary" id="bk-save">Sicherung als Datei speichern</button></div>
         <label class="f" for="bk-file">Sicherung einspielen (JSON-Datei)<input type="file" id="bk-file" accept=".json,application/json"></label>
         <div id="bkPreview"></div>
+        <div id="cloudBkWrap" hidden><h3 class="evh">Sicherungen in der gemeinsamen Datenbank</h3>
+        <p class="hint" style="margin:0">Nach jeder abgerechneten Runde automatisch. Diese Sicherungen kann niemand aus der App heraus löschen.</p>
+        <div id="cloudBk"></div>
+        <div class="acts"><button type="button" class="btn small" id="cbk-now">Jetzt sichern</button></div></div>
         <h3 class="evh">Automatische Sicherungen auf diesem Gerät</h3>
         <div id="snapList"></div>
       </div></details>
       <details class="settings" id="admBox"><summary>Admin</summary><div class="setbody" id="admBody"></div></details>
     </div>
   </section>
+  <details class="settings" id="themeBox"><summary>Darstellung</summary><div class="setbody">
+    <div class="chips" id="themeChips"><button type="button" class="chip" data-theme-set="auto">Wie Handy</button><button type="button" class="chip" data-theme-set="light">Hell</button><button type="button" class="chip" data-theme-set="dark">Dunkel</button></div>
+    <p class="hint" style="margin:8px 0 0">Gilt nur für dieses Gerät.</p>
+  </div></details>
   <h2 class="mh">Info</h2>
   <details class="settings" id="fbBox"><summary>Feedback (nur in der Beta-Phase)</summary><div class="setbody">
 <div class="card nb" id="secFb">
@@ -645,51 +667,14 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       <h3>Kurzanleitung</h3>
       <ol>
         <li>Spielen: Spieler, Spielart, Mitspieler und Ergebnis wählen, Laufende mit Plus und Minus, dann „Spiel eintragen“.</li>
-        <li>Rundenname und Ort stehen oben und lassen sich antippen und ändern.</li>
+        <li>Sitzordnung, Geber, Ort und Tarife legt ihr in der Einrichtung fest. Sie erscheint zu Beginn jedes Abends und nach jeder Abrechnung.</li>
         <li>„Runde abrechnen“ (unten auf der Seite Spielen) zweimal tippen. Danach zeigt die App eine Übersicht: „Weiter wie bisher“ oder einzelne Zeilen ändern. „Abend beenden“ schließt den Abend.</li>
         <li>Stand: aktueller Stand und das Ergebnis jeder Runde des Abends. Frühere Abrechnungen stehen darunter.</li>
         <li>Mehr: Tarife, Namen, Sicherung, Papierkorb und Feedback.</li>
       </ol>
   <details class="settings" id="devLog">
-    <summary>Entwicklungsprotokoll</summary>
-    <div class="setbody">
-      <p class="hint">Version <span id="devVer"></span>. Gemeinsam entwickelt von Andreas und Claude.</p>
-      <h3>Technik</h3>
-      <p>Eine einzelne HTML-Datei mit HTML, CSS und JavaScript, ohne Build-Werkzeuge. Speicherung: im Browser (localStorage), im Claude-Artifact in dessen Datenbank, in der Online-Variante in Google Firestore (Hosting über GitHub Pages). PDFs erzeugt ein eigener PDF-Schreiber.</p>
-      <h3>Verlauf</h3>
-      <ul>
-        <li><strong>v47:</strong> Neues Logo (App-Symbol, Kopfzeile).</li>
-        <li><strong>v46:</strong> Auswertung mit Tabellen statt Balken: Spieler im &Uuml;berblick, Ergebnis und Abrechnung (Spiele, Strafen, Platzzuschlag, Aufrunden), Nach Spielart, eigene Tabellen f&uuml;r Ramsch und &Uuml;ber Kreuz. Vorlage-Knopf entfernt, Feedback als Beta-Funktion.</li>
-        <li><strong>v54:</strong> Versionsnummer 0.54 im Kopf („Beta 0.54“) und unter Info.  Einheitliche Typografie: fünf Schriftgrößen (12, 14, 16, 20, 24 px), Zierschrift nur für Titel und Abschnittsüberschriften, Spielarten als gleich große Knöpfe in drei Spalten.</li>
-        <li><strong>v53:</strong> Zu Beginn jedes Abends startet die Einrichtung (Sitzordnung, Spiele, Tarife) mit „Weiter wie bisher“. Laufende öffnen „Zuschläge und Ansagen“ nicht mehr automatisch. Seite Spielen ruhiger: Stand-Leiste erst ab dem ersten Spiel, Geber als Textzeile mit „ändern“, Name nur noch unter Mehr, kleinere Klappzeilen, kein leerer Hinweis neben „Spiel eintragen“.</li>
-        <li><strong>v52:</strong> Neues Logo. Auswertung ohne Zeilenumbrüche in Tabellen: „Als Spieler“ als gewonnen/gespielt plus Ergebnis, Ramsch und Über Kreuz ohne Spalte „Gespielt“. Abrechnung als kleine Tabelle (Verlust im Spiel, Aufrunden, Platz-Zuschlag, Zu zahlen). Auf der Seite Spielen steht „2. Runde heute · Spiel 5“. Tout und Sie stehen unten bei „Zuschläge und Ansagen“. Auswertung: Geber-Zählung entfernt; neue Tabellen „Serien“ (inkl. aktueller Serie und längstem Warten auf ein eigenes Spiel) und „Rekorde“ (Serien, bestes und teuerstes Einzelspiel, beste und schlechteste Runde, höchster und tiefster Zwischenstand, meiste Laufende, bestes Sauspiel-Paar).</li>
-        <li><strong>v51:</strong> Ort wird in der Einrichtung gewählt (Schritt 2 und Übersicht nach der Abrechnung). Auf der Seite Spielen steht nur noch eine Textzeile; Korrekturen unter Mehr → Runde und Tarife. Aus einem geänderten Schritt führt „Zur Übersicht“ zurück.</li>
-        <li><strong>v50:</strong> Gruppenbild unten auf der Seite Auswertung. Ein alter, gespeicherter Ort wird beim Start nicht mehr übernommen.</li>
-        <li><strong>v49:</strong> Gruppenbild unter „Info und Anleitung“ statt unter Stand. Ort ist bei jeder neuen Runde leer. Auswertung überarbeitet: Kasse und tatsächlich gezahlte Beträge, Ø je Spiel (fair bei unterschiedlich vielen Spielen), Siegquote nach Rolle (Spieler, Mitspieler, Gegner), Prozentwerte erst ab 5 Spielen, Anteil je Spielart.</li>
-        <li><strong>v48:</strong> Benutzerfreundlichkeit: Kopfzeile immer oben, Mini-Stand in fester Sitzordnung mit Platznummer, „Runde abrechnen“ unten und dezent, Hinweise oben statt über dem Eintragen-Knopf, nach der Abrechnung eine Übersicht mit „Weiter wie bisher“, „Wer zahlt was“ unter Stand, Auswertung zeigt zuerst den aktuellen Abend, Tarife mit Komma, Verlauf als Standardgrafik, „Mehr“ in drei Gruppen. Gleichstand: es gilt der schlechtere Platz.</li>
-        <li><strong>v45:</strong> Schlanke Oberfl&auml;che: Kopfzeile mit rotem Beta-Hinweis, Spielen nur mit Eingaben (Runde und Ort klein oben, Abend beenden und Runde abrechnen nebeneinander), Stand kompakt mit Ergebnis je Runde, Archiv unter Stand, Auswertung in drei Abschnitten, Feedback und Anleitung in Mehr eingeklappt.</li>
-        <li><strong>v44:</strong> Hinweis &bdquo;Beta / Testversion&ldquo; im Kopf der Seite.</li>
-        <li><strong>v43:</strong> Nach jeder Rundenabrechnung startet der Einrichtungsassistent wieder (vier Schritte: Sitzordnung und Namen; Geber und Schreiber; Spielformen und Laufende; Tarife). Ort als feste Auswahl: W111, Klingen, Würzburg, Augsburg West. Startseite ist immer &bdquo;Spielen&ldquo;.</li>
-        <li><strong>v42:</strong> Laufende ohne Klickfelder (nur Plus/Minus), Ort-Verlauf als Buttons entfernt.</li>
-        <li><strong>v41:</strong> Eingabe: Laufende als Schnellwahl direkt im Formular, Ergebnis als zwei gro&szlig;e Knöpfe, &bdquo;Als Vorlage&ldquo; &uuml;bernimmt das letzte Spiel. Auswertung: Sauspiel-Paare, Serien, Geber und Abendsiege.</li>
-        <li><strong>v40:</strong> Papierkorb f&uuml;r gel&ouml;schte Spiele und Runden, Datensicherung als Datei (mit Einspielen und automatischen Tagessicherungen), Admin-PIN gegen versehentliches L&ouml;schen, Warnung bei Speicherproblemen und besch&auml;digten Daten. Rechenlogik mit &uuml;ber 69.000 Testf&auml;llen abgesichert.</li>
-        <li><strong>v39:</strong> Layout &uuml;berarbeitet: kompakter Kopf, Foto auf der Seite Stand, Spielkarten mit voller Textbreite, Spielerwahl im 2er-Raster, letztes Spiel mit &bdquo;R&uuml;ckg&auml;ngig&ldquo; auf der Seite Spielen, Feedback vor dem Protokoll.</li>
-        <li><strong>v38:</strong> Namenswahl je Ger&auml;t (&bdquo;Wer bin ich?&ldquo;) und Protokoll: Jeder Eintrag, jede &Auml;nderung und L&ouml;schung wird mit Name und Zeit gespeichert, an Spielkarten steht &bdquo;von Name&ldquo;. &bdquo;Gibt&ldquo; und &bdquo;Runde abrechnen&ldquo; nur noch auf der Seite Spielen.</li>
-        <li><strong>v36:</strong> Tout (doppelt, mit Farbe) und Sie (vierfach, ohne Farbe, 8 Laufende). Laufende frei eintragbar mit Info, welche zählen. Spielkarten &bdquo;X spielt Sauspiel mit Y&ldquo;. Abend bis 5 Uhr und Knopf &bdquo;Abend beenden&ldquo;. Rundenname &bdquo;Monat Nummer&ldquo;, Orte werden gemerkt. Navigation unten, eigene Auswertungsseite, Feedback, dieses Protokoll.</li>
-        <li><strong>v35:</strong> Zuschl&auml;ge f&uuml;r Platz 2 bis 4 unabh&auml;ngig vom Stand, Aufrunden auf volle Euro inklusive Strafen, Abend-Kasten in der Abrechnung. Online-Variante mit Firebase.</li>
-        <li><strong>v31 bis v34:</strong> Abende und Archiv, Strafen au&szlig;erhalb der Runden, Runde abrechnen mit PDF und Text, robusteres PDF-Speichern.</li>
-        <li><strong>v22 bis v30:</strong> Ramsch, Farbwenz, Schneider/Schwarz, Bearbeiten, Wirtshaus-Look, Ein-Seiten-PDF.</li>
-        <li><strong>v1 bis v21:</strong> Grundausbau mit Spielern, Tarifen, Laufenden, Klopfen, Stoß, Retour, &Uuml;ber Kreuz, Rangzuschl&auml;gen, Statistik, CSV.</li>
-      </ul>
-      <h3>Grenzen</h3>
-      <ul>
-        <li>Online-Variante: Jeder mit dem Einladungslink kann lesen, schreiben und l&ouml;schen. Der Name im Protokoll ist eine Selbstauskunft ohne Passwort und kann falsch gew&auml;hlt werden.</li>
-        <li>Der Papierkorb f&auml;ngt Versehen ab, nach &bdquo;Papierkorb leeren&ldquo; ist alles endg&uuml;ltig weg. Regelm&auml;&szlig;ig eine Sicherung als Datei speichern.</li>
-        <li>Kein SQL-Zugriff: Firestore ist eine NoSQL-Datenbank.</li>
-      </ul>
-      <h3>Als N&auml;chstes (Paket C)</h3>
-      <p>Optional echte Logins mit Passwort.</p>
-    </div>
+    <summary>Was ist neu</summary>
+    <div class="setbody" id="relList"></div>
   </details>
     </div>
   </details>
@@ -718,7 +703,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='54', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='55', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -1058,6 +1043,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
         +'<div class="acts"><button type="button" class="btn primary" id="bk-apply">Jetzt einspielen</button><button type="button" class="btn" id="bk-cancel">Abbrechen</button></div></div>';
     }
     setHtml('bkPreview',pv);
+    if(typeof renderCloudBk==='function') renderCloudBk();
     var a='';
     if(!settings.adminHash) a='<p class="hint" style="margin:0">Ohne Admin-PIN darf jeder alles. Mit PIN dürfen nur Admins: Historie und Runden löschen, alle Einträge löschen, Papierkorb leeren, Sicherung einspielen. Der Schutz gilt gegen Versehen, nicht gegen Absicht: Wer die Datenbank direkt öffnet, umgeht ihn.</p><label class="f" for="adm-pin">Neue Admin-PIN (mindestens 4 Zeichen)<input type="password" id="adm-pin" maxlength="12" autocomplete="off"></label><button type="button" class="btn primary" id="adm-set">Admin-PIN festlegen</button>';
     else if(!isAdmin()) a='<p class="hint" style="margin:0">Ein Admin-PIN ist gesetzt. Zum Löschen größerer Datenmengen bitte anmelden.</p><label class="f" for="adm-pin">Admin-PIN<input type="password" id="adm-pin" maxlength="12" autocomplete="off"></label><button type="button" class="btn primary" id="adm-in">Als Admin anmelden</button><p class="hint" style="margin:0">PIN vergessen: in der Datenbank beim Dokument meta/settings das Feld adminHash löschen.</p>';
@@ -1141,6 +1127,78 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     if(ms) statusTimer=setTimeout(function(){el.hidden=true;},ms);
   }
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
+  /* ===== v55: Versionshinweise ===== */
+  var RELNOTES=[
+    {v:'55',items:['Dunkle Darstellung: unter Mehr → Darstellung (Wie Handy, Hell, Dunkel).','Hinweis oben, sobald eine neue Version bereitsteht. Ein Tipp lädt sie.','Nach jeder abgerechneten Runde automatische Sicherung in der gemeinsamen Datenbank, einspielbar unter Mehr → Datensicherung.','Diese Versionshinweise. Alle bisherigen unter Mehr → Was ist neu.']},
+    {v:'54',items:['Einheitliche Schriftgrößen, Spielarten als gleich große Knöpfe.','Versionsnummer oben im Kopf.','Einrichtung zu Beginn jedes Abends.']},
+    {v:'52',items:['Abrechnung als kleine Tabelle.','Rekorde und Serien in der Auswertung.','Tout und Sie unter „Zuschläge und Ansagen“.']},
+    {v:'50',items:['Ort in der Einrichtung, Gruppenbild in der Auswertung.','Neues Logo.']},
+    {v:'48',items:['Ruhigere Seite Spielen, „Runde abrechnen“ unten.','„Weiter wie bisher“ nach der Abrechnung.','Bei Gleichstand gilt der schlechtere Platz.']}
+  ];
+  function relHtml(n){ return '<ul>'+n.items.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>'; }
+  function renderRel(){
+    setHtml('relList',RELNOTES.map(function(n){ return '<h3>Version 0.'+n.v+'</h3>'+relHtml(n); }).join(''));
+    var el=$('relNote'), seenV=''; try{ seenV=localStorage.getItem('schafkopf-seenv')||''; }catch(e){}
+    var show=settings.setup&&seenV!==APP_V&&!window.__SK_TEST&&RELNOTES[0].v===APP_V;
+    if(!show){ if(el) el.remove(); return; }
+    if(!el){
+      el=document.createElement('div'); el.id='relNote'; el.className='relnote';
+      el.innerHTML='<h3>Neu in Version 0.'+APP_V+'</h3>'+relHtml(RELNOTES[0])+'<button type="button" class="btn small primary" id="relOk">Alles klar</button>';
+      var anchor=$('roundLine'); if(anchor&&anchor.parentNode) anchor.parentNode.parentNode.insertBefore(el,anchor.parentNode); else $('wrap').prepend(el);
+      $('relOk').onclick=function(){ try{ localStorage.setItem('schafkopf-seenv',APP_V); }catch(e){} el.remove(); };
+    }
+  }
+  /* ===== v55: Darstellung ===== */
+  function themeGet(){ try{ return localStorage.getItem('schafkopf-theme')||'auto'; }catch(e){ return 'auto'; } }
+  function themeApply(){
+    var t=themeGet(), r=document.documentElement;
+    if(t==='auto'){ if(r.dataset.skTheme) { r.removeAttribute('data-theme'); delete r.dataset.skTheme; } }
+    else { r.setAttribute('data-theme',t); r.dataset.skTheme='1'; }
+    [].forEach.call(document.querySelectorAll('#themeChips [data-theme-set]'),function(b){ b.setAttribute('aria-pressed',String(b.dataset.themeSet===t)); });
+    var dark=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content',dark?'#111611':'#14472d');
+  }
+  $('themeChips').addEventListener('click',function(e){ var b=e.target.closest('[data-theme-set]'); if(!b) return; try{ localStorage.setItem('schafkopf-theme',b.dataset.themeSet); }catch(e2){} themeApply(); });
+  themeApply();
+  /* ===== v55: Hinweis auf neue Version ===== */
+  var updSeen=0;
+  function checkUpdate(){
+    if(!/^https?:$/.test(location.protocol)||window.__SK_TEST||!window.fetch) return;
+    if(Date.now()-updSeen<60000) return; updSeen=Date.now();
+    var u=location.pathname.replace(/[^\/]*$/,'')+'index.html?u='+Date.now();
+    fetch(u,{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+      var m=/APP_V='(\d+)'/.exec(t||''); if(!m) return;
+      if(+m[1]>+APP_V){ $('updTxt').textContent='Neue Version 0.'+m[1]+' verfügbar'; $('updBar').hidden=false; }
+    }).catch(function(){});
+  }
+  $('updGo').addEventListener('click',function(){
+    this.disabled=true; this.textContent='Lädt …';
+    var go=function(){ location.reload(); };
+    try{ if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function(rg){ if(rg) rg.update().then(go,go); else go(); },go); else go(); }catch(e){ go(); }
+  });
+  setTimeout(checkUpdate,15000); setInterval(checkUpdate,10*60000);
+  document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') checkUpdate(); });
+  /* ===== v55: Sicherungen in der Datenbank ===== */
+  var cbk={list:null,ts:0,busy:false};
+  function renderCloudBk(){
+    var w=$('cloudBkWrap'); if(!w) return;
+    if(!store.cloudList){ w.hidden=true; return; }
+    w.hidden=false;
+    if(!cbk.busy&&Date.now()-cbk.ts>60000){ cbk.busy=true; store.cloudList().then(function(l){ cbk.list=l; cbk.ts=Date.now(); cbk.busy=false; renderCloudBk(); },function(){ cbk.ts=Date.now(); cbk.busy=false; }); }
+    var l=cbk.list;
+    setHtml('cloudBk',l===null?'<p class="hint">Lädt …</p>':(l.length?l.slice(0,15).map(function(x){ return '<div class="cbrow"><div><b>'+esc(fmtDate(x.ts))+'</b><br><span class="hint">'+x.nR+' Runden · '+esc(x.why||'')+(x.by?' · '+esc(x.by):'')+'</span></div><button type="button" class="btn small" data-cbk="'+esc(x.id)+'">Einspielen</button></div>'; }).join(''):'<p class="hint">Noch keine Sicherung in der Datenbank.</p>'));
+  }
+  function cloudBackup(why){
+    if(!store.cloudSave||(!games.length&&!rounds.length)) return Promise.resolve(false);
+    var o=backupObj(); delete o.log;
+    return store.cloudSave(o,why).then(function(ok){ cbk.ts=0; renderCloudBk(); return ok; });
+  }
+  $('secSafe').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    if(b.id==='cbk-now'){ b.disabled=true; cloudBackup('von Hand').then(function(ok){ b.disabled=false; showStatus(ok?'In der Datenbank gesichert.':'Sicherung hat nicht geklappt.',ok?'':'warn',3000); }); return; }
+    if(b.dataset.cbk){ var x=(cbk.list||[]).filter(function(y){ return y.id===b.dataset.cbk; })[0]; if(!x) return;
+      b.disabled=true; store.cloudLoad(x).then(function(txt){ bkPending=parseBackup(txt); renderSafe(); try{ $('bkPreview').scrollIntoView({block:'center'}); }catch(e3){} },function(){ showStatus('Sicherung konnte nicht geladen werden.','warn',4000); b.disabled=false; }); }
+  });
   function autoWizard(){
     if(wizOpen||wizSkipped) return;
     if(!settings.setup){ openWizard(true); return; }
@@ -1250,6 +1308,23 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       },function(){});
     }catch(e){}
     store={
+      cloudSave:function(o,why){
+        var txt=JSON.stringify(o), CH=400000, n=Math.max(1,Math.ceil(txt.length/CH)), id='b'+o.ts, bcol=db.collection('backups'), ps=[];
+        for(var k=0;k<n;k++) (function(k){ var c={ts:o.ts,part:k,parts:n,v:APP_V,data:txt.slice(k*CH,(k+1)*CH)}; ps.push(enqueue(function(){ return db.doc('backups/'+id+'_'+k).set(c); },'backups/'+id+'_'+k)); })(k);
+        return Promise.all(ps).then(function(r){
+          if(r.some(function(x){ return x===false; })) return false;
+          var ent={id:id,ts:o.ts,parts:n,nR:o.rounds.length,nG:o.games.length,why:why||'',by:me||''}, iref=db.doc('meta/backups');
+          return Promise.resolve().then(function(){ return iref.get?iref.get():null; }).then(function(s){
+            var d=s&&(typeof s.data==='function'?(s.exists===false?null:s.data()):s); var l=(d&&Array.isArray(d.list))?d.list:[];
+            l=[ent].concat(l.filter(function(x){ return x&&x.id!==id; })).slice(0,60);
+            return enqueue(function(){ return iref.set({list:l}); },'meta/backups');
+          });
+        }).catch(function(){ return false; });
+      },
+      cloudList:function(){ var iref=db.doc('meta/backups'); if(!iref.get) return Promise.resolve([]);
+        return iref.get().then(function(s){ var d=s&&(typeof s.data==='function'?(s.exists===false?null:s.data()):s); return (d&&Array.isArray(d.list))?d.list:[]; }); },
+      cloudLoad:function(x){ var ps=[]; for(var k=0;k<x.parts;k++) ps.push(db.doc('backups/'+x.id+'_'+k).get());
+        return Promise.all(ps).then(function(ss){ return ss.map(function(s){ var d=typeof s.data==='function'?s.data():s; return d.data; }).join(''); }); },
       addFeedback:function(f){ var ref=fcol.doc(), c=clone(f); return enqueue(function(){return ref.set(c);},'feedback/'+ref.id); },
       saveSettings:function(){var copy=clone(settings);enqueue(function(){return sref.set(copy);},'meta/settings');},
       saveSeen:function(){var copy={ts:seen};enqueue(function(){return seenRef.set(copy);},'meta/seen');},
@@ -1678,7 +1753,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   function absList(rd){
     var rows=rd.rows||[], tot=0, pen=rows.some(function(r){return r.pen;});
     var c=function(v){ return '<td class="num">'+(v?fmt(v):'–')+'</td>'; };
-    var h='<div class="tblw"><table class="etab abtab"><tr><th>Spieler</th><th>Verlust</th><th>Aufrunden</th><th>Platz</th>'+(pen?'<th>Strafe</th>':'')+'<th>Zahlt</th></tr>';
+    var h='<div class="tblw"><table class="etab abtab"><tr><th>Spieler</th><th>Verlust</th><th>Aufr.</th><th>Platz</th>'+(pen?'<th>Strafe</th>':'')+'<th>Zahlt</th></tr>';
     rows.forEach(function(r){
       tot+=r.pay;
       h+='<tr><td><span class="dot" style="background:var(--p'+((r.c%5)+1)+')"></span> '+esc(r.n)+'<br><span class="'+cls(r.total)+'" style="font-size:var(--fs-xs)">'+fmt(r.total,true)+'</span></td>'
@@ -2340,6 +2415,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     settings.roundName=''; settings.roundPlace=''; settings.placeTs=0;
     store.saveSettings();
     store.endRound(rd);
+    setTimeout(function(){ cloudBackup('Runde abgerechnet'); },2500);
     undone=[]; form=freshForm('sau'); ev.who=null; ev.label='';
     renderAll();
     try{window.scrollTo(0,0);}catch(e){}
@@ -2375,7 +2451,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   function finishWizard(){
     cleanNames(); fixDraft();
     settings.n=draft.n; settings.names=draft.names.slice(); settings.order=draft.order.slice(); settings.d0=draft.d0;
-    settings.forms=clone(draft.forms); settings.free=clone(draft.free); settings.t=clone(draft.t); settings.setup=true;
+    settings.forms=clone(draft.forms); settings.free=clone(draft.free); settings.t=clone(draft.t); if(!settings.setup){ try{ if(!localStorage.getItem('schafkopf-seenv')) localStorage.setItem('schafkopf-seenv',APP_V); }catch(e){} } settings.setup=true;
     if((draft.place||'')!==(settings.roundPlace||'')){ settings.roundPlace=draft.place||''; settings.placeTs=draft.place?Date.now():0; }
     store.saveSettings(); syncSettings();
     if(draft.me&&draft.me!==me) setMe(draft.me);
@@ -2519,6 +2595,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var sum=$('roundSum'), t='Runde: '+nm+(pl?' · '+pl:'');
     if(sum.textContent!==t) sum.textContent=t;
     var ak=abendKey(roundStart(),Date.now()), nth=chrono().filter(function(rd){ return rd.games&&rd.games.length&&abendKey(rdStart(rd),rd.ts)===ak; }).length+1;
+    if(typeof renderRel==='function') renderRel();
     setHtml('roundLine','<b>'+nth+'. Runde</b> · Spiel '+(games.length+1)+(pl?' · '+esc(pl):'')); $('roundLine').title=nm;
     var ae=document.activeElement, b=$('r-place');
     if(ae!==b&&b.value!==(settings.roundPlace||'')) b.value=settings.roundPlace||'';
