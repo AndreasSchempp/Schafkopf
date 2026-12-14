@@ -703,7 +703,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='55', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='56', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -1129,6 +1129,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'56',items:['„Wer zahlt was“: Spalten in der Reihenfolge Aufrunden, Platz, Strafe. Strafe erscheint nur, wenn eine ansteht.']},
     {v:'55',items:['Dunkle Darstellung: unter Mehr → Darstellung (Wie Handy, Hell, Dunkel).','Hinweis oben, sobald eine neue Version bereitsteht. Ein Tipp lädt sie.','Nach jeder abgerechneten Runde automatische Sicherung in der gemeinsamen Datenbank, einspielbar unter Mehr → Datensicherung.','Diese Versionshinweise. Alle bisherigen unter Mehr → Was ist neu.']},
     {v:'54',items:['Einheitliche Schriftgrößen, Spielarten als gleich große Knöpfe.','Versionsnummer oben im Kopf.','Einrichtung zu Beginn jedes Abends.']},
     {v:'52',items:['Abrechnung als kleine Tabelle.','Rekorde und Serien in der Auswertung.','Tout und Sie unter „Zuschläge und Ansagen“.']},
@@ -1413,8 +1414,10 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   }
   function payTable(rows,live){
     var money=function(x){ return '<td class="num '+cls(x)+'">'+fmt(x,true)+'</td>'; };
-    return '<div class="tblw"><table class="etab"><tr><th>Spieler</th><th>Saldo</th><th>Strafe</th><th>Platz</th><th>Aufr.</th><th>Zahlt</th></tr>'
-      +rows.map(function(o){ return '<tr><td>'+esc(o.n)+'</td>'+money(o.tot)+'<td class="num">'+(o.pen?fmt(o.pen):'–')+'</td><td class="num">'+(o.ex?fmt(o.ex):'–')+'</td><td class="num">'+(o.up?fmt(o.up):'–')+'</td><td class="num"><b>'+(o.pay?fmt(o.pay):'–')+'</b></td></tr>'; }).join('')+'</table></div>';
+    var c=function(v){ return '<td class="num">'+(v?fmt(v):'–')+'</td>'; };
+    var pen=rows.some(function(o){ return o.pen; });
+    return '<div class="tblw"><table class="etab"><tr><th>Spieler</th><th>Saldo</th><th>Aufr.</th><th>Platz</th>'+(pen?'<th>Strafe</th>':'')+'<th>Zahlt</th></tr>'
+      +rows.map(function(o){ return '<tr><td>'+esc(o.n)+'</td>'+money(o.tot)+c(o.up)+c(o.ex)+(pen?c(o.pen):'')+'<td class="num"><b>'+(o.pay?fmt(o.pay):'–')+'</b></td></tr>'; }).join('')+'</table></div>';
   }
   function renderPay(){
     var el=$('secPay'); if(!el) return;
