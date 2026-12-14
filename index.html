@@ -703,7 +703,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='56', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='57', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -1129,6 +1129,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'57',items:['Alles liegt jetzt in der gemeinsamen Datenbank. Die Variante „nur in diesem Browser speichern“ gibt es online nicht mehr.','Spiele und Runden, die bisher nur auf einem Handy lagen, lassen sich mit einem Tipp in die gemeinsame Tabelle übernehmen.']},
     {v:'56',items:['„Wer zahlt was“: Spalten in der Reihenfolge Aufrunden, Platz, Strafe. Strafe erscheint nur, wenn eine ansteht.']},
     {v:'55',items:['Dunkle Darstellung: unter Mehr → Darstellung (Wie Handy, Hell, Dunkel).','Hinweis oben, sobald eine neue Version bereitsteht. Ein Tipp lädt sie.','Nach jeder abgerechneten Runde automatische Sicherung in der gemeinsamen Datenbank, einspielbar unter Mehr → Datensicherung.','Diese Versionshinweise. Alle bisherigen unter Mehr → Was ist neu.']},
     {v:'54',items:['Einheitliche Schriftgrößen, Spielarten als gleich große Knöpfe.','Versionsnummer oben im Kopf.','Einrichtung zu Beginn jedes Abends.']},
@@ -1147,6 +1148,36 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       el.innerHTML='<h3>Neu in Version 0.'+APP_V+'</h3>'+relHtml(RELNOTES[0])+'<button type="button" class="btn small primary" id="relOk">Alles klar</button>';
       var anchor=$('roundLine'); if(anchor&&anchor.parentNode) anchor.parentNode.parentNode.insertBefore(el,anchor.parentNode); else $('wrap').prepend(el);
       $('relOk').onclick=function(){ try{ localStorage.setItem('schafkopf-seenv',APP_V); }catch(e){} el.remove(); };
+    }
+  }
+  /* ===== v57: Daten von diesem Geraet in die gemeinsame Tabelle ===== */
+  var LKEY='schafkopf-tabelle-v2';
+  function localLeftover(){
+    if(mode!=='db'||!dbSynced) return null;
+    var raw=null; try{ raw=JSON.parse(localStorage.getItem(LKEY)||'null'); }catch(e){ return null; }
+    if(!raw) return null;
+    var have={}; rounds.forEach(function(r){ have[r.ts]=true; });
+    var rs=(Array.isArray(raw.rounds)?raw.rounds:[]).filter(function(r){ return r&&typeof r.ts==='number'&&!have[r.ts]; });
+    var gs=(Array.isArray(raw.games)?raw.games:[]).filter(function(g){ return g&&typeof g.ts==='number'&&Array.isArray(g.d); });
+    if(!rs.length&&!gs.length) return null;
+    return {raw:raw,rounds:rs,games:gs};
+  }
+  function retireLocal(raw){ try{ localStorage.setItem(LKEY+'-uebernommen-'+Date.now(),JSON.stringify(raw)); localStorage.removeItem(LKEY); }catch(e){} }
+  function renderMigrate(){
+    var el=$('migNote'), L=localLeftover();
+    if(!L){ if(el) el.remove(); return; }
+    var nG=L.games.filter(function(g){ return g.type!=='ev'; }).length, canG=!games.length;
+    var txt='Auf diesem Handy liegen <b>'+(L.rounds.length?L.rounds.length+' Runden':'')+(L.rounds.length&&nG?' und ':'')+(nG?nG+' Spiele':'')+'</b>, die noch nicht in der gemeinsamen Tabelle stehen.'
+      +(L.games.length&&!canG?' Die laufenden Spiele kann ich nur übernehmen, solange in der gemeinsamen Tabelle keine Runde läuft.':'');
+    if(!el){ el=document.createElement('div'); el.id='migNote'; el.className='relnote';
+      var anchor=$('roundLine'); if(anchor&&anchor.parentNode) anchor.parentNode.parentNode.insertBefore(el,anchor.parentNode); else $('wrap').prepend(el); }
+    var html='<h3>Daten übernehmen?</h3><p style="margin:0 0 10px">'+txt+'</p><div class="acts"><button type="button" class="btn small primary" id="mig-go">In gemeinsame Tabelle übernehmen</button><button type="button" class="btn small" id="mig-no">Verwerfen</button></div>';
+    if(el.dataset.h!==html){ el.innerHTML=html; el.dataset.h=html;
+      $('mig-go').onclick=function(){ var L2=localLeftover(); if(!L2) return; logQuiet=true;
+        try{ L2.rounds.forEach(function(r){ store.putRound(clone(r)); }); if(!games.length) L2.games.forEach(function(g){ var c=clone(g); delete c.id; store.addGame(c); }); }finally{ logQuiet=false; }
+        logAct('Daten vom Gerät übernommen',L2.rounds.length+' Runden, '+(games.length?0:L2.games.length)+' Einträge'); retireLocal(L2.raw);
+        showStatus('Übernommen: '+L2.rounds.length+' Runden'+(L2.games.length&&!games.length?', '+L2.games.length+' laufende Einträge':'')+'.','',5000); el.remove(); renderAll(); };
+      $('mig-no').onclick=function(){ if(this.dataset.arm!=='1'){ this.dataset.arm='1'; this.textContent='Wirklich verwerfen?'; return; } retireLocal(localLeftover().raw); el.remove(); showStatus('Verworfen. Eine Kopie bleibt im Browser.','',4000); };
     }
   }
   /* ===== v55: Darstellung ===== */
@@ -1254,6 +1285,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     autoWizard(); renderAll(); syncSettings();
   }
 
+  var dbSynced=false;
   function useDb(db){
     mode='db';
     var gone={}, goneR={}, gcDone=false, pend=false, pendTimer=null;
@@ -1279,7 +1311,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     },dead);
     gcol.orderBy('ts','desc').limit(500).onSnapshot(function(snap){
       games=snap.docs.map(function(d){var o=clone(d.data());o.id=d.id;return o;}).filter(function(o){return o.del!==true&&!gone[o.id];}).reverse();
-      live(snap);
+      live(snap); if(!(snap.metadata&&snap.metadata.fromCache)) dbSynced=true;
       var hp=!!snap.metadata.hasPendingWrites;
       if(hp!==pend){
         pend=hp; clearTimeout(pendTimer);
@@ -2599,6 +2631,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     if(sum.textContent!==t) sum.textContent=t;
     var ak=abendKey(roundStart(),Date.now()), nth=chrono().filter(function(rd){ return rd.games&&rd.games.length&&abendKey(rdStart(rd),rd.ts)===ak; }).length+1;
     if(typeof renderRel==='function') renderRel();
+    if(typeof renderMigrate==='function') renderMigrate();
     setHtml('roundLine','<b>'+nth+'. Runde</b> · Spiel '+(games.length+1)+(pl?' · '+esc(pl):'')); $('roundLine').title=nm;
     var ae=document.activeElement, b=$('r-place');
     if(ae!==b&&b.value!==(settings.roundPlace||'')) b.value=settings.roundPlace||'';
@@ -3037,26 +3070,25 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     o.innerHTML='<div style="max-width:560px;margin:0 auto"><h1>Schafkopf online</h1>'
       +'<p class="sub">Eine gemeinsame Tabelle für alle Mitspieler. Die Daten liegen in einer kostenlosen Firebase-Datenbank.</p>'
       +(msg?'<p id="onl-msg" style="color:var(--bad)">'+esc2(msg)+'</p>':'<p id="onl-msg" style="color:var(--bad)"></p>')
-      +'<h2>Ich habe einen Einladungscode</h2>'
+      +'<p class="sub"><b>Am einfachsten:</b> den Einladungslink aus der Gruppe antippen. Dann seid ihr sofort in eurer gemeinsamen Tabelle.</p><h2>Ich habe einen Einladungscode</h2>'
       +'<label class="f" for="onl-in-join">Einladungscode oder Einladungslink<textarea id="onl-in-join" rows="3" style="width:100%"></textarea></label>'
       +'<button type="button" class="btn primary" id="onl-join" style="margin-top:8px">Beitreten</button>'
       +'<h2 style="margin-top:28px">Ich starte die Tabelle neu</h2>'
       +'<p class="sub">Einmalig nötig: ein Firebase-Projekt anlegen (siehe Anleitung) und die Konfiguration hier einfügen.</p>'
       +'<label class="f" for="onl-in-cfg">Firebase-Konfiguration (firebaseConfig)<textarea id="onl-in-cfg" rows="7" style="width:100%;font-size:.85rem" placeholder="const firebaseConfig = {\n  apiKey: &quot;…&quot;,\n  authDomain: &quot;…&quot;,\n  projectId: &quot;…&quot;,\n  …\n};"></textarea></label>'
       +'<button type="button" class="btn primary" id="onl-create" style="margin-top:8px">Tabelle anlegen</button>'
-      +'<p class="sub" style="margin-top:20px">Ohne Online-Anbindung weiterarbeiten: <a href="#" id="onl-local">nur in diesem Browser speichern</a>.</p></div>';
+      +'</div>';
     document.body.appendChild(o);
     function err(t){ $('onl-msg').textContent=t; }
     $('onl-join').onclick=function(){ var inv=parseInvite($('onl-in-join').value); if(!inv){ err('Dieser Code passt nicht. Bitte den ganzen Einladungscode oder Einladungslink einfügen.'); return; } lsSet('schafkopf-online',JSON.stringify(inv)); location.hash=''; location.reload(); };
     $('onl-create').onclick=function(){ var cfg=parseConfig($('onl-in-cfg').value); if(!cfg){ err('Darin habe ich apiKey und projectId nicht gefunden. Bitte den kompletten Block firebaseConfig einfügen.'); return; } lsSet('schafkopf-online',JSON.stringify({config:cfg,room:randRoom()})); location.hash=''; location.reload(); };
-    $('onl-local').onclick=function(e){ e.preventDefault(); lsSet('schafkopf-online-off','1'); o.remove(); useLocal(); };
   }
   function startOnline(){
     var inv=null; try{ inv=parseInvite(location.hash); }catch(e){}
     if(inv){ lsSet('schafkopf-online',JSON.stringify(inv)); lsSet('schafkopf-online-off',null); try{ history.replaceState(null,'',location.href.split('#')[0]); }catch(e){} }
     var st=null; try{ st=JSON.parse(lsGet('schafkopf-online')||'null'); }catch(e){}
     if(!st||!st.config||!st.room){
-      if(lsGet('schafkopf-online-off')==='1'){ useLocal(); return; }
+      lsSet('schafkopf-online-off',null);
       setupScreen(''); return;
     }
     showStatus('Verbinde mit der gemeinsamen Tabelle …','warn');
