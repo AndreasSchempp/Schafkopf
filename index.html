@@ -162,7 +162,10 @@ textarea.sharebox{width:100%;box-sizing:border-box;margin-top:10px;font:inherit;
 .subbar{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;gap:8px;margin:0 -16px -16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--paper,var(--surface));border-top:1px solid var(--line);border-radius:0 0 10px 10px}
 .abend{border-top:3px solid var(--blau);padding:14px 0 6px}
 .abend+.abend{margin-top:10px}
-.abhead{display:flex;flex-direction:column;gap:2px}
+.abhead{display:flex;flex-direction:column;gap:2px;cursor:pointer;list-style:none;padding:2px 0 8px;position:relative;padding-right:28px}
+.abhead::-webkit-details-marker{display:none}
+.abhead::after{content:'▸';position:absolute;right:4px;top:0;font-size:1.1rem;color:var(--muted);transition:transform .15s}
+details.abend[open]>.abhead::after{transform:rotate(90deg)}
 .abtot{display:flex;flex-direction:column;gap:4px;margin-top:8px}
 .abrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:baseline;background:var(--chip);border-left:5px solid var(--c);border-radius:6px;padding:6px 10px}
 .abn{font-weight:600;overflow-wrap:anywhere}.abv{font-variant-numeric:tabular-nums;font-weight:600}.abp{color:var(--muted);font-size:var(--fs-s);min-width:7ch;text-align:right}
@@ -703,7 +706,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='57', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='58', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -1129,6 +1132,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'58',items:['Frühere Abrechnungen: jeder Abend lässt sich auf- und zuklappen, der neueste ist offen.','Runden zeigen Nummer und Uhrzeit statt „Dezember 8“, damit man den Namen nicht für ein Datum hält.','Ein Abend richtet sich jetzt nach dem Zeitpunkt der Abrechnung, alte liegengebliebene Spiele verschieben ihn nicht mehr.']},
     {v:'57',items:['Alles liegt jetzt in der gemeinsamen Datenbank. Die Variante „nur in diesem Browser speichern“ gibt es online nicht mehr.','Spiele und Runden, die bisher nur auf einem Handy lagen, lassen sich mit einem Tipp in die gemeinsame Tabelle übernehmen.']},
     {v:'56',items:['„Wer zahlt was“: Spalten in der Reihenfolge Aufrunden, Platz, Strafe. Strafe erscheint nur, wenn eine ansteht.']},
     {v:'55',items:['Dunkle Darstellung: unter Mehr → Darstellung (Wie Handy, Hell, Dunkel).','Hinweis oben, sobald eine neue Version bereitsteht. Ein Tipp lädt sie.','Nach jeder abgerechneten Runde automatische Sicherung in der gemeinsamen Datenbank, einspielbar unter Mehr → Datensicherung.','Diese Versionshinweise. Alle bisherigen unter Mehr → Was ist neu.']},
@@ -1238,7 +1242,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     if(window.__SK_TEST&&!window.__SK_WIZDAY) return;
     if(games.length) return;
     var ak=abendKey(Date.now(),Date.now());
-    if(chrono().some(function(rd){ return rd.games&&rd.games.length&&abendKey(rdStart(rd),rd.ts)===ak; })) return;
+    if(chrono().some(function(rd){ return rd.games&&rd.games.length&&abendKey(rd.ts,rd.ts)===ak; })) return;
     var seenDay=''; try{ seenDay=localStorage.getItem('schafkopf-wizday')||''; }catch(e){}
     if(seenDay===String(ak)) return;
     try{ localStorage.setItem('schafkopf-wizday',String(ak)); }catch(e){}
@@ -1819,16 +1823,18 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var h='';
     abende().forEach(function(g,gi){
       var nr=g.items.length;
-      h+='<div class="abend" id="abend-'+gi+'"><div class="abhead"><strong>Abend vom '+esc(fmtDay(g.start))+'</strong><span class="hint">'+(g.place?esc(g.place)+' · ':'')+nr+(nr===1?' Runde · ':' Runden · ')+g.ng+(g.ng===1?' Spiel':' Spiele')+'</span></div>';
+      var win=g.players[0];
+      h+='<details class="abend" id="abend-'+gi+'"'+(gi===0?' open':'')+'><summary class="abhead"><strong>Abend vom '+esc(fmtDay(g.start))+'</strong><span class="hint">'+(g.place?esc(g.place)+' · ':'')+nr+(nr===1?' Runde · ':' Runden · ')+g.ng+(g.ng===1?' Spiel':' Spiele')+(win&&nr>0?' · vorne: '+esc(win.name):'')+'</span></summary>';
       if(nr>1){
         h+=abendRowsHtml(g);
       }
       h+='<div class="acts" style="margin:8px 0"><button type="button" class="btn small" data-sharea="'+gi+'" id="sharea-'+gi+'">Abend als Text kopieren</button><button type="button" class="btn small" data-pdfa="'+gi+'" id="pdfa-'+gi+'">Abend als PDF speichern</button></div>';
       g.items.forEach(function(x,ri){
         var rd=x.rd, k=x.k;
-        h+='<details class="arch"><summary>'+(nr>1?'Runde '+(ri+1)+': ':'')+esc(roundTitle(rd))+(rd.place?' · '+esc(rd.place):'')+' · '+esc(fmtTime(rdStart(rd)))+' Uhr · '+rd.ng+(rd.ng===1?' Spiel':' Spiele')+'</summary>'+absList(rd)+'<div class="acts" style="margin-top:10px"><button type="button" class="btn small" data-share="'+k+'" id="share-'+k+'">Als Text kopieren</button><button type="button" class="btn small" data-pdf="'+k+'" id="pdf-'+k+'">Als PDF speichern</button><button type="button" class="btn small" data-reopen="'+k+'" id="reopen-'+k+'">Wieder öffnen und bearbeiten</button><button type="button" class="btn small danger" data-delr="'+k+'" id="delr-'+k+'">Runde löschen</button></div></details>';
+        var sameDay=dayKey(rd.ts)===dayKey(g.start);
+        h+='<details class="arch"><summary>Runde '+(ri+1)+' · '+(sameDay?'':esc(fmtDay(rd.ts))+' ')+esc(fmtTime(rdStartIn(rd)))+' Uhr'+(rd.place?' · '+esc(rd.place):'')+' · '+rd.ng+(rd.ng===1?' Spiel':' Spiele')+'</summary><p class="hint" style="margin:6px 0">Rundenname: '+esc(roundTitle(rd))+'</p>'+absList(rd)+'<div class="acts" style="margin-top:10px"><button type="button" class="btn small" data-share="'+k+'" id="share-'+k+'">Als Text kopieren</button><button type="button" class="btn small" data-pdf="'+k+'" id="pdf-'+k+'">Als PDF speichern</button><button type="button" class="btn small" data-reopen="'+k+'" id="reopen-'+k+'">Wieder öffnen und bearbeiten</button><button type="button" class="btn small danger" data-delr="'+k+'" id="delr-'+k+'">Runde löschen</button></div></details>';
       });
-      h+='</div>';
+      h+='</details>';
     });
     setHtml('archive',h+'<div class="acts" style="margin-top:14px"><button type="button" class="btn small danger" id="delall">Gesamte Historie löschen</button></div>');
   }
@@ -1889,7 +1895,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var out=[];
     chrono().forEach(function(rd){
       if(!rd.games||!rd.games.length) return;
-      if(scope!=='all'&&abendKey(rdStart(rd),rd.ts)!==scope) return;
+      if(scope!=='all'&&abendKey(rd.ts,rd.ts)!==scope) return;
       out.push({names:rd.names||[],n:rd.n||4,lab:roundTitle(rd),list:rd.games.filter(function(g){return g.type!=='ev';})});
     });
     if(games.length){
@@ -2263,6 +2269,8 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   function buildPdf(rd){ return pdfDoc([pdfPage(rd)],'Schafkopf-Abrechnung '+roundTitle(rd)); }
 
   /* ---------- Abende: Runden vom selben Abend zusammenfassen ---------- */
+  /* Beginn einer Runde, aber hoechstens 12 Stunden vor ihrer Abrechnung (alte, haengengebliebene Spiele verfaelschen sonst das Datum) */
+  function rdStartIn(rd){ var s=rdStart(rd); return (rd.ts&&rd.ts-s>12*3600000)?rd.ts:s; }
   function rdStart(rd){ return (rd.games&&rd.games.length&&rd.games[0].ts)||rd.ts; }
   function fmtDay(ts){ try{ return new Date(ts).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'}); }catch(e){ return ''; } }
   function fmtTime(ts){ try{ return new Date(ts).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
@@ -2277,9 +2285,9 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     asc.sort(function(a,b){ return (a.rd.ts||0)-(b.rd.ts||0); });
     var gs=[], cur=null;
     asc.forEach(function(x){
-      var key=abendKey(rdStart(x.rd),x.rd.ts);
-      if(!cur||cur.key!==key){ cur={key:key,items:[],start:rdStart(x.rd),end:x.rd.ts}; gs.push(cur); }
-      cur.items.push(x); cur.start=Math.min(cur.start,rdStart(x.rd)); cur.end=Math.max(cur.end,x.rd.ts);
+      var key=abendKey(x.rd.ts,x.rd.ts);
+      if(!cur||cur.key!==key){ cur={key:key,items:[],start:x.rd.ts,end:x.rd.ts}; gs.push(cur); }
+      cur.items.push(x); cur.start=Math.min(cur.start,rdStartIn(x.rd)); cur.end=Math.max(cur.end,x.rd.ts);
     });
     gs.forEach(function(g){
       var places=[]; g.items.forEach(function(x){ var pl=(x.rd.place||'').trim(); if(pl&&places.indexOf(pl)<0) places.push(pl); });
@@ -2629,7 +2637,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var nm=curRoundName(), pl=(settings.roundPlace||'').trim();
     var sum=$('roundSum'), t='Runde: '+nm+(pl?' · '+pl:'');
     if(sum.textContent!==t) sum.textContent=t;
-    var ak=abendKey(roundStart(),Date.now()), nth=chrono().filter(function(rd){ return rd.games&&rd.games.length&&abendKey(rdStart(rd),rd.ts)===ak; }).length+1;
+    var ak=abendKey(roundStart(),Date.now()), nth=chrono().filter(function(rd){ return rd.games&&rd.games.length&&abendKey(rd.ts,rd.ts)===ak; }).length+1;
     if(typeof renderRel==='function') renderRel();
     if(typeof renderMigrate==='function') renderMigrate();
     setHtml('roundLine','<b>'+nth+'. Runde</b> · Spiel '+(games.length+1)+(pl?' · '+esc(pl):'')); $('roundLine').title=nm;
