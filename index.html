@@ -706,7 +706,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='58', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='59', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -1132,6 +1132,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'59',items:['Abrechnung nach der Runde kompakt: nur die Tabelle und „Weiter“. PDF und Text gibt es weiter unter Stand → Frühere Abrechnungen.','Stand ohne leeren Rahmen, solange in der neuen Runde noch kein Spiel steht. „Runden heute“ zeigt Runde 1, 2, 3.']},
     {v:'58',items:['Frühere Abrechnungen: jeder Abend lässt sich auf- und zuklappen, der neueste ist offen.','Runden zeigen Nummer und Uhrzeit statt „Dezember 8“, damit man den Namen nicht für ein Datum hält.','Ein Abend richtet sich jetzt nach dem Zeitpunkt der Abrechnung, alte liegengebliebene Spiele verschieben ihn nicht mehr.']},
     {v:'57',items:['Alles liegt jetzt in der gemeinsamen Datenbank. Die Variante „nur in diesem Browser speichern“ gibt es online nicht mehr.','Spiele und Runden, die bisher nur auf einem Handy lagen, lassen sich mit einem Tipp in die gemeinsame Tabelle übernehmen.']},
     {v:'56',items:['„Wer zahlt was“: Spalten in der Reihenfolge Aufrunden, Platz, Strafe. Strafe erscheint nur, wenn eine ansteht.']},
@@ -1429,9 +1430,9 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var n=settings.n, cols=[], i, rows=[], sum=[];
     for(i=0;i<n;i++){ cols.push(i); sum.push(0); }
     var cur=curAbend();
-    if(cur) cur.items.slice().sort(function(a,b){ return (a.rd.ts||0)-(b.rd.ts||0); }).forEach(function(x){
+    if(cur) cur.items.slice().sort(function(a,b){ return (a.rd.ts||0)-(b.rd.ts||0); }).forEach(function(x,ri){
       var v=cols.map(function(c){ var r=null; (x.rd.rows||[]).forEach(function(q){ if(q.c===c) r=q; }); return r?r.total:0; });
-      rows.push({n:x.rd.name||'Runde',v:v,cl:''});
+      rows.push({n:'Runde '+(ri+1),v:v,cl:''});
     });
     if(games.length){ var t=totals(); rows.push({n:'laufend',v:cols.map(function(c){ return t[c]||0; }),cl:'open'}); }
     if(!rows.length){ setHtml('runden','<p class="hint">Noch keine Runde an diesem Abend.</p>'); return; }
@@ -1474,7 +1475,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     setHtml('stand',h);
     var RK=rankW(t), mh=seq().map(function(i){ return '<div class="mp" style="--c:var(--p'+(i+1)+')"><div class="mn">'+(games.length?'<span class="rk">'+RK[i]+'.</span>':'')+esc(settings.names[i])+'</div><div class="mv '+cls(t[i])+'">'+fmt(t[i],true)+'</div></div>'; }).join('');
     setHtml('miniStand',mh); $('miniStand').classList.toggle('empty',!games.length);
-    $('stand').hidden=!games.length; $('secChart').hidden=!games.length;
+    $('stand').hidden=!games.length; $('stand').parentNode.hidden=!games.length; $('secChart').hidden=!games.length;
     var txt=games.length===0?(rounds.length?'Neue Runde, noch kein Spiel. Die letzten Runden stehen unten.':'Noch kein Spiel eingetragen.'):(ng===1?'1 Spiel':ng+' Spiele')+(ne?' und '+ne+(ne===1?' Strafe':' Strafen')+' (zählen erst bei der Abrechnung)':'')+' in dieser Runde.';
     if(mode==='local') txt+=' Gespeichert nur in diesem Browser.';
     if(mode==='db'&&typeof pendFlag==='function'&&pendFlag()) txt+=' · speichert …';
@@ -1804,17 +1805,11 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var latest=rounds[0], show=!!latest&&latest.ts>seen&&!wizOpen;
     $('secAbr').hidden=!show;
     if(!show) return;
-    var h='<p class="sub" style="margin:0 0 10px"><strong>'+esc(roundTitle(latest))+'</strong>'+(latest.place?' · '+esc(latest.place):'')+' · '+esc(fmtDate(latest.ts))+' · '+latest.ng+(latest.ng===1?' Spiel':' Spiele')+'. Der Stand steht wieder auf 0.</p>';
+    var h='<p class="sub" style="margin:0 0 10px">'+esc(fmtTime(latest.ts))+' Uhr'+(latest.place?' · '+esc(latest.place):'')+' · '+latest.ng+(latest.ng===1?' Spiel':' Spiele')+'</p>';
     h+=absList(latest);
     var ab=null; abende().forEach(function(g){ g.items.forEach(function(x){ if(x.rd===latest) ab=g; }); });
-    if(ab&&ab.items.length>=2){
-      h+='<div class="abendbox" id="abr-abend" style="margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip)"><strong>Dieser Abend: '+ab.items.length+' Runden</strong>';
-      h+='<div class="hint" style="margin:6px 0 0">';
-      ab.items.forEach(function(x,i){ var rd=x.rd; h+=(i?'<br>':'')+(i+1)+'. '+esc(roundTitle(rd))+' · '+esc(fmtTime(rd.ts))+' Uhr · '+rd.ng+(rd.ng===1?' Spiel':' Spiele')+(rd===latest?' (diese Runde)':''); });
-      h+='</div><div class="hint" style="margin:6px 0 0">Gesamtwertung: '+ab.players.map(function(p){ return esc(p.name)+' '+fmt(p.total,true); }).join(' · ')+'. Bereits gezahlt wird je Runde, hier nur zur Übersicht.</div></div>';
-    }
-    h+='<p class="hint" style="margin:10px 0 0">Zu zahlen = Verlust im Spiel + Aufrunden auf volle Euro + Zuschlag für den Platz (Letzter '+fmt(settings.t.z1)+', Vorletzter '+fmt(settings.t.z2)+', davor '+fmt(settings.t.z3)+'; Erster 0 €)'+'. Strafen kommen dazu. Bei Gleichstand gilt der schlechtere Platz.</p>';
-    h+='<div class="abr-acts"><div class="abr-two"><button type="button" class="btn" id="abr-pdf" data-pdf="latest">PDF speichern</button><button type="button" class="btn" id="abr-share" data-share="latest">Text kopieren (WhatsApp)</button></div><p class="hint" style="margin:0">Die PDF wird in den Downloads deines Geräts abgelegt. Je nach Gerät fragt es dich nach dem Speicherort.</p><button type="button" class="btn primary wide" id="abr-close">Weiter: Regeln für die nächste Runde</button><button type="button" class="btn small linkish" id="abr-setup">Spieler oder Regeln ändern</button></div>';
+    if(ab&&ab.items.length>=2) h+='<p class="hint" id="abr-abend" style="margin:10px 0 0">Abend bisher, '+ab.items.length+' Runden · Gesamtwertung: '+ab.players.map(function(p){ return esc(p.name)+' '+fmt(p.total,true); }).join(' · ')+'</p>';
+    h+='<div class="acts" style="margin-top:14px"><button type="button" class="btn primary" id="abr-close">Weiter</button></div>';
     setHtml('abr',h);
   }
   function renderArchive(){
