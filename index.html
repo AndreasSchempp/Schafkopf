@@ -382,6 +382,16 @@ header.top.slim{padding:0}
 .kpi b{font-size:var(--fs-m)}
 .kpi span{font-size:var(--fs-xs);line-height:1.15}
 .brandlogo{width:36px;height:36px;border-radius:9px;display:block}
+/* v61 */
+.termpop{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-left,0px));background:rgba(0,0,0,.55)}
+.termcard{background:var(--surface);color:var(--fg);border:2px solid var(--accent);border-radius:18px;padding:20px 20px 16px;width:min(420px,100%);max-height:85vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.termcard h3{margin:0 0 4px;font-size:var(--fs-l)}
+.termcard .next{margin:0 0 12px;font-size:var(--fs-s);color:var(--muted)}
+.termcard ul{list-style:none;margin:0 0 14px;padding:0}
+.termcard li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--fs-m)}
+.termcard li.first{font-weight:700;color:var(--accent)}
+.termcard li span:last-child{color:var(--muted);font-size:var(--fs-s);text-align:right}
+.termcard .btn{width:100%}
 /* v55 */
 .updbar{position:fixed;left:0;right:0;top:0;z-index:90;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
   padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));
@@ -647,6 +657,11 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       <details class="settings" id="admBox"><summary>Admin</summary><div class="setbody" id="admBody"></div></details>
     </div>
   </section>
+  <details class="settings" id="terminBox"><summary>Termine</summary><div class="setbody">
+    <p class="hint" style="margin:0 0 6px">Eine Zeile pro Termin, z. B. <code>07.01.2027</code> oder <code>16.12.2026 Pur Konzert</code>. Gilt für alle in der gemeinsamen Tabelle.</p>
+    <textarea id="terminTxt" rows="8" style="width:100%;font:inherit;font-size:var(--fs-s)"></textarea>
+    <div class="acts"><button type="button" class="btn small primary" id="termin-save">Termine speichern</button><button type="button" class="btn small" id="termin-show">Als Pop-up zeigen</button></div>
+  </div></details>
   <details class="settings" id="themeBox"><summary>Darstellung</summary><div class="setbody">
     <div class="chips" id="themeChips"><button type="button" class="chip" data-theme-set="auto">Wie Handy</button><button type="button" class="chip" data-theme-set="light">Hell</button><button type="button" class="chip" data-theme-set="dark">Dunkel</button></div>
     <p class="hint" style="margin:8px 0 0">Gilt nur für dieses Gerät.</p>
@@ -699,14 +714,14 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var DEFAULTS={setup:false,n:4,d0:0,order:[0,1,2,3,4],
     names:['Patrick','Thomas','Alex','Andi','Spieler 5'],
     forms:{sau:true,wenz:true,geier:true,fwenz:false,solo:true,ramsch:true,kreuz:true},
-    free:{std:2,wg:1}, roundName:'', roundPlace:'', placeTs:0, abendCuts:[], adminHash:'',
+    free:{std:2,wg:1}, roundName:'', roundPlace:'', placeTs:0, termine:null, abendCuts:[], adminHash:'',
     t:{sau:10,wenz:30,geier:30,fwenz:30,solo:30,ramsch:10,kreuz:10,step:10,lauf:10,z1:400,z2:300,z3:200}}; // Cent
 
   var settings=clone(DEFAULTS), games=[], rounds=[], seen=0, mode='pending';
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='60', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='61', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -759,6 +774,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     if(typeof saved.roundName==='string') s.roundName=saved.roundName.slice(0,40);
     if(typeof saved.roundPlace==='string') s.roundPlace=saved.roundPlace.slice(0,40);
     if(typeof saved.placeTs==='number') s.placeTs=saved.placeTs;
+    if(Array.isArray(saved.termine)) s.termine=saved.termine.filter(function(x){ return x&&/^\d{4}-\d{2}-\d{2}$/.test(x.d); }).slice(0,60).map(function(x){ return {d:x.d,t:String(x.t||'').slice(0,60)}; });
     if(typeof saved.adminHash==='string') s.adminHash=saved.adminHash.slice(0,40);
     if(Array.isArray(saved.abendCuts)) s.abendCuts=saved.abendCuts.filter(function(x){return typeof x==='number'&&isFinite(x);}).slice(-60);
     return s;
@@ -1132,6 +1148,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'61',items:['Kommende Termine erscheinen einmal am Tag beim Öffnen als Pop-up zum Wegklicken.','Termine bearbeiten unter Mehr → Termine, gilt für alle.']},
     {v:'60',items:['Historie: jede Runde zeigt den Zwischenstand des Abends nach dieser Runde (Stand, Ergebnis der Runde, bisher gezahlt). Die Abrechnung der einzelnen Runde ist darunter eingeklappt.','Abend exportieren: „Für WhatsApp kopieren“ (kompakt, mit Zwischenständen) oder „Als .txt speichern“ (zusätzlich mit allen Spielen jeder Runde).']},
     {v:'59',items:['Abrechnung nach der Runde kompakt: nur die Tabelle und „Weiter“. PDF und Text gibt es weiter unter Stand → Frühere Abrechnungen.','Stand ohne leeren Rahmen, solange in der neuen Runde noch kein Spiel steht. „Runden heute“ zeigt Runde 1, 2, 3.']},
     {v:'58',items:['Frühere Abrechnungen: jeder Abend lässt sich auf- und zuklappen, der neueste ist offen.','Runden zeigen Nummer und Uhrzeit statt „Dezember 8“, damit man den Namen nicht für ein Datum hält.','Ein Abend richtet sich jetzt nach dem Zeitpunkt der Abrechnung, alte liegengebliebene Spiele verschieben ihn nicht mehr.']},
@@ -1186,6 +1203,40 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       $('mig-no').onclick=function(){ if(this.dataset.arm!=='1'){ this.dataset.arm='1'; this.textContent='Wirklich verwerfen?'; return; } retireLocal(localLeftover().raw); el.remove(); showStatus('Verworfen. Eine Kopie bleibt im Browser.','',4000); };
     }
   }
+  /* ===== v61: Termine ===== */
+  var TERM_DEF=[['2026-12-16','Pur Konzert'],['2027-01-07',''],['2027-02-11',''],['2027-03-25',''],['2027-04-01',''],['2027-05-20',''],['2027-11-04','']].map(function(x){ return {d:x[0],t:x[1]}; });
+  function termList(){ return Array.isArray(settings.termine)?settings.termine:TERM_DEF; }
+  function termDate(s){ var a=s.split('-'); return new Date(+a[0],+a[1]-1,+a[2]); }
+  function termUpcoming(){ var t0=new Date(); t0.setHours(0,0,0,0); return termList().filter(function(x){ return termDate(x.d)>=t0; }).sort(function(a,b){ return a.d<b.d?-1:1; }); }
+  function termFmt(x){ var d=termDate(x.d); return ['So.','Mo.','Di.','Mi.','Do.','Fr.','Sa.'][d.getDay()]+', '+('0'+d.getDate()).slice(-2)+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+d.getFullYear(); }
+  function termIn(x){ var t0=new Date(); t0.setHours(0,0,0,0); var n=Math.round((termDate(x.d)-t0)/86400000); return n===0?'heute':(n===1?'morgen':'in '+n+' Tagen'); }
+  function showTermine(force){
+    var up=termUpcoming(); if(!up.length||$('termPop')) return;
+    var today=new Date().toISOString().slice(0,10), seen=''; try{ seen=localStorage.getItem('schafkopf-termine-seen')||''; }catch(e){}
+    if(!force&&(seen===today||window.__SK_TEST)) return;
+    var el=document.createElement('div'); el.id='termPop'; el.className='termpop'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Kommende Termine');
+    el.innerHTML='<div class="termcard"><h3>Kommende Termine</h3><p class="next">Nächster Termin: <b>'+esc(termFmt(up[0]))+'</b> · '+termIn(up[0])+'</p><ul>'
+      +up.slice(0,8).map(function(x,i){ return '<li'+(i===0?' class="first"':'')+'><span>'+esc(termFmt(x))+'</span><span>'+esc(x.t||termIn(x))+'</span></li>'; }).join('')
+      +'</ul><button type="button" class="btn primary" id="termOk">Alles klar</button></div>';
+    document.body.appendChild(el);
+    var close=function(){ try{ localStorage.setItem('schafkopf-termine-seen',today); }catch(e){} el.remove(); };
+    $('termOk').onclick=close; el.addEventListener('click',function(e){ if(e.target===el) close(); });
+  }
+  function renderTermBox(){ var ta=$('terminTxt'); if(!ta||ta===document.activeElement) return; ta.value=termList().map(function(x){ return termFmt(x).slice(5)+(x.t?' '+x.t:''); }).join('\n'); }
+  $('termin-save').addEventListener('click',function(){
+    var out=[], bad=[], y0=new Date().getFullYear();
+    $('terminTxt').value.split('\n').forEach(function(l){ l=l.trim(); if(!l) return;
+      var m=/^(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?\s*(.*)$/.exec(l); if(!m){ bad.push(l); return; }
+      var y=m[3]?(+m[3]<100?2000+(+m[3]):+m[3]):y0, d=new Date(y,+m[2]-1,+m[1]);
+      if(!m[3]){ var t0=new Date(); t0.setHours(0,0,0,0); if(d<t0) d=new Date(y+1,+m[2]-1,+m[1]); }
+      if(d.getDate()!==+m[1]){ bad.push(l); return; }
+      out.push({d:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),t:m[4].replace(/^[()\s–-]+|[()\s]+$/g,'').slice(0,60)}); });
+    if(bad.length){ showStatus('Nicht verstanden: '+bad.slice(0,2).join(', '),'warn',5000); return; }
+    out.sort(function(a,b){ return a.d<b.d?-1:1; });
+    settings.termine=out; store.saveSettings(); logAct('Termine geändert',out.length+' Termine'); $('terminTxt').blur(); renderTermBox(); showStatus('Termine gespeichert.','',2500);
+  });
+  $('termin-show').addEventListener('click',function(){ showTermine(true); });
+  setTimeout(function(){ renderTermBox(); showTermine(false); },1200);
   /* ===== v55: Darstellung ===== */
   function themeGet(){ try{ return localStorage.getItem('schafkopf-theme')||'auto'; }catch(e){ return 'auto'; } }
   function themeApply(){
@@ -2652,6 +2703,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var ak=abendKey(roundStart(),Date.now()), nth=chrono().filter(function(rd){ return rd.games&&rd.games.length&&abendKey(rd.ts,rd.ts)===ak; }).length+1;
     if(typeof renderRel==='function') renderRel();
     if(typeof renderMigrate==='function') renderMigrate();
+    if(typeof renderTermBox==='function') renderTermBox();
     setHtml('roundLine','<b>'+nth+'. Runde</b> · Spiel '+(games.length+1)+(pl?' · '+esc(pl):'')); $('roundLine').title=nm;
     var ae=document.activeElement, b=$('r-place');
     if(ae!==b&&b.value!==(settings.roundPlace||'')) b.value=settings.roundPlace||'';
