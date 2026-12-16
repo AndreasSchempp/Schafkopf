@@ -1132,7 +1132,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
-    {v:'60',items:['Historie: jede Runde zeigt den Zwischenstand des Abends nach dieser Runde (Stand, Ergebnis der Runde, bisher gezahlt). Die Abrechnung der einzelnen Runde ist darunter eingeklappt.','Abend exportieren: „Für WhatsApp kopieren“ (mit fetten Überschriften) oder „Als .txt speichern“, jeweils mit Zwischenstand nach jeder Runde.']},
+    {v:'60',items:['Historie: jede Runde zeigt den Zwischenstand des Abends nach dieser Runde (Stand, Ergebnis der Runde, bisher gezahlt). Die Abrechnung der einzelnen Runde ist darunter eingeklappt.','Abend exportieren: „Für WhatsApp kopieren“ (kompakt, mit Zwischenständen) oder „Als .txt speichern“ (zusätzlich mit allen Spielen jeder Runde).']},
     {v:'59',items:['Abrechnung nach der Runde kompakt: nur die Tabelle und „Weiter“. PDF und Text gibt es weiter unter Stand → Frühere Abrechnungen.','Stand ohne leeren Rahmen, solange in der neuen Runde noch kein Spiel steht. „Runden heute“ zeigt Runde 1, 2, 3.']},
     {v:'58',items:['Frühere Abrechnungen: jeder Abend lässt sich auf- und zuklappen, der neueste ist offen.','Runden zeigen Nummer und Uhrzeit statt „Dezember 8“, damit man den Namen nicht für ein Datum hält.','Ein Abend richtet sich jetzt nach dem Zeitpunkt der Abrechnung, alte liegengebliebene Spiele verschieben ihn nicht mehr.']},
     {v:'57',items:['Alles liegt jetzt in der gemeinsamen Datenbank. Die Variante „nur in diesem Browser speichern“ gibt es online nicht mehr.','Spiele und Runden, die bisher nur auf einem Handy lagen, lassen sich mit einem Tipp in die gemeinsame Tabelle übernehmen.']},
@@ -2351,6 +2351,12 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       (x.rd.rows||[]).forEach(function(r){ var n=pname(r.n); if(!cum[n]){ cum[n]={n:n,tot:0}; ord.push(n); } cum[n].tot+=r.total||0; cur[n]=r.total||0; });
       L.push(B('Stand nach Runde '+(i+1))+' ('+fmtTime(x.rd.ts)+' Uhr, '+x.rd.ng+(x.rd.ng===1?' Spiel':' Spiele')+')');
       ord.map(function(n){ return cum[n]; }).sort(function(a,b){ return b.tot-a.tot; }).forEach(function(o,k){ L.push((k+1)+'. '+o.n+' '+f(o.tot,true)+(o.n in cur?' (Runde '+f(cur[o.n],true)+')':'')); });
+      if(!wa&&x.rd.games&&x.rd.games.length){
+        var nm=x.rd.names||[], nn=x.rd.n||nm.length;
+        L.push('Spiele der Runde '+(i+1)+':');
+        x.rd.games.forEach(function(gm,gi){ var d=describe(gm,nm), amt=[]; for(var j=0;j<nn;j++){ if(nm[j]&&(gm.d||[])[j]) amt.push(nm[j]+' '+f(gm.d[j],true)); }
+          L.push('  '+(gi+1)+'. '+fmtTime(gm.ts)+' '+plain(d.a).replace(nb,' ')+(d.b?' – '+plain(d.b).replace(nb,' '):'')+(amt.length?' | '+amt.join(', '):'')); });
+      }
       L.push('');
     });
     L.push(B('Zu zahlen'));
