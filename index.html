@@ -382,6 +382,14 @@ header.top.slim{padding:0}
 .kpi b{font-size:var(--fs-m)}
 .kpi span{font-size:var(--fs-xs);line-height:1.15}
 .brandlogo{width:36px;height:36px;border-radius:9px;display:block}
+/* v62: Abendstand */
+.mini{flex-wrap:wrap}
+.mini .mp{flex:1 1 0;min-width:0}
+.mini .mcap{flex:1 1 100%;font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:0 0 2px}
+.mini .msub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .msub,.pl .rsub{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+.pl .rsub{margin-top:2px}
+.wrap.tabbed .mini .mv{font-size:var(--fs-l)}
 /* v61 */
 .termpop{position:fixed;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-left,0px));background:rgba(0,0,0,.55)}
 .termcard{background:var(--surface);color:var(--fg);border:2px solid var(--accent);border-radius:18px;padding:20px 20px 16px;width:min(420px,100%);max-height:85vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
@@ -557,7 +565,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   </section>
 
   <section id="secPay" aria-labelledby="h-pay" hidden>
-    <h2 id="h-pay">Wer zahlt was</h2>
+    <h2 id="h-pay">Wer zahlt was (diese Runde)</h2>
     <div id="pay"></div>
   </section>
 
@@ -721,7 +729,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='61', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='62', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -1148,6 +1156,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'62',items:['Oben und unter Stand steht jetzt der Stand des ganzen Abends (alle Runden plus laufende), groß und nach Platz. Das Ergebnis der laufenden Runde steht klein darunter.']},
     {v:'61',items:['Kommende Termine erscheinen einmal am Tag beim Öffnen als Pop-up zum Wegklicken.','Termine bearbeiten unter Mehr → Termine, gilt für alle.']},
     {v:'60',items:['Historie: jede Runde zeigt den Zwischenstand des Abends nach dieser Runde (Stand, Ergebnis der Runde, bisher gezahlt). Die Abrechnung der einzelnen Runde ist darunter eingeklappt.','Abend exportieren: „Für WhatsApp kopieren“ (kompakt, mit Zwischenständen) oder „Als .txt speichern“ (zusätzlich mit allen Spielen jeder Runde).']},
     {v:'59',items:['Abrechnung nach der Runde kompakt: nur die Tabelle und „Weiter“. PDF und Text gibt es weiter unter Stand → Frühere Abrechnungen.','Stand ohne leeren Rahmen, solange in der neuen Runde noch kein Spiel steht. „Runden heute“ zeigt Runde 1, 2, 3.']},
@@ -1516,19 +1525,27 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     var sum=rows.reduce(function(a,o){ return a+o.pay; },0);
     setHtml('pay',payTable(rows,true)+'<p class="hint" style="margin:6px 0 0">Stand jetzt, falls die Runde gleich abgerechnet wird. Summe '+fmt(sum)+'. Bei Gleichstand gilt der schlechtere Platz.</p>');
   }
+  /* Abendstand je Sitzplatz: abgerechnete Runden des Abends plus laufende Runde */
+  function abendNow(){
+    var t=totals(), n=settings.n, A=[], i, cur=curAbend(), nr=cur?cur.items.length:0;
+    for(i=0;i<n;i++) A.push(t[i]||0);
+    if(cur) cur.items.forEach(function(x){ (x.rd.rows||[]).forEach(function(q){ if(q.c<n) A[q.c]+=q.total||0; }); });
+    return {A:A,t:t,nr:nr};
+  }
   function renderStand(){
-    var t=totals(), idx=[], i, gbn=dealer();
+    var AB=abendNow(), A=AB.A, t=AB.t, hasAb=AB.nr>0, show=games.length>0||hasAb, idx=[], i, gbn=dealer();
     for(i=0;i<settings.n;i++) idx.push(i);
-    idx.sort(function(a,b){return (t[b]-t[a])||(a-b);});
+    idx.sort(function(a,b){return (A[b]-A[a])||(a-b);});
+    var RA=rankW(A);
     var h=idx.map(function(i,r){
-      return '<div class="pl" style="--c:var(--p'+(i+1)+')"><div class="rk">Platz '+rankW(t)[i]+'</div><div class="nm">'+esc(settings.names[i])+(i===gbn?' <span class="badge">Gibt</span>':'')+'</div><div class="tot '+cls(t[i])+'">'+fmt(t[i],true)+'</div></div>';
+      return '<div class="pl" style="--c:var(--p'+(i+1)+')"><div class="rk">Platz '+RA[i]+'</div><div class="nm">'+esc(settings.names[i])+(i===gbn?' <span class="badge">Gibt</span>':'')+'</div><div class="tot '+cls(A[i])+'">'+fmt(A[i],true)+'</div>'+(hasAb&&games.length?'<div class="rsub">Runde '+fmt(t[i],true)+'</div>':'')+'</div>';
     }).join('');
     var ng=plays().length, ne=games.length-ng;
     setHtml('stand',h);
-    var RK=rankW(t), mh=seq().map(function(i){ return '<div class="mp" style="--c:var(--p'+(i+1)+')"><div class="mn">'+(games.length?'<span class="rk">'+RK[i]+'.</span>':'')+esc(settings.names[i])+'</div><div class="mv '+cls(t[i])+'">'+fmt(t[i],true)+'</div></div>'; }).join('');
-    setHtml('miniStand',mh); $('miniStand').classList.toggle('empty',!games.length);
-    $('stand').hidden=!games.length; $('stand').parentNode.hidden=!games.length; $('secChart').hidden=!games.length;
-    var txt=games.length===0?(rounds.length?'Neue Runde, noch kein Spiel. Die letzten Runden stehen unten.':'Noch kein Spiel eingetragen.'):(ng===1?'1 Spiel':ng+' Spiele')+(ne?' und '+ne+(ne===1?' Strafe':' Strafen')+' (zählen erst bei der Abrechnung)':'')+' in dieser Runde.';
+    var mh=seq().map(function(i){ return '<div class="mp" style="--c:var(--p'+(i+1)+')"><div class="mn"><span class="rk">'+RA[i]+'.</span>'+esc(settings.names[i])+'</div><div class="mv '+cls(A[i])+'">'+fmt(A[i],true)+'</div>'+(hasAb&&games.length?'<div class="msub">Rd. '+fmt(t[i],true)+'</div>':'')+'</div>'; }).join('');
+    setHtml('miniStand',(hasAb?'<div class="mcap">Stand heute Abend · '+AB.nr+(AB.nr===1?' Runde':' Runden')+' + laufende</div>':'')+mh); $('miniStand').classList.toggle('empty',!show);
+    $('stand').hidden=!show; $('stand').parentNode.hidden=!show; $('secChart').hidden=!games.length;
+    var txt=(hasAb?'Stand heute Abend nach '+AB.nr+(AB.nr===1?' abgerechneten Runde':' abgerechneten Runden')+' plus laufender Runde. ':'')+(games.length===0?(hasAb?'In der neuen Runde noch kein Spiel.':(rounds.length?'Neue Runde, noch kein Spiel. Die letzten Runden stehen unten.':'Noch kein Spiel eingetragen.')):(ng===1?'1 Spiel':ng+' Spiele')+(ne?' und '+ne+(ne===1?' Strafe':' Strafen')+' (zählen erst bei der Abrechnung)':'')+' in dieser Runde.');
     if(mode==='local') txt+=' Gespeichert nur in diesem Browser.';
     if(mode==='db'&&typeof pendFlag==='function'&&pendFlag()) txt+=' · speichert …';
     $('sub').textContent=txt;
