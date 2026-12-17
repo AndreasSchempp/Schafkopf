@@ -317,7 +317,8 @@ header.top.slim .sub{flex:1 1 100%;margin:0;font-size:var(--fs-xs)}
 .wrap.tab-play .tch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .wrap.tab-play legend{margin-bottom:3px;font-size:var(--fs-xs)}
 .wrap.tab-play #formWrap{gap:8px}
-.whorow{margin-top:8px}
+.whorow{margin-top:4px}
+.wholab{margin:12px 0 0}
 .glab{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;align-self:center}
 .gibt .chips{align-items:center;gap:8px}
 .gibt .pill,.gibt .chip{min-height:36px}
@@ -755,7 +756,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Abend','♠'],['hist','Historie','◷'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='64', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='65', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -927,7 +928,8 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     if(!form.re) form.reW=null;
     ['klW','koW','reW'].forEach(function(k){ if(form[k]!==null&&(form[k]>=n||form[k]===form.sit)) form[k]=null; });
     if(form.koW!==null&&tm.indexOf(form.koW)>=0) form.koW=null;
-    if(form.reW!==null&&tm.length&&tm.indexOf(form.reW)<0) form.reW=null;
+    if(!tm.length){ form.koW=null; form.reW=null; }
+    if(form.reW!==null&&tm.indexOf(form.reW)<0) form.reW=null;
   }
   function playSide(f){ if(f.decl===null||f.decl===undefined||f.decl<0) return []; if(f.type==='sau') return (f.part!==null&&f.part>=0)?[f.decl,f.part]:[f.decl]; if(f.type==='ramsch'||f.type==='kreuz') return []; return [f.decl]; }
   function plays(){ return games.filter(function(g){return g.type!=='ev';}); }
@@ -1190,6 +1192,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'65',items:['Stoß und Retour: Wer es war, lässt sich erst eintragen, wenn feststeht, wer spielt. So kann nicht mehr derselbe Spieler stoßen und Retour geben.','Die Namen bei Geklopft, Stoß und Retour stehen jetzt sauber in einer Reihe.']},
     {v:'64',items:['Neue Aufteilung: Spielen (eintragen), Abend (Stand, Spielzettel und Abrechnung von heute), Historie (frühere Abende), Auswertung (Statistik über alle Abende), Mehr.','Nächste Termine stehen unter Abend.','Mehr → Darstellung: „Bildschirm bleibt an“, damit das Handy beim Spielen nicht dunkel wird.','Historie → Abend → „Mit Claude auswerten“: öffnet Claude mit allen Spielen des Abends und dem Prompt für die Abendanalyse. Den Prompt kann man unter Mehr anpassen.','Unter Abend gibt es jetzt den Spielzettel: der Stand nach jedem Spiel des Abends, wie auf dem Papier, mit einem Strich nach jeder Geberrunde.','Neuer Reiter Historie mit allen früheren Abenden und Runden.','In der Historie lassen sich einzelne Runden oder ganze Abende löschen (mit Rückfrage, wiederherstellbar über den Papierkorb).']},
     {v:'63',items:['Bei Geklopft, Stoß und Retour lässt sich jetzt eintragen, wer es war (freiwillig). Stoß geht nur von den Gegnern, Retour nur von der Spielerseite.','Neue Auswertung „Klopfen, Stoß und Retour“: wie oft und mit welchem Erfolg jeder klopft, stößt und Retour gibt.']},
     {v:'62',items:['Oben und unter Stand steht jetzt der Stand des ganzen Abends (alle Runden plus laufende), groß und nach Platz. Das Ergebnis der laufenden Runde steht klein darunter.']},
@@ -1798,13 +1801,14 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     }
     if(form.type!=='ramsch'&&form.type!=='kreuz'){
       var tmS=playSide(form);
-      var whoRow=function(g,lab,dis){ var r='<div class="chips pch whorow"><span class="glab">'+lab+'</span>'; seq().forEach(function(i){ if(i!==form.sit) r+=pchip(g,i,dis(i)); }); return r+'</div>'; };
+      var whoRow=function(g,lab,dis){ var r='<p class="glab wholab">'+lab+'</p><div class="chips pch whorow">'; seq().forEach(function(i){ if(i!==form.sit) r+=pchip(g,i,dis(i)); }); return r+'</div>'; };
       mh+='<fieldset><legend>Geklopft</legend><div class="chips"><button type="button" class="chip" id="tog-kl" data-tog="kl" aria-pressed="'+(form.kl===1)+'">Geklopft</button></div>'
         +(form.kl?whoRow('klW','Wer?',function(){return false;}):'')
         +'<p class="hint" style="margin:6px 0 0">Nur einmal, verdoppelt. Wer klopft, muss spielen, daher dann kein Ramsch.</p></fieldset>';
       mh+='<fieldset><legend>Stoß und Retour</legend><div class="chips"><button type="button" class="chip" id="tog-ko" data-tog="ko" aria-pressed="'+form.ko+'">Stoß (Kontra)</button><button type="button" class="chip" id="tog-re" data-tog="re" aria-pressed="'+form.re+'"'+(form.ko?'':' disabled')+'>Retour (Re)</button></div>'
-        +(form.ko?whoRow('koW','Stoß von',function(i){return tmS.indexOf(i)>=0;}):'')
-        +(form.re?whoRow('reW','Retour von',function(i){return tmS.length>0&&tmS.indexOf(i)<0;}):'')
+        +(form.ko&&!tmS.length?'<p class="hint" style="margin:8px 0 0">Wer gestoßen hat, kannst du eintragen, sobald oben gewählt ist, wer spielt.</p>':'')
+        +(form.ko&&tmS.length?whoRow('koW','Stoß von (Gegenspieler)',function(i){return tmS.indexOf(i)>=0;}):'')
+        +(form.re&&tmS.length?whoRow('reW','Retour von (Spielerseite)',function(i){return tmS.indexOf(i)<0;}):'')
         +((form.kl||form.ko)?'<p class="hint" style="margin:6px 0 0">Wer es war, ist freiwillig und zählt nur für die Auswertung.</p>':'')+'</fieldset>';
     }
     mh+=addH;
