@@ -317,6 +317,7 @@ header.top.slim .sub{flex:1 1 100%;margin:0;font-size:var(--fs-xs)}
 .wrap.tab-play .tch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .wrap.tab-play legend{margin-bottom:3px;font-size:var(--fs-xs)}
 .wrap.tab-play #formWrap{gap:8px}
+.whorow{margin-top:8px}
 .glab{font-size:var(--fs-xs);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;align-self:center}
 .gibt .chips{align-items:center;gap:8px}
 .gibt .pill,.gibt .chip{min-height:36px}
@@ -729,7 +730,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var armed=null, armTimer=null, statusTimer=null, endArmed=false, endTimer=null, lastHtml={};
   var TABS=[['play','Spielen','✎'],['stand','Stand','♠'],['eval','Auswertung','▥'],['set','Mehr','⚙']];
   (function(){ var e=document.getElementById('devVer'); if(e) e.textContent='47'; })();
-  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='62', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
+  var navOn=!window.__SK_TEST||!!window.__SK_NAV, tab='play', APP_V='63', APP_VS='0.'+APP_V, evalScope='all', evalTouched=false, evGrp=0, feedback=[], fbKind='bug';
   /* Startseite ist immer „Spielen“ (v42) */
   var gebOpen=!!window.__SK_TEST, moreOpen=!!window.__SK_TEST;
   (function(){ if(!window.__SK_TEST) return; ['gamesBox','whoBox','fbBox','infoBox'].forEach(function(i){ var e=document.getElementById(i); if(e) e.open=true; }); })();
@@ -739,7 +740,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   var dl=null, undone=[], wizOpen=false, wizAuto=false, wizSkipped=false, wizStep=1, draft=null, stillTries=0, dodgePos=null;
 
   function clone(o){return JSON.parse(JSON.stringify(o));}
-  function freshForm(type){gebOpen=!!window.__SK_TEST; return {type:type,decl:null,part:null,sit:null,won:true,sch:0,lauf:0,kl:0,ko:false,re:false,dm:false,geb:null,sitTouched:false,team:null,suit:null,add:'',ans:0,jf:0};}
+  function freshForm(type){gebOpen=!!window.__SK_TEST; return {type:type,decl:null,part:null,sit:null,won:true,sch:0,lauf:0,kl:0,ko:false,re:false,dm:false,geb:null,sitTouched:false,team:null,suit:null,add:'',ans:0,jf:0,klW:null,koW:null,reW:null};}
   function lauInfo(lauf,cnt,fr){
     if(!lauf) return fr?'Die ersten '+fr+' zählen nicht':'Jeder Laufende zählt';
     if(!cnt) return lauf+(lauf===1?' Laufender zählt':' Laufende zählen')+' nicht (die ersten '+fr+' zählen nicht)';
@@ -895,7 +896,15 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       if(kt&&form.team!==null){ form.decl=kt[form.team][0]; form.part=kt[form.team][1]; }
       else{ form.decl=null; form.part=null; if(!kt) form.team=null; }
     }else form.team=null;
+    var tm=playSide(form);
+    if(!form.kl) form.klW=null;
+    if(!form.ko) form.koW=null;
+    if(!form.re) form.reW=null;
+    ['klW','koW','reW'].forEach(function(k){ if(form[k]!==null&&(form[k]>=n||form[k]===form.sit)) form[k]=null; });
+    if(form.koW!==null&&tm.indexOf(form.koW)>=0) form.koW=null;
+    if(form.reW!==null&&tm.length&&tm.indexOf(form.reW)<0) form.reW=null;
   }
+  function playSide(f){ if(f.decl===null||f.decl===undefined||f.decl<0) return []; if(f.type==='sau') return (f.part!==null&&f.part>=0)?[f.decl,f.part]:[f.decl]; if(f.type==='ramsch'||f.type==='kreuz') return []; return [f.decl]; }
   function plays(){ return games.filter(function(g){return g.type!=='ev';}); }
   function strafen(){
     var t=[0,0,0,0,0];
@@ -1156,6 +1165,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   (function(){ var b=$('betaV'), i=$('infoV'); if(b) b.textContent='Beta '+APP_VS; if(i) i.textContent=APP_VS; })();
   /* ===== v55: Versionshinweise ===== */
   var RELNOTES=[
+    {v:'63',items:['Bei Geklopft, Stoß und Retour lässt sich jetzt eintragen, wer es war (freiwillig). Stoß geht nur von den Gegnern, Retour nur von der Spielerseite.','Neue Auswertung „Klopfen, Stoß und Retour“: wie oft und mit welchem Erfolg jeder klopft, stößt und Retour gibt.']},
     {v:'62',items:['Oben und unter Stand steht jetzt der Stand des ganzen Abends (alle Runden plus laufende), groß und nach Platz. Das Ergebnis der laufenden Runde steht klein darunter.']},
     {v:'61',items:['Kommende Termine erscheinen einmal am Tag beim Öffnen als Pop-up zum Wegklicken.','Termine bearbeiten unter Mehr → Termine, gilt für alle.']},
     {v:'60',items:['Historie: jede Runde zeigt den Zwischenstand des Abends nach dieser Runde (Stand, Ergebnis der Runde, bisher gezahlt). Die Abrechnung der einzelnen Runde ist darunter eingeklappt.','Abend exportieren: „Für WhatsApp kopieren“ (kompakt, mit Zwischenständen) oder „Als .txt speichern“ (zusätzlich mit allen Spielen jeder Runde).']},
@@ -1703,10 +1713,15 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       }
     }
     if(form.type!=='ramsch'&&form.type!=='kreuz'){
-      mh+='<fieldset><legend>Geklopft</legend><div class="chips"><button type="button" class="chip" id="tog-kl" data-tog="kl" aria-pressed="'+(form.kl===1)+'">Geklopft</button></div><p class="hint" style="margin:6px 0 0">Nur einmal, verdoppelt. Wer klopft, muss spielen, daher dann kein Ramsch.</p></fieldset>';
-    }
-    if(form.type!=='ramsch'&&form.type!=='kreuz'){
-      mh+='<fieldset><legend>Stoß und Retour</legend><div class="chips"><button type="button" class="chip" id="tog-ko" data-tog="ko" aria-pressed="'+form.ko+'">Stoß (Kontra)</button><button type="button" class="chip" id="tog-re" data-tog="re" aria-pressed="'+form.re+'"'+(form.ko?'':' disabled')+'>Retour (Re)</button></div></fieldset>';
+      var tmS=playSide(form);
+      var whoRow=function(g,lab,dis){ var r='<div class="chips pch whorow"><span class="glab">'+lab+'</span>'; seq().forEach(function(i){ if(i!==form.sit) r+=pchip(g,i,dis(i)); }); return r+'</div>'; };
+      mh+='<fieldset><legend>Geklopft</legend><div class="chips"><button type="button" class="chip" id="tog-kl" data-tog="kl" aria-pressed="'+(form.kl===1)+'">Geklopft</button></div>'
+        +(form.kl?whoRow('klW','Wer?',function(){return false;}):'')
+        +'<p class="hint" style="margin:6px 0 0">Nur einmal, verdoppelt. Wer klopft, muss spielen, daher dann kein Ramsch.</p></fieldset>';
+      mh+='<fieldset><legend>Stoß und Retour</legend><div class="chips"><button type="button" class="chip" id="tog-ko" data-tog="ko" aria-pressed="'+form.ko+'">Stoß (Kontra)</button><button type="button" class="chip" id="tog-re" data-tog="re" aria-pressed="'+form.re+'"'+(form.ko?'':' disabled')+'>Retour (Re)</button></div>'
+        +(form.ko?whoRow('koW','Stoß von',function(i){return tmS.indexOf(i)>=0;}):'')
+        +(form.re?whoRow('reW','Retour von',function(i){return tmS.length>0&&tmS.indexOf(i)<0;}):'')
+        +((form.kl||form.ko)?'<p class="hint" style="margin:6px 0 0">Wer es war, ist freiwillig und zählt nur für die Auswertung.</p>':'')+'</fieldset>';
     }
     mh+=addH;
     if(mh){
@@ -1759,9 +1774,10 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       if(g.ans) parts.push(g.ans===1?'Schneider angesagt':'Schwarz angesagt');
       if(lau) parts.push(lau);
     }
-    if(g.kl) parts.push('geklopft');
-    if(g.ko) parts.push('Stoß');
-    if(g.ko&&g.re) parts.push('Retour');
+    var byW=function(k){ return (typeof g[k]==='number'&&g[k]>=0&&nm[g[k]])?' von '+esc(nm[g[k]]):''; };
+    if(g.kl) parts.push('geklopft'+byW('klW'));
+    if(g.ko) parts.push('Stoß'+byW('koW'));
+    if(g.ko&&g.re) parts.push('Retour'+byW('reW'));
     if(typeof g.geb==='number'&&nm[g.geb]) parts.push('Geber '+esc(nm[g.geb]));
     return {a:head,b:parts.join(', ')};
   }
@@ -1975,8 +1991,8 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     return out;
   }
   function evalCompute(src){
-    var T={}, P={}, order=[], total=0, vsum=0, best=null, worst=null, lau=[], pairs={}, seqs={}, geber={}, wait={}, waitMax={}, rdRec=[], runHi=null, runLo=null;
-    function pp(n){ if(!P[n]){ P[n]={name:n,q:0,win:0,sum:0,all:0,role:{sp:[0,0],mit:[0,0],geg:[0,0]},dec:{},decW:{},decS:{},tout:0,sie:0,mit:0,ram:{q:0,lost:0,dm:0,sum:0},kr:{q:0,w:0,sum:0},idx:order.length}; order.push(n); } return P[n]; }
+    var kxAny=false, T={}, P={}, order=[], total=0, vsum=0, best=null, worst=null, lau=[], pairs={}, seqs={}, geber={}, wait={}, waitMax={}, rdRec=[], runHi=null, runLo=null;
+    function pp(n){ if(!P[n]){ P[n]={name:n,q:0,win:0,sum:0,all:0,role:{sp:[0,0],mit:[0,0],geg:[0,0]},dec:{},decW:{},decS:{},tout:0,sie:0,mit:0,kx:{kl:[0,0,0],ko:[0,0,0],re:[0,0,0]},ram:{q:0,lost:0,dm:0,sum:0},kr:{q:0,w:0,sum:0},idx:order.length}; order.push(n); } return P[n]; }
     function rec(cur,v,name,ctx,hi){ if(!cur||(hi?v>cur.v:v<cur.v)) return {v:v,names:[name],ctx:ctx}; if(v===cur.v&&cur.names.indexOf(name)<0) cur.names.push(name); return cur; }
     src.forEach(function(sr){
       var run={};
@@ -2008,6 +2024,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
           var pk=[nm[g.decl],nm[g.part]].sort().join(' + '); if(!pairs[pk]) pairs[pk]={k:pk,q:0,w:0}; pairs[pk].q++; if(g.won) pairs[pk].w++;
         }
         if(typeof g.geb==='number'&&nm[g.geb]) geber[nm[g.geb]]=(geber[nm[g.geb]]||0)+1;
+        [['kl','klW'],['ko','koW'],['re','reW']].forEach(function(z){ var j=g[z[1]]; if(!g[z[0]]||typeof j!=='number'||j<0||!nm[j]) return; if(z[0]==='re'&&!g.ko) return; var c=pp(nm[j]).kx[z[0]], w=team.indexOf(j)>=0?!!g.won:!g.won; c[0]++; if(w) c[1]++; c[2]+=(g.d&&g.d[j])||0; kxAny=true; });
         if(g.type!=='ramsch') act.forEach(function(j){ var inT=team.indexOf(j)>=0, w=inT?!!g.won:!g.won; (seqs[nm[j]]=seqs[nm[j]]||[]).push(w); });
         if(g.lauf>=3&&nm[g.decl]) lau.push({l:g.lauf,n:nm[g.decl],t:plain(describe(g,nm).a)});
         act.forEach(function(j){ var n=nm[j]; if(!n) return;
@@ -2021,7 +2038,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     lau.sort(function(a,b){return b.l-a.l;});
     var streak={}; Object.keys(seqs).forEach(function(n){ var bw=0,bl=0,cw=0,cl=0; seqs[n].forEach(function(w){ if(w){ cw++; cl=0; } else { cl++; cw=0; } if(cw>bw) bw=cw; if(cl>bl) bl=cl; }); streak[n]={w:bw,l:bl,cw:cw,cl:cl,wait:waitMax[n]||0}; });
     var pl2=Object.keys(pairs).map(function(k){ return pairs[k]; }).sort(function(a,b){ return (b.q-a.q)||(b.w-a.w)||(a.k<b.k?-1:1); });
-    return {T:T,P:P,order:order,total:total,avg:total?Math.round(vsum/total):0,best:best,worst:worst,lau:lau.slice(0,5),pairs:pl2,streak:streak,geber:geber,rdRec:rdRec,runHi:runHi,runLo:runLo};
+    return {T:T,P:P,order:order,total:total,avg:total?Math.round(vsum/total):0,best:best,worst:worst,lau:lau.slice(0,5),pairs:pl2,streak:streak,geber:geber,rdRec:rdRec,runHi:runHi,runLo:runLo,kxAny:kxAny};
   }
   function drawGroupBars(labels,names,M){
     var n=names.length, bw=n>4?9:11, gw=n*bw+16, H=220, T=10, B=24, ph=H-T-B, G=labels.length, i, j;
@@ -2047,7 +2064,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
   }
   function evGroups(h){
     var parts=h.split('<h3 class="evh">'), pre=parts.shift(), G=[pre,'',''], nm=['Überblick','Spiele','Rekorde'];
-    parts.forEach(function(q){ var t=q.slice(0,q.indexOf('</h3>')), g=0; if(/^(Nach Spielart|Als Spieler|Ergebnis als|Sauspiel|Ramsch|Über Kreuz|Siegquote)/.test(t)) g=1; else if(/^(Serien|Rekorde|Ergebnis je Abend|Abendsiege)/.test(t)) g=2; G[g]+='<h3 class="evh">'+q; });
+    parts.forEach(function(q){ var t=q.slice(0,q.indexOf('</h3>')), g=0; if(/^(Nach Spielart|Klopfen|Als Spieler|Ergebnis als|Sauspiel|Ramsch|Über Kreuz|Siegquote)/.test(t)) g=1; else if(/^(Serien|Rekorde|Ergebnis je Abend|Abendsiege)/.test(t)) g=2; G[g]+='<h3 class="evh">'+q; });
     var use=[]; G.forEach(function(x,i){ if(x) use.push(i); });
     if(use.length<2) return h;
     if(use.indexOf(evGrp)<0) evGrp=use[0];
@@ -2092,6 +2109,12 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     if(R.pairs.length){
       h+='<h3 class="evh">Sauspiel: Paare</h3><div class="tblw"><table class="etab"><tr><th>Paar</th><th>Spiele</th><th>Siege</th><th>Quote</th></tr>'
         +R.pairs.slice(0,8).map(function(x){ return '<tr><td>'+esc(x.k)+'</td><td>'+x.q+'</td><td>'+x.w+'</td><td>'+quote(x.w,x.q)+'</td></tr>'; }).join('')+'</table></div>';
+    }
+    if(R.kxAny){
+      var kc=function(c){ return c[0]?c[1]+'/'+c[0]+'<br><span class="hint '+cls(c[2])+'">'+fmt(c[2],true)+'</span>':'–'; };
+      h+='<h3 class="evh">Klopfen, Stoß und Retour</h3><div class="tblw"><table class="etab"><tr><th>Spieler</th><th>Geklopft</th><th>Stoß</th><th>Retour</th></tr>'
+        +pl.filter(function(p){ return p.kx.kl[0]||p.kx.ko[0]||p.kx.re[0]; }).sort(function(a,b){ return (b.kx.kl[0]+b.kx.ko[0]+b.kx.re[0])-(a.kx.kl[0]+a.kx.ko[0]+a.kx.re[0]); }).map(function(p){ return '<tr><td>'+esc(p.name)+'</td><td>'+kc(p.kx.kl)+'</td><td>'+kc(p.kx.ko)+'</td><td>'+kc(p.kx.re)+'</td></tr>'; }).join('')+'</table></div>'
+        +'<p class="hint" style="margin:6px 0 0">Gewonnen/gegeben und Ergebnis dieser Spiele. Zählt nur Spiele, bei denen eingetragen ist, wer es war.</p>';
     }
     if(Object.keys(R.streak).length){
       var cur=function(st){ return st.cw?'<span class="pos">'+st.cw+' S</span>':(st.cl?'<span class="neg">'+st.cl+' N</span>':'–'); };
@@ -2800,6 +2823,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       else if(g==='add'){ form.add=(form.add===v)?'':v; }
       else if(g==='won'){form.won=(v==='1');}
       else if(g==='dm'){form.dm=(v==='1');}
+      else if(g==='klW'||g==='koW'||g==='reW'){ form[g]=(form[g]===+v)?null:+v; }
       else{
         v=+v; form[g]=v;
         if(g==='decl'){ if(form.part===v) form.part=null; if(form.sit===v) form.sit=null; }
@@ -2818,7 +2842,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
       var d=gameDeltas(form,settings);
       var old=null; if(editId) games.forEach(function(x){ if(x.id===editId) old=x; });
       var ng={ts:old?old.ts:Date.now(),geb:effGeb(),type:form.type,decl:form.decl,part:form.part===null?-1:form.part,sit:form.sit===null?-1:form.sit,
-        suit:form.suit||'',add:form.add||'',ans:form.type==='ramsch'?0:form.ans,jf:form.type==='ramsch'&&!form.dm?form.jf:0,won:form.won,sch:form.sch,lauf:form.lauf,lc:lcount(form,settings),kl:form.kl,ko:form.ko,re:form.re,dm:form.dm,v:gameValue(form,settings),d:d};
+        suit:form.suit||'',add:form.add||'',ans:form.type==='ramsch'?0:form.ans,jf:form.type==='ramsch'&&!form.dm?form.jf:0,won:form.won,sch:form.sch,lauf:form.lauf,lc:lcount(form,settings),kl:form.kl,ko:form.ko,re:form.re,klW:form.klW===null?-1:form.klW,koW:form.koW===null?-1:form.koW,reW:form.reW===null?-1:form.reW,dm:form.dm,v:gameValue(form,settings),d:d};
       if(editId){
         if(old){ store.updateGame(editId,ng); showStatus('Änderung gespeichert.','',2500); }
         else showStatus('Dieses Spiel gibt es nicht mehr. Es wurde nicht geändert.','warn',4000);
@@ -2863,6 +2887,7 @@ legend,.glab,.etab th,.kpi span,.stand .rk,label.f{font-size:var(--fs-xs);letter
     f.won=g.won!==false; f.sch=g.sch||0; f.lauf=g.lauf||0; f.kl=g.kl?1:0; f.ko=!!g.ko; f.re=!!g.re; f.dm=!!g.dm;
     f.geb=(typeof g.geb==='number')?g.geb:null; f.suit=g.suit||null; f.add=g.add||''; if(g.suit==='T') f.add='tout'; if(g.suit==='X') f.add='sie'; f.ans=g.ans||0; f.jf=g.jf||0;
     if(g.type==='ramsch'&&f.jf>=3){ f.dm=true; f.jf=0; }
+    ['klW','koW','reW'].forEach(function(k){ f[k]=(typeof g[k]==='number'&&g[k]>=0)?g[k]:null; });
     form=f; editId=g.id;
     if(g.type==='kreuz'){ var kt=kreuzTeams(); if(kt) kt.forEach(function(pr,ti){ if(pr.indexOf(g.decl)>=0) form.team=ti; }); }
     fixForm(); renderForm();
