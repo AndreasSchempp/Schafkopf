@@ -1,0 +1,13 @@
+{
+  "name": "schafkopf-tabelle-dev",
+  "private": true,
+  "description": "Quellcode, Build und Tests der Schafkopf-Tabelle",
+  "scripts": {
+    "build": "python3 build.py",
+    "release": "python3 build.py --release",
+    "test": "node run-tests.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.47.0"
+  }
+}

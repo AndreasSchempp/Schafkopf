@@ -1,0 +1,27 @@
+const __R=require('path').resolve(__dirname,'..'); const __F=f=>f==='schafkopf.html'?__R+'/src/app.html':f==='index.html'?__R+'/build/schafkopf-online.html':__R+'/build/'+f;
+const { chromium } = require('playwright');
+const path='file://'+__F('schafkopf-tabelle.html');
+let pass=0,fail=0; function ok(c,m){ if(c)pass++; else {fail++;console.log('FAIL:',m);} }
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:800}})).newPage();
+ const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.addInitScript(()=>{window.__SK_TEST=true;window.__SK_NAV=true;});
+ await pg.goto(path);await pg.waitForTimeout(400);
+ for(let i=0;i<3;i++) await pg.click('#w-next'); await pg.click('#w-finish');await pg.waitForTimeout(250);
+ const sub=async()=>{await pg.click('#submit');await pg.waitForTimeout(150);};
+ await pg.click('#c-decl-3'); await pg.click('#c-type-ramsch'); await pg.click('#c-decl-3'); await sub();
+ ok(await pg.locator('#c-type-sau').getAttribute('aria-pressed')==='true','Nach Eintrag wieder Sauspiel');
+ await pg.click('#c-type-ramsch'); await pg.click('#c-decl-1'); await pg.click('#c-dm-1'); await sub();
+ await pg.evaluate(()=>scrollTo(0,0)); await pg.click('#endBtn'); await pg.click('#endBtn'); await pg.waitForTimeout(300);
+ await pg.click('#abr-close'); await pg.click('#w-keep, #w-later').catch(()=>{}); await pg.waitForTimeout(200);
+ await pg.locator('#tabbar >> text=Auswertung').first().click(); await pg.waitForTimeout(300);
+ await pg.locator('.evtabs .chip').nth(1).click(); await pg.waitForTimeout(150);
+ const t=await pg.$$eval('#evBody table.etab',ts=>ts.map(t=>[...t.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s/g,' ').trim()))));
+ const ram=t.find(x=>x[0][1]==='Verloren'&&x[0].includes('Durchmarsch')); const r=n=>ram.find(x=>x[0].trim()===n);
+ ok(!!ram,'Ramsch-Tabelle'); ok(r('Andi')[1]==='1'&&r('Thomas')[2]==='1','Andi 1 verloren, Thomas 1 Durchmarsch: '+JSON.stringify(ram));
+ ok(r('Andi')[3].includes('-0,50')&&r('Thomas')[3].includes('+0,70'),'Ramsch Ergebnis Andi -0,50 (−0,30 verloren, −0,20 Durchmarsch Thomas) Thomas +0,70: '+r('Andi')[3]+' / '+r('Thomas')[3]);
+ await pg.locator('.evtabs .chip').nth(0).click(); await pg.waitForTimeout(150);
+ const t0=await pg.$$eval('#evBody table.etab',ts=>ts.map(t=>[...t.querySelectorAll('tr')].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s/g,' ').trim()))));
+ const ab=t0.find(x=>x[0].includes('Zahlt')); ok(!!ab,'Abrechnungstabelle');
+ const pay=ab.slice(1).reduce((a,x)=>a+(parseFloat((x[x.length-1]||'0').replace(',','.'))||0),0); ok(pay>0,'Zahlungen > 0: '+pay);
+ ok(errs.length===0,'Fehler '+errs.join('|'));
+ console.log('V46 BESTANDEN',pass,'FEHLER',fail); await b.close();})();

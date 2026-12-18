@@ -1,0 +1,37 @@
+const __R=require('path').resolve(__dirname,'..'); const __F=f=>f==='schafkopf.html'?__R+'/src/app.html':f==='index.html'?__R+'/build/schafkopf-online.html':__R+'/build/'+f;
+const { chromium } = require('playwright');
+const D=__R+'/build/';
+let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL: '+m);}};
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+ const errs=[];pg.on('pageerror',e=>errs.push(e.message)); await pg.addInitScript(()=>{window.__SK_TEST=true;window.__SK_NAV=true;});
+ await pg.goto('file://'+D+'schafkopf-tabelle.html');await pg.waitForTimeout(400);
+ const hTop=await pg.evaluate(()=>document.querySelector('header.top').getBoundingClientRect().top<document.getElementById('wiz').getBoundingClientRect().top);
+ ok(hTop,'Kopfzeile über Einrichtung');
+ for(let i=0;i<3;i++) await pg.click('#w-next');
+ ok(await pg.inputValue('#w-t-sau')==='0,10','Tarif mit Komma');
+ await pg.fill('#w-t-solo','0,50'); await pg.click('#w-finish');await pg.waitForTimeout(200);
+ ok(await pg.evaluate(()=>window.__SK.get('settings').t.solo)===50,'Komma-Eingabe gespeichert');
+ ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('status')).pointerEvents)==='none','Hinweis blockiert keine Taps');
+ ok(await pg.evaluate(()=>document.getElementById('whoBar').classList.contains('pick')),'Namenswahl kompakt');
+ ok(await pg.locator('#endRow').isHidden(),'Abrechnen-Knopf ohne Spiele ausgeblendet');
+ await pg.click('#whoBar [data-me="Andi"]');
+ // Patrick+Thomas gewinnen, dann Alex+Andi -> Gleichstand 0; dann Patrick+Thomas
+ for(const [d,p] of [[0,1]]){await pg.click('#c-decl-'+d);await pg.click('#c-part-'+p);await pg.click('#submit');await pg.waitForTimeout(150);}
+ const mini=await pg.$$eval('#miniStand .mn',e=>e.map(x=>x.textContent));
+ ok(mini[0].includes('Patrick')&&mini[3].includes('Andi'),'Mini-Stand in Sitzordnung: '+mini.join('|'));
+ ok(mini[0].startsWith('2.')&&mini[2].startsWith('4.'),'Gleichstand: schlechterer Platz: '+mini.join('|'));
+ const order=await pg.evaluate(()=>{const f=document.getElementById('formWrap').getBoundingClientRect().top,e=document.getElementById('endBtn').getBoundingClientRect().top;return e>f;});
+ ok(order,'Runde abrechnen unter dem Formular');
+ ok(await pg.evaluate(()=>!document.getElementById('secPay').hidden),'Wer zahlt was sichtbar');
+ const pay=await pg.$$eval('#pay tr',r=>r.map(x=>x.textContent.replace(/\s/g,' ')));
+ ok(pay[0].includes('Saldo'),'Spalte Saldo');
+ ok(pay.some(t=>t.startsWith('Patrick')&&t.includes('2,00 €')),'Patrick zahlt Platz-2-Zuschlag: '+pay.join('|'));
+ ok(pay.some(t=>t.startsWith('Alex')&&t.includes('5,00 €')),'Alex zahlt 4 € + Minus aufgerundet');
+ await pg.click('#endBtn');await pg.click('#endBtn');await pg.waitForTimeout(300);
+ await pg.click('#abr-close');await pg.waitForTimeout(200);
+ ok((await pg.textContent('#wiz')).includes('Weiter wie bisher'),'Übersicht nach Abrechnung');
+ await pg.click('#w-keep');await pg.waitForTimeout(200);
+ ok(!(await pg.locator('#wiz').isVisible()),'Weiter wie bisher schließt');
+ ok(await pg.evaluate(()=>window.__SK.get('settings').t.solo)===50,'Tarife unverändert');
+ ok(errs.length===0,'Keine JS-Fehler '+errs.join('|'));
+ console.log('V48 BESTANDEN '+P+' FEHLER '+F);await b.close();})();

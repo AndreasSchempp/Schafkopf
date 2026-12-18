@@ -1,0 +1,45 @@
+const __R=require('path').resolve(__dirname,'..'); const __F=f=>f==='schafkopf.html'?__R+'/src/app.html':f==='index.html'?__R+'/build/schafkopf-online.html':__R+'/build/'+f;
+const { chromium } = require('playwright');
+let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL: '+m);}};
+(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+ await pg.route(/fonts/,r=>r.abort()); const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+ await pg.addInitScript(()=>{window.__SK_TEST=true;window.__SK_NAV=true;});
+ await pg.goto('file://'+__F('schafkopf-tabelle.html'));await pg.waitForTimeout(1500);
+ for(let i=0;i<3;i++) await pg.click('#w-next'); await pg.click('#w-finish');
+ await pg.click('#c-decl-0'); await pg.click('#c-part-1');
+ await pg.evaluate(()=>{document.getElementById('moreOpts').open=true;});
+ ok(await pg.locator('#c-klW-0').count()===0,'ohne Klopfen keine Auswahl');
+ await pg.click('#tog-kl'); await pg.evaluate(()=>{document.getElementById('moreOpts').open=true;});
+ await pg.click('#c-klW-2');
+ await pg.click('#tog-ko'); await pg.evaluate(()=>{document.getElementById('moreOpts').open=true;});
+ ok(await pg.isDisabled('#c-koW-0')&&await pg.isDisabled('#c-koW-1'),'Spielerseite kann nicht stoßen');
+ ok(!(await pg.isDisabled('#c-koW-3')),'Gegner kann stoßen');
+ await pg.click('#c-koW-3');
+ await pg.click('#tog-re'); await pg.evaluate(()=>{document.getElementById('moreOpts').open=true;});
+ ok(await pg.isDisabled('#c-reW-2')&&!(await pg.isDisabled('#c-reW-1')),'Retour nur Spielerseite');
+ await pg.click('#c-reW-1');
+ await pg.click('#c-klW-2'); ok((await pg.getAttribute('#c-klW-2','aria-pressed'))==='false','abwählbar');
+ await pg.click('#c-klW-2');
+ await pg.click('#c-won-1'); await pg.click('#submit'); await pg.waitForTimeout(200);
+ const g=await pg.evaluate(()=>window.__SK.get('games').slice(-1)[0]);
+ ok(g.klW===2&&g.koW===3&&g.reW===1&&g.kl===1&&g.ko&&g.re,'gespeichert '+JSON.stringify(g));
+ ok(g.d[0]===80,'Betrag unverändert 8-fach: '+g.d[0]);
+ const txt=await pg.textContent('#games');
+ const nm=await pg.evaluate(()=>window.__SK.get('settings').names);
+ ok(txt.includes('geklopft von '+nm[2])&&txt.includes('Stoß von '+nm[3])&&txt.includes('Retour von '+nm[1]),'Beschreibung: '+txt.slice(0,300));
+ // ohne Namen
+ await pg.click('#c-decl-1'); await pg.click('#c-part-2');
+ await pg.evaluate(()=>{document.getElementById('moreOpts').open=true;}); await pg.click('#tog-kl'); await pg.click('#submit'); await pg.waitForTimeout(200);
+ const g2=await pg.evaluate(()=>window.__SK.get('games').slice(-1)[0]);
+ ok(g2.kl===1&&g2.klW===-1,'ohne Wer ok');
+ // Bearbeiten lädt Werte
+ await pg.evaluate(id=>document.getElementById('edit-'+id).click(),g.id); await pg.waitForTimeout(100); await pg.evaluate(()=>{document.getElementById('moreOpts').open=true;});
+ ok((await pg.getAttribute('#c-koW-3','aria-pressed'))==='true','Bearbeiten lädt Stoß von');
+ // Mitspieler wechseln, der gestoßen hat -> Stoß-Person fällt weg
+ await pg.click('#c-part-3'); await pg.evaluate(()=>{document.getElementById('moreOpts').open=true;});
+ ok((await pg.getAttribute('#c-koW-3','aria-pressed'))==='false','ungültiger Stoß entfernt');
+ await pg.evaluate(()=>document.getElementById('cancelEdit').click());
+ const ev=await pg.evaluate(()=>{const e=document.getElementById('evBody');return e?e.innerHTML:'';});
+ ok(ev.includes('Klopfen, Stoß und Retour'),'Auswertung vorhanden');
+ ok(errs.length===0,errs.join('|'));
+ console.log('V63 BESTANDEN '+P+' FEHLER '+F);await b.close();})();
