@@ -19,6 +19,7 @@ let sagt = {};          // Sprechblasen: Platz -> Text
 let blase = null;       // Stammtisch-Spruch: { platz, text, rest }, bleibt für "rest" weitere Karten stehen
 const schon = [];       // zuletzt gesagte Sprüche, damit sich nichts gleich wiederholt
 let pause = 0;          // einmalige Lesepause nach einem neuen Spruch
+const deckel = ['', '', '', ''];   // Farbe der Bierdeckel beim letzten Zeichnen
 let kunde = null;       // eben klar geworden, wer zusammenspielt: { text, rest }
 let ruhe = 0;           // Karten, bis wieder jemand reden darf
 let halt = null;        // eben fertiger Stich, der noch kurz liegen bleibt
@@ -145,9 +146,12 @@ function zeigeFilz(s) {
   const farbe = (p) => (!sicht.spiel || sicht.spiel.art === 'ramsch' || team[p] === null ? '' : team[p] ? ' mit' : ' gegen');
   $('raum').classList.toggle('stich', !!halt);
   $('filz').innerHTML = SPIELER.map((n, p) => {
-    if (p === 0) return '';
-    const rolle = sicht.spiel ? (sicht.spieler === p ? 'spielt' : '') : sicht.klopfer === p ? 'klopft' : p === s.geber ? 'gibt' : '';
-    return `<div class="name n${p}${farbe(p)}${am === p ? ' am' : ''}">${n}${rolle ? `<small>${rolle}</small>` : ''}</div>`;
+    if (p === 0 && !sicht.spiel) return '';
+    const f = farbe(p);
+    const neu = f && deckel[p] === '' ? ' dreh' : '';      // Der Deckel wird umgedreht, sobald klar ist, zu wem jemand gehört
+    deckel[p] = f;
+    const sagen = f === ' mit' ? (p ? 'spielt mit dir' : '') : f ? 'spielt gegen dich' : '';
+    return `<div class="deckel d${p}${f}${neu}${am === p ? ' am' : ''}"><svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${n}</b><span class="nurvor">${sagen}</span>${!sicht.spiel && p === s.geber ? '<small>gibt</small>' : ''}</div>`;
   }).join('')
     + stich.karten.map((k, i) => {
       const p = (stich.von + i) % 4;
@@ -159,18 +163,17 @@ function zeigeFilz(s) {
 
 function meldung(s) {
   const { sicht } = s;
-  const t = teams(sicht);
-  const team = t ? `<span class="teams"><span class="wir">${t.wir}</span> gegen <span class="die">${t.die}</span></span>`
-    : sicht.spiel ? '<span>Jeder gegen jeden</span>' : '';
   const dran = !s.dran ? '' : gewaehlt ? `Nochmal tippen legt ${kartenName(gewaehlt)}.` : 'Du bist dran.';
-  if (kunde) return `<b class="kunde">${kunde.text}</b>${team}<span class="nurvor"> ${dran}</span>`;
-  if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen dann alle, musst du spielen.' : 'Wer klopft?';
+  if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen alle, musst du ran.' : 'Wer klopft?';
   if (sicht.phase === 'ansage') {
     if (!s.dran) return 'Die anderen überlegen …';
     return s.optionen.some((o) => o.art === 'weiter') ? 'Was spielst du?' : 'Du hast geklopft: Jetzt musst du spielen.';
   }
+  // Wer mit wem spielt, zeigen die Bierdeckel. Für Vorleseprogramme steht es unsichtbar dabei.
+  const t = teams(sicht);
   const zusatz = [sicht.klopfer !== null && 'geklopft', sicht.stoss !== null && 'Stoß', sicht.retour !== null && 'Retour'].filter(Boolean);
-  return `<b>${spielName(sicht.spiel)}${zusatz.length ? ` (${zusatz.join(', ')})` : ''}</b>${team}<span class="nurvor"> ${dran}</span>`;
+  const wer = sicht.spieler === null || sicht.spieler === undefined ? '' : `${SPIELER[sicht.spieler]}: `;
+  return `<b>${wer}${spielName(sicht.spiel)}${zusatz.length ? ` <span class="mal" aria-label="${zusatz.join(', ')}">×${2 ** zusatz.length}</span>` : ''}</b><span class="nurvor"> ${kunde?.text ?? ''} ${t ? `${t.wir} gegen ${t.die}. ` : ''}${dran}</span>`;
 }
 
 function zeigeHand(s) {

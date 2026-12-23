@@ -5,29 +5,35 @@
 .szene{position:absolute;top:0;left:calc(50% - 800px);width:1600px;height:1100px;max-width:none}   /* fester Maßstab: Namen und Blasen sitzen immer richtig */
 .filz{position:relative;flex:1;min-height:392px;width:100%;max-width:360px;margin-inline:auto}
 
-.filz .name{position:absolute;z-index:2;margin:0;color:#fff;transform:translate(-50%,0);display:flex;gap:6px;align-items:baseline;padding:1px 11px 2px;border-radius:14px;background:#1c100acc;font-size:16px;font-weight:700;white-space:nowrap}
-.name small{font-size:14px;font-weight:400;color:#ffd98a}
-.n1{left:58px;top:304px}.n3{left:302px;top:304px}.n2{left:180px;top:6px}
-.filz .name.mit{background:#1f62a8}.filz .name.gegen{background:#a8332b}.name.mit small,.name.gegen small{color:#fff}
-.name.am{box-shadow:0 0 0 2px #ffd98a}
+/* Bierdeckel: Name und Mannschaft in einem. Blau mit Rauten = du und dein Partner, Rot = die anderen, Pappe = noch geheim */
+.deckel{position:absolute;z-index:1;width:76px;height:40px;transform:translate(-50%,-50%);text-align:center;color:#4a2f1c;--p:#e9d8b4;--k:#8d6d42;--r:#b8935c}
+.deckel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.deckel b{position:relative;display:block;font-size:16px;line-height:37px}
+.deckel small{position:absolute;left:0;right:0;top:38px;font-size:14px;line-height:1;color:#fff;text-shadow:0 1px 2px #000a}
+.kante{fill:var(--k)}.pappe{fill:var(--p)}.rand{fill:none;stroke:var(--r);stroke-width:1.5}
+.deckel.mit{color:#fff;--p:#2468ad;--k:#123c68;--r:#fff}.mit .rand{stroke-width:3.5;stroke-dasharray:5 4}
+.deckel.gegen{color:#fff;--p:#b23a31;--k:#691c17;--r:#ffffffb0}
+.deckel.am .pappe{stroke:#ffe08a;stroke-width:3}
+.d1{left:55px;top:308px}.d3{left:305px;top:308px}.d2{left:180px;top:242px}.d0{left:55px;bottom:-14px}
+.dreh{animation:dreh .5s ease-out}@keyframes dreh{0%{transform:translate(-50%,-50%) scaleY(.05)}60%{transform:translate(-50%,-85%) scaleY(1.05)}}
+@media(prefers-reduced-motion:reduce){.dreh{animation:none}}
 
-.lage{position:absolute;z-index:1;width:62px}.lage .karte{filter:drop-shadow(0 3px 4px #0008)}
-.l0{left:149px;top:288px;transform:rotate(2deg)}.l1{left:112px;top:252px;transform:rotate(-7deg)}.l2{left:149px;top:216px;transform:rotate(-2deg)}.l3{left:186px;top:252px;transform:rotate(6deg)}
-.lage{transition:filter .25s}.stich .lage:not(.gewinnt){filter:brightness(.7)}.stich .lage.gewinnt{z-index:2}
+.lage{position:absolute;z-index:2;width:60px}.lage .karte{filter:drop-shadow(0 3px 4px #0008)}
+.l0{left:150px;top:317px;transform:rotate(2deg)}.l1{left:112px;top:290px;transform:rotate(-7deg)}.l2{left:150px;top:260px;transform:rotate(-2deg)}.l3{left:188px;top:290px;transform:rotate(6deg)}
+.lage{transition:filter .25s}.stich .lage:not(.gewinnt){filter:brightness(.7)}.stich .lage.gewinnt{z-index:3}
 
 .blase{position:absolute;z-index:3;background:#fffaf0;color:#2a1c12;border-radius:14px;padding:5px 11px 6px;font-size:16px;line-height:1.15;font-weight:700;width:max-content;max-width:150px;box-shadow:0 2px 6px #0005}
 .blase::after{content:"";position:absolute;bottom:-5px;width:12px;height:12px;background:inherit;transform:rotate(45deg)}
-.b1{left:8px;bottom:calc(100% - 84px);max-width:128px}.b1::after{left:40px}.b3{right:8px;bottom:calc(100% - 78px);max-width:128px}.b3::after{right:40px}
-.b2{left:180px;top:36px;transform:translateX(-50%);max-width:136px}.b2::after{left:calc(50% - 6px)}
+.b1{left:8px;bottom:calc(100% - 92px);max-width:122px}.b1::after{left:44px}.b3{right:8px;bottom:calc(100% - 80px);max-width:122px}.b3::after{right:44px}
+.b2{left:180px;top:6px;transform:translateX(-50%);max-width:136px}.b2::after{left:calc(50% - 6px)}
 .b0{left:180px;bottom:4px;transform:translateX(-50%)}
 
-.meldung{position:relative;z-index:2;min-height:44px;display:grid;place-items:center;align-content:center;text-align:center;font-size:16px;line-height:1.25;padding:0 10px;text-shadow:0 1px 3px #000c}
-.meldung b{font-size:17px}.wir,.die{font-weight:700}.wir{color:#a9d2ff}.die{color:#ffb3a8}.kunde{color:#ffd873}
+.meldung{position:relative;z-index:2;min-height:36px;display:grid;place-items:center;align-content:center;text-align:center;font-size:16px;line-height:1.25;padding:0 10px;text-shadow:0 1px 3px #000c}
+.meldung b{font-size:17px}.kunde,.mal{color:#ffd873}
 .nurvor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* Knöpfe liegen auf dem Tisch, damit sich darunter nichts verschiebt */
-.raum>.aktion{position:absolute;z-index:4;left:50%;transform:translateX(-50%);width:min(100% - 16px,360px);top:222px;margin:0}
-.raum>.aktion[data-phase=stoss]{top:350px;justify-content:flex-end}
+.raum>.aktion{position:absolute;z-index:4;left:50%;transform:translateX(-50%);width:min(100% - 16px,360px);bottom:216px;margin:0}
+.raum>.aktion[data-phase=stoss]{justify-content:flex-end}
 .aktion button{box-shadow:0 2px 5px #0006}.aktion .farben button{background:#fbf3df}
 
 /* Kartenfächer: Die Knöpfe teilen sich die Breite, die Karten ragen nach rechts darüber */
@@ -54,7 +60,7 @@
 #rspiel{display:flex;flex-direction:column;min-height:calc(100dvh - 56px)}
 .rkopf{display:flex;align-items:center;gap:8px;min-height:46px}.rkopf button{min-height:44px;border:0;background:none;padding:0 8px 0 0;font-weight:700}.rkopf span{margin-left:auto}
 .rhaende{display:grid;gap:5px}.rhaende>div{display:grid;grid-template-columns:62px 1fr;align-items:center;min-height:50px}.rhaende b{line-height:1.1}.rhaende small{display:block;font-size:14px;font-weight:400;color:#ffd98a}
-.mit>b{color:#a9d2ff}.gegen>b{color:#ffb3a8}
+.rhaende .mit>b{color:#a9d2ff}.rhaende .gegen>b{color:#ffb3a8}
 .mini{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:290px}.mini span,.mk{background:#fffaf0;border-radius:4px}.mini svg,.mk svg{display:block;width:100%}
 .rstich{flex:1;display:grid;grid-template-columns:repeat(4,58px);gap:10px;justify-content:center;align-content:center;min-height:126px}.rstich div{text-align:center;font-size:15px;line-height:1.2}.rstich .leer{height:93px;border:1px dashed #ffffff40;border-radius:7px}.rstich .gewinnt{color:#ffd873;font-weight:700}
 #raetsel .meldung{min-height:62px}#raktion{margin:4px 0 0}

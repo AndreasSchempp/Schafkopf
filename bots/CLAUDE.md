@@ -65,7 +65,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
 | `src/ui/text.js`: `seiten`, `teams` | Wer spielt mit wem, nur aus der eigenen Sicht |
-| `src/ui/szene.js`, `schrift/` | Wirtsstube mit den drei Mitspielern (wird nur einmal gezeichnet), mitgelieferte Schriften (gehen auch ohne Netz) |
+| `src/ui/szene.js`, `src/ui/figuren.js`, `schrift/` | Wirtsstube und die drei Mitspieler (werden nur einmal gezeichnet; der Tisch liegt vor den Figuren), mitgelieferte Schriften (gehen auch ohne Netz) |
 | `src/loeser.js` | Rechnet Spiele mit offenen Karten vollständig durch, bis acht Karten je Hand (nur für Rätsel) |
 | `raetsel-bauen.js`, `src/raetsel-daten.js`, `src/raetsel-endspiele.js` | Sucht Rätsel in Bot-Spielen; ganze Spiele; kurze Endspiele. Neu bauen ändert die Nummern und damit den Fortschritt der Nutzer |
 | `src/ui/raetsel.js`, `src/ui/tempo.js`, `tisch.css` | Reiter Rätsel, gemeinsames Tempo, Aussehen von Tisch und Rätseln |
