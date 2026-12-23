@@ -17,6 +17,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 - Ein Bot ist eine Funktion `(sicht, optionen) => aktion`. Er bekommt **nie** das `Spiel`-Objekt, nur `spiel.sicht(eigenerPlatz)`.
 - `sicht` enthält die eigene Hand und was offen am Tisch liegt. Neue Felder dort nur mit Test in `tests/spiel.test.js`.
 - Auch indirekt nichts verraten: Der Partner im Sauspiel bleibt geheim, bis die Rufsau liegt; Bots tauschen untereinander nichts aus.
+- Auch die Oberfläche verrät nichts: Ein „Weiter“ auf die Stoßfrage wird nie angezeigt (`Partie.schritt`), sonst sähe man, wer Gegner ist.
 - Die Startzahl des Mischens gehört nicht in die Sicht (daraus ließen sich alle Karten berechnen).
 
 ## Etappen
@@ -26,8 +27,8 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 3. **Regel-Bot** – fertig; spielt nach Faustregeln, Spielweise je Bot einstellbar (`REGEL_SPIELWEISE`, `CHARAKTERE`)
 4. **Solo-Auswertung** – fertig; misst, ab wann Solo, Wenz und Geier mehr bringen als Sauspiel oder weiter, mit Grafikseite
 5. **Handy-Seite** (`index.html`), in drei Schritten, nach jedem auf das Okay warten:
-   a. Blatt-Prüfer – umgesetzt, wartet auf Okay
-   b. Gegen drei Bots spielen (Mensch bekommt wie die Bots nur `sicht`)
+   a. **Blatt-Prüfer** – fertig
+   b. **Gegen drei Bots spielen** – umgesetzt, wartet auf Okay; der Mensch bekommt wie die Bots nur `sicht`
    c. Regeln und Spielweisen einstellen
 
 Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
@@ -54,7 +55,10 @@ Neue Faustregeln und Schwellen immer mit `vergleich` messen (gegen die bisherige
 | `src/auswertung.js` | Solo-Auswertung: jedes Blatt mit und ohne Solo gespielt; einzelnes Blatt prüfen |
 | `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
-| `index.html` | Handy-Seite; rechnet im Browser mit den Dateien aus `src/`, ohne Build |
+| `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
+| `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
+| `src/ui/tisch.js`, `pruefer.js`, `seite.js`, `text.js` | Spieltisch, Blatt-Prüfer, Reiter, Namen und Sätze |
+| `index.html`, `stil.css` | Handy-Seite; läuft im Browser direkt mit `src/`, ohne Build. Prüfen bei 360 px Breite, hell und dunkel |
 | `zeigen.js` | Ein Spiel als Text (`npm run zeigen 7`) und Turnier (`npm run turnier`) |
 
 Karten: `EO` = Eichel-Ober, `GA` = Gras-Sau, `HZ` = Herz-Zehn. Plätze 0–3 im Code = Platz 1–4 am Tisch.

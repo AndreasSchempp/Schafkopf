@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DECK } from '../src/karten.js';
+import { Partie } from '../src/partie.js';
+import { regelBot } from '../src/bots/regel.js';
+import { karte, kleineKarte, symbole } from '../src/ui/kartenbild.js';
+import { ergebnisText, ordneHand, spielName } from '../src/ui/text.js';
+
+const ich = regelBot();
+/** Spielt als Mensch wie der Regel-Bot. beobachte bekommt jedes sichtbare Ereignis. */
+function spiele(p, beobachte = () => {}, bis = Infinity) {
+  let n = 0;
+  while (!p.fertig && n < bis) {
+    const e = p.schritt();
+    if (e) { beobachte(e, p.stand()); continue; }
+    if (p.fertig) break;
+    const s = p.stand();
+    const o = s.sicht.phase === 'stoss' ? s.karten.map((k) => ({ art: 'karte', karte: k })) : s.optionen;
+    const a = s.sicht.phase === 'stoss' ? ich({ ...s.sicht, phase: 'karte' }, o) : ich(s.sicht, o);
+    p.zug(a).forEach((x) => beobachte(x, p.stand()));
+    n++;
+  }
+}
+
+test('Ein Abend: Geber wandert, Saldo und Zettel stimmen überein', () => {
+  const p = new Partie({ start: 11 });
+  for (let i = 0; i < 40; i++) {
+    assert.deepEqual([p.stand().nr, p.stand().geber], [i + 1, (3 + i) % 4]);
+    spiele(p);
+    if (i < 39) p.naechstes({ ueberKreuz: i % 10 === 9 });
+  }
+  const { saldo, zettel } = p.stand();
+  assert.equal(zettel.length, 40);
+  assert.deepEqual(saldo, [0, 1, 2, 3].map((i) => zettel.reduce((s, z) => s + z.betraege[i], 0)));
+  assert.equal(saldo.reduce((a, b) => a + b), 0);
+  assert.equal(zettel.filter((z) => z.art === 'kreuz').length, 3);
+});
+
+test('Ereignisse verraten nichts: kein Weiter auf die Stoßfrage, keine Farbe beim Bieten', () => {
+  for (let start = 0; start < 150; start++) {
+    const p = new Partie({ start });
+    spiele(p, (e, s) => {
+      if (e.aktion.art === 'weiter') assert.ok(!s.sicht.stich?.karten.length && !s.sicht.stiche.length);
+      if (e.aktion.art === 'spiel') assert.ok(!('farbe' in e.aktion.spiel));
+      if (!s.fertig && s.sicht.spiel?.art === 'sau' && s.sicht.partei) assert.ok(JSON.stringify([s.sicht.stiche, s.sicht.stich]).includes(`${s.sicht.spiel.farbe}A`));
+    });
+  }
+});
+
+test('Mensch wird nach Stoß oder Retour nur direkt vor seiner eigenen Karte gefragt', () => {
+  let gefragt = 0;
+  for (let start = 0; start < 200; start++) {
+    const p = new Partie({ start });
+    while (!p.fertig) {
+      if (p.schritt()) continue;
+      if (p.fertig) break;
+      const s = p.stand();
+      if (s.sicht.phase === 'stoss') {
+        gefragt++;
+        assert.equal((s.sicht.stich.von + s.sicht.stich.karten.length) % 4, 0);
+        assert.equal(s.sicht.stiche.length, 0);
+        assert.ok(s.karten.length);
+        p.zug(s.optionen.find((o) => o.art !== 'weiter'));       // immer stoßen
+      } else p.zug(ich(s.sicht, s.optionen));
+    }
+  }
+  assert.ok(gefragt > 50);
+});
+
+test('Speichern und Laden setzt an jeder Stelle genau dort fort', () => {
+  for (let start = 0; start < 25; start++) {
+    for (const bis of [1, 3, 6, 99]) {
+      const p = new Partie({ start });
+      spiele(p); p.naechstes();
+      spiele(p, undefined, bis);
+      const q = Partie.laden(JSON.parse(JSON.stringify(p.speichern())));
+      while (p.schritt()); while (q.schritt());
+      assert.deepEqual(q.stand(), p.stand());
+    }
+  }
+});
+
+test('Kaputte Spielstände werden erkannt, unpassende Aktionen führen zum Neugeben', () => {
+  for (const d of [null, {}, { v: 2 }, { v: 1, start: 1, nr: 0, zettel: [{}], aktionen: [] }]) assert.throws(() => Partie.laden(d));
+  const p = Partie.laden({ v: 1, start: 1, nr: 3, zettel: [], aktionen: [{ art: 'karte', karte: 'XX' }] });
+  assert.deepEqual([p.stand().nr, p.stand().sicht.stiche.length, p.stand().saldo], [4, 0, [0, 0, 0, 0]]);
+});
+
+test('Unerlaubte Karte beim Stoßen wird abgelehnt, ohne etwas zu verändern', () => {
+  for (let start = 0; start < 100; start++) {
+    const p = new Partie({ start });
+    while (p.schritt() || (p.dran && !['stoss', 'karte'].includes(p.stand().sicht.phase) && (p.zug(p.stand().optionen[0]), true)));
+    if (p.fertig || p.stand().sicht.phase !== 'stoss') continue;
+    const vorher = p.stand();
+    const falsch = DECK.find((k) => !vorher.karten.includes(k));
+    assert.throws(() => p.zug({ art: 'karte', karte: falsch }), /Nicht erlaubt/);
+    assert.deepEqual(p.stand(), vorher);
+    return;
+  }
+  assert.fail('kein passendes Spiel gefunden');
+});
+
+test('Kartenbilder: 32 verschiedene, alle Farbzeichen vorhanden', () => {
+  assert.equal(new Set(DECK.map(karte)).size, 32);
+  assert.equal(new Set(DECK.map(kleineKarte)).size, 32);
+  for (const f of 'EGHS') assert.ok(symbole().includes(`id="z${f}"`));
+  assert.ok(!DECK.some((k) => /undefined|NaN/.test(karte(k) + kleineKarte(k))));
+});
+
+test('Texte: Spielnamen, Sortierung und Ergebnis', () => {
+  assert.equal(spielName({ art: 'solo', farbe: 'E', zusatz: 'tout' }), 'Eichel-Solo-Tout');
+  assert.equal(spielName({ art: 'sau', farbe: 'G' }), 'Sauspiel auf die Gras-Sau');
+  assert.deepEqual(ordneHand(['E7', 'EU', 'EA', 'HO'], { art: 'wenz' }), ['EU', 'EA', 'E7', 'HO']);
+  for (let start = 0; start < 60; start++) {
+    const p = new Partie({ start });
+    spiele(p);
+    const t = ergebnisText(p.stand().sicht);
+    assert.ok(/^Du (gewinnst|verlierst) \d+ Cent$/.test(t.titel) && !/undefined|NaN/.test(t.text), t.text);
+  }
+});

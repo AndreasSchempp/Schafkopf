@@ -1,0 +1,120 @@
+// Reiter "Blatt prüfen": acht Karten antippen und sehen, was sich lohnt.
+import { DECK, FARBEN, geben, zufall } from '../karten.js';
+import { blattPruefer, merkmale, ohneAnsage } from '../auswertung.js';
+import { karte, kleineKarte } from './kartenbild.js';
+import { FN, REIHE, kartenName, ordneHand, sg, spielName } from './text.js';
+
+const $ = (i) => document.getElementById(i);
+const RUNDEN = 500;
+const SITZ = ['Vorhand', 'Zweiter', 'Dritter', 'Geber'];
+let hand = ['EU', 'GU', 'EA', 'EZ', 'GA', 'HA', 'S9', 'S7'];
+let sitz = 0;
+let lauf = 0;
+try {
+  const g = JSON.parse(localStorage.getItem('sk-blatt'));
+  if (Array.isArray(g?.hand) && g.hand.length <= 8 && new Set(g.hand).size === g.hand.length
+    && g.hand.every((k) => DECK.includes(k))) hand = g.hand;
+  if ([0, 1, 2, 3].includes(g?.sitz)) sitz = g.sitz;
+} catch { /* ohne Speicher geht es auch */ }
+
+function zeige() {
+  try { localStorage.setItem('sk-blatt', JSON.stringify({ hand, sitz })); } catch { /* egal */ }
+  hand = ordneHand(hand);
+  const voll = hand.length === 8;
+  $('hand').className = voll ? 'voll' : '';
+  $('hand').innerHTML = hand.map((k) => `<button class="k${voll ? '' : ' klein'}" data-k="${k}" aria-label="${kartenName(k)} entfernen">${voll ? karte(k) : kleineKarte(k)}</button>`).join('') + '<i></i>'.repeat(8 - hand.length);
+  $('hinweis').textContent = voll ? 'Zum Tauschen eine Karte antippen.'
+    : hand.length ? `Noch ${8 - hand.length} ${hand.length === 7 ? 'Karte' : 'Karten'} antippen.` : 'Tippe deine acht Karten an.';
+  $('wahl').hidden = voll;
+  $('ergebnis').hidden = !voll;
+  $('wahl').innerHTML = FARBEN.map((f) => `<p class="name">${FN[f]}</p><div class="reihe">${REIHE.map((w) => {
+    const k = f + w;
+    return `<button class="k" id="w-${k}" data-k="${k}" aria-pressed="${hand.includes(k)}" aria-label="${kartenName(k)}">${kleineKarte(k)}</button>`;
+  }).join('')}</div>`).join('');
+  $('sitz').innerHTML = SITZ.map((n, i) => `<button id="s-${i}" data-s="${i}" aria-pressed="${i === sitz}">${n}</button>`).join('');
+  lauf++;
+  if (voll) rechne(lauf);
+}
+
+const zahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
+
+function rechne(nr) {
+  const p = blattPruefer(hand, { sitz, start: 1 });
+  const ruf = ohneAnsage(hand);
+  let n = 0;
+  const schritt = () => {
+    if (nr !== lauf) return;                       // inzwischen wurde etwas geändert
+    const ende = performance.now() + 30;
+    do { p.runde(); n++; } while (n < RUNDEN && performance.now() < ende);
+    if (n % 5 === 0 || n >= 30) male(p.ergebnis(), ruf, n);
+    if (n < RUNDEN) setTimeout(schritt);
+  };
+  $('urteil').textContent = 'Die Bots spielen …';
+  $('warum').textContent = '';
+  $('zeilen').innerHTML = '';
+  $('lauf').value = 0;
+  setTimeout(schritt, 30);
+}
+
+function zaehlung(s) {
+  const m = merkmale(hand, s);
+  if (s.art === 'solo') return `${zahl(m.x, 'Trumpf', 'Trümpfe')}, davon ${m.y} Ober`;
+  return `${m.x} ${s.art === 'wenz' ? 'Unter' : 'Ober'} und ${zahl(m.y, 'Sau', 'Sauen')}`;
+}
+
+function male(e, ruf, n) {
+  $('lauf').value = n;
+  const sicherName = ruf ? `Sauspiel auf die ${FN[ruf.farbe]}-Sau` : 'Weiter';
+  const alleOU = hand.every((k) => 'OU'.includes(k[1]));
+  const beste = e.reduce((a, b) => (b.vorteil > a.vorteil ? b : a));
+  if (n >= 60) {
+    const grenze = 2 * beste.fehler;
+    if (alleOU) {
+      $('urteil').textContent = 'Du hast einen Sie!';
+      $('warum').textContent = 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.';
+    } else if (beste.vorteil > grenze) {
+      $('urteil').textContent = `Spiel ${beste.spiel.art === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}`;
+      $('warum').textContent = `Er bringt im Schnitt ${Math.round(beste.vorteil)} Cent mehr als ${ruf ? 'ein Sauspiel' : 'weiter zu sagen'}.`.replace(/^Er/, beste.spiel.art === 'solo' ? 'Es' : 'Er');
+    } else if (beste.vorteil < -grenze) {
+      $('urteil').textContent = ruf ? `Ruf die ${FN[ruf.farbe]}-Sau` : 'Sag lieber weiter';
+      $('warum').textContent = `Das beste Solospiel wäre ${spielName(beste.spiel)}, kostet aber ${Math.round(-beste.vorteil)} Cent gegenüber ${ruf ? 'dem Sauspiel' : 'weiter'}.`;
+    } else {
+      $('urteil').textContent = `Knappe Sache: ${spielName(beste.spiel)} oder ${ruf ? 'Sauspiel' : 'weiter'}`;
+      $('warum').textContent = 'Der Unterschied ist zu klein für ein klares Urteil. Hier zählt dein Gefühl für die Mitspieler.';
+    }
+  }
+  // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
+  const zeilen = alleOU ? [{ name: 'Sie', cent: e[0].ohne, text: 'Unverlierbar, wird nicht ausgespielt.' }] : [
+    ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, text: `Gewinnt ${Math.round(100 * x.quote)} %. ${zaehlung(x.spiel)}.` })),
+    { name: sicherName, cent: e[0].ohne, text: ruf ? 'Überbietet dich jemand, spielst du mit dem Blatt dagegen.' : 'Dann spielt vielleicht ein anderer, oder es gibt Ramsch.' },
+  ].sort((a, b) => b.cent - a.cent);
+  $('zeilen').innerHTML = zeilen.map((z) => {
+    const w = Math.min(50, Math.abs(z.cent) / 4);     // halbe Breite = 200 Cent
+    return `<div class="z"><div><b>${z.name}</b><strong>${sg(z.cent)} Cent</strong></div>
+<div class="bahn" style="--l:${z.cent < 0 ? 50 - w : 50}%;--w:${w}%;--c:var(--${z.cent < 0 ? 'neg' : 'pos'});--r:${z.cent < 0 ? '4px 0 0 4px' : '0 4px 4px 0'}"></div>
+<p class="mut">${z.text}</p></div>`;
+  }).join('') + `<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
+}
+
+$('wahl').onclick = (ev) => {
+  const k = ev.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  hand = hand.includes(k) ? hand.filter((x) => x !== k) : [...hand, k];
+  zeige();
+  if (hand.length < 8) $(`w-${k}`).focus({ preventScroll: true }); else scrollTo({ top: 0 });
+};
+$('hand').onclick = (ev) => {
+  const k = ev.target.closest('[data-k]')?.dataset.k;
+  if (k) { hand = hand.filter((x) => x !== k); zeige(); }
+};
+$('sitz').onclick = (ev) => {
+  const s = ev.target.closest('[data-s]')?.dataset.s;
+  if (s) { sitz = Number(s); zeige(); $(`s-${s}`).focus({ preventScroll: true }); }
+};
+$('leer').onclick = () => { hand = []; zeige(); };
+$('wuerfeln').onclick = () => { [hand] = geben(zufall(Math.floor(Math.random() * 2 ** 32))); zeige(); };
+
+/** Beim Öffnen des Reiters. Vorher wird nicht gerechnet, das spart Akku. */
+export function oeffne() { zeige(); }
+/** Beim Verlassen des Reiters: laufende Rechnung stoppen. */
+export function schliesse() { lauf++; }
