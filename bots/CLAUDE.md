@@ -71,6 +71,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/ui/raetsel.js`, `src/ui/tempo.js`, `tisch.css` | Reiter Rätsel, gemeinsames Tempo, Aussehen von Tisch und Rätseln |
 | `src/ui/sprueche.js` | Stammtisch-Sprüche der Bots, reagieren nur auf offen Sichtbares |
 | `src/ui/tisch.js`, `pruefer.js`, `seite.js`, `text.js` | Spieltisch, Blatt-Prüfer, Reiter, Namen und Sätze |
+| `src/ui/rechnung.js` | Blatt-Prüfer im Hintergrund: ein Worker je Platz, alle vier gleichzeitig, Start nur auf Knopfdruck |
 | `index.html`, `stil.css` | Handy-Seite; läuft im Browser direkt mit `src/`, ohne Build. Prüfen bei 360 px Breite, hell und dunkel |
 | `zeigen.js` | Ein Spiel als Text (`npm run zeigen 7`) und Turnier (`npm run turnier`) |
 

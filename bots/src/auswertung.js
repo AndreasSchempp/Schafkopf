@@ -129,9 +129,10 @@ export function ohneAnsage(hand) {
 
 /**
  * Prüft ein Blatt Runde für Runde. Die 24 fremden Karten werden jedes Mal neu verteilt: Es zählt nur,
- * was man am Tisch auch wissen kann. So kann eine Seite Zwischenstände zeigen, ohne zu blockieren.
+ * was man am Tisch auch wissen kann. kurz = aussichtslose Solospiele (unter 10 % nach 100 Runden) nicht weiter ausspielen.
+ * So kann eine Seite Zwischenstände zeigen, ohne zu blockieren.
  */
-export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
+export function blattPruefer(hand, { sitz = 0, start = 1, kurz = false } = {}) {
   if (hand.length !== 8 || new Set(hand).size !== 8 || !hand.every((k) => DECK.includes(k))) {
     throw new Error('Ein Blatt braucht 8 verschiedene Karten, z. B. "EO GO HU EU EA EZ EK GA"');
   }
@@ -171,6 +172,7 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
       spiele.forEach((s, i) => {
         const weg = ansagerunde(haende, sitz, s);
         wege[i][weg]++;
+        if (kurz && summen[i].n >= 100 && summen[i].gewonnen < 0.1 * summen[i].n) return;
         if (weg !== 'ich') return;               // ein anderer spielt: Meine Ansage ändert dann fast nichts
         const mit = mitSpiel(haende, sitz, s);
         zaehle(summen[i], mit, ohne.cent);

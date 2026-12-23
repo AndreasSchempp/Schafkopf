@@ -42,19 +42,21 @@
 <main>
 <section id="wahl" hidden></section>
 <section id="ergebnis" hidden>
-<fieldset><legend>Wo sitzt du?</legend><div class="seg" id="sitz"></div></fieldset>
-<div id="tafel"><p id="urteil" aria-live="polite"></p><p id="warum"></p><dl id="kern"></dl>
-<progress id="lauf" max="500" value="0" aria-label="Gespielte Runden"></progress>
+<button id="start" class="haupt">Berechnen</button>
+<p id="startinfo" class="mut">Rechnet alle vier Plätze gleichzeitig durch.</p>
+<progress id="lauf" max="8000" value="0" aria-label="Gespielte Runden" hidden></progress>
+<div id="plaetze" hidden><h2>Wo sitzt du?</h2><div class="kopf" aria-hidden="true"><span>Platz</span><span>Empfehlung</span><span>ans Spiel</span><span>Cent</span></div><div id="sitz"></div></div>
+<div id="tafel" hidden><p id="platz" class="mut"></p><p id="urteil" aria-live="polite"></p><p id="warum"></p><dl id="kern"></dl>
 <div id="bestes"></div></div>
 <div id="mehr" hidden><h2>Alle Spiele im Vergleich</h2><div id="vergleich"></div>
-<details><summary>Schneider, schwarz und Überbieten bei den anderen Spielen</summary><div id="zeilen"></div></details></div>
+<details id="sinnlos"><summary>Lohnt sich nicht</summary><div id="zeilen"></div></details></div>
 </section>
 </main>
 <footer><details><summary>So wird gerechnet</summary>
-<p>Die 24 fremden Karten werden bis zu 500 Mal neu verteilt. Jedes Mal spielen vier Regel-Bots dein Blatt als Solo, Wenz, Geier und ohne Solo. Die Cent sind der Durchschnitt je Spiel nach euren Tarifen, ohne Klopfen.</p>
+<p>Die 24 fremden Karten werden für jeden der vier Plätze bis zu 2000 Mal neu verteilt. Jedes Mal spielen vier Regel-Bots dein Blatt als Solo, Wenz, Geier und ohne Solo. Die Cent sind der Durchschnitt je Spiel nach euren Tarifen, ohne Klopfen.</p>
 <p>Zuerst wird jede Ansagerunde gespielt, von Vorhand bis Geber. „Vorher belegt“ heißt: Vor dir hat schon jemand gleich hoch oder höher angesagt. „Überboten“ heißt: Nach deiner Ansage geht noch jemand höher. Cent und Gewinnquote zählen nur die Runden, in denen du das Spiel bekommst. Wie oft die anderen ansagen, richtet sich nach den Bots. Eure Runde kann mutiger oder vorsichtiger sein.</p>
 <p>„Schneider“ und „schwarz“ zählen getrennt: Schneider heißt, der Gegner hat noch Stiche gemacht. Zusammen mit „einfach“ und „verloren“ ergibt das 100 %, bis auf Rundung.</p>
-<p>Beim Solo prüft der Bot nur die Farbe, die er für die beste hält. Gute Spieler holen aus knappen Blättern mehr heraus. Gerechnet wird auf deinem Gerät.</p>
+<p>Beim Solo prüft der Bot nur die Farbe, die er für die beste hält. Gute Spieler holen aus knappen Blättern mehr heraus. Gerechnet wird auf deinem Gerät. Bei 2000 Runden schwanken die Prozente noch um etwa zwei Punkte. Spiele, die kaum je gewinnen, rechnet die Seite nur kurz.</p>
 <p>Ein Foto deiner Karten geht zum Lesen an Claude und zählt zu deinem Claude-Kontingent. Die Seite speichert das Foto nicht.</p></details></footer>
 </div>
 <nav id="reiter" aria-label="Bereich"><button id="r-spielen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="10" height="15" rx="2" transform="rotate(-10 9 12)"/><rect x="10" y="4" width="10" height="15" rx="2" transform="rotate(10 15 12)"/></svg>Spielen</button><button id="r-raetsel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300"/><circle cx="12" cy="12" r="9.500"/><path d="M12 17.500v.1"/></svg>Rätsel</button><button id="r-blatt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>Blatt prüfen</button></nav>

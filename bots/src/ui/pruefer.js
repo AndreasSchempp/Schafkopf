@@ -1,16 +1,18 @@
 // Reiter "Blatt prüfen": acht Karten antippen und sehen, was sich lohnt.
 import { DECK, FARBEN, geben, zufall } from '../karten.js';
-import { blattPruefer, merkmale, ohneAnsage } from '../auswertung.js';
+import { rechnung } from './rechnung.js';
 import { karte, kleineKarte } from './kartenbild.js';
 import { fehlerText, fotoLeser } from './foto.js';
 import { FN, REIHE, kartenName, ordneHand, sg, spielName } from './text.js';
 
 const $ = (i) => document.getElementById(i);
-const RUNDEN = 500;
+const RUNDEN = 2000;
 const SITZ = ['Vorhand', 'Zweiter', 'Dritter', 'Geber'];
 let hand = ['EU', 'GU', 'EA', 'EZ', 'GA', 'HA', 'S9', 'S7'];
 let sitz = 0;
-let lauf = 0;
+let staende = [null, null, null, null];   // Zwischenstand je Platz
+let gerechnet = '';      // Blatt, zu dem die Stände gehören
+let stoppen = null;      // läuft gerade eine Rechnung? Dann zum Anhalten
 let unsicher = [];       // vom Foto gelesen, aber nicht ganz sicher
 let notiz = '';          // Hinweis nach dem Foto
 let lesen = null;        // läuft gerade ein Foto? Dann zum Abbrechen
@@ -21,8 +23,10 @@ try {
   if ([0, 1, 2, 3].includes(g?.sitz)) sitz = g.sitz;
 } catch { /* ohne Speicher geht es auch */ }
 
+function merke() { try { localStorage.setItem('sk-blatt', JSON.stringify({ hand, sitz })); } catch { /* egal */ } }
+
 function zeige() {
-  try { localStorage.setItem('sk-blatt', JSON.stringify({ hand, sitz })); } catch { /* egal */ }
+  merke();
   hand = ordneHand(hand);
   const voll = hand.length === 8;
   $('hand').className = voll ? 'voll' : '';
@@ -37,39 +41,84 @@ function zeige() {
     const k = f + w;
     return `<button class="k" id="w-${k}" data-k="${k}" aria-pressed="${hand.includes(k)}" aria-label="${kartenName(k)}">${kleineKarte(k)}</button>`;
   }).join('')}</div>`).join('');
-  $('sitz').innerHTML = SITZ.map((n, i) => `<button id="s-${i}" data-s="${i}" aria-pressed="${i === sitz}">${n}</button>`).join('');
-  lauf++;
-  if (voll && !lesen) rechne(lauf);
+  if (hand.join() !== gerechnet) { halt(); staende = [null, null, null, null]; gerechnet = hand.join(); }
+  if (voll) maleAlles();
 }
 
-const zahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
+/* ---------- Rechnen: alle vier Plätze gleichzeitig, erst auf Knopfdruck ---------- */
 
-function rechne(nr) {
-  const p = blattPruefer(hand, { sitz, start: 1 });
-  const ruf = ohneAnsage(hand);
-  let n = 0;
-  const schritt = () => {
-    if (nr !== lauf) return;                       // inzwischen wurde etwas geändert
-    const ende = performance.now() + 30;
-    do { p.runde(); n++; } while (n < RUNDEN && performance.now() < ende);
-    if (n % 5 === 0 || n >= 30) male(p.ergebnis().filter((x) => x.n > 1), ruf, n, p.sauspiel(), p.rufen(), p.gesamt());
-    if (n < RUNDEN) setTimeout(schritt);
+function halt() { stoppen?.(); stoppen = null; }
+const fertig = () => staende.every((s) => s?.n >= RUNDEN);
+
+function starte() {
+  halt();
+  staende = [null, null, null, null];
+  const meins = [...hand];
+  let aktiv = true;
+  const helfer = [];
+  const melde = (stand) => {
+    if (!aktiv) return;
+    staende[stand.sitz] = stand;
+    if (fertig()) halt();
+    maleAlles();
   };
-  $('urteil').textContent = 'Die Bots spielen …';
-  $('warum').textContent = '';
-  for (const i of ['kern', 'vergleich', 'zeilen', 'bestes']) $(i).innerHTML = '';
-  $('lauf').value = 0;
-  $('mehr').hidden = true;
-  setTimeout(schritt, 30);
+  /** Ohne Hintergrundprozess: in kleinen Häppchen in der Seite rechnen, damit sie bedienbar bleibt. */
+  const inDerSeite = (platz) => {
+    const r = rechnung(meins, platz, RUNDEN);
+    let gemeldet = 0;
+    const weiter = () => {
+      if (!aktiv) return;
+      const ende = r.schritt(12);
+      if (ende || performance.now() - gemeldet > 400) { gemeldet = performance.now(); melde(r.stand()); }
+      if (!ende) setTimeout(weiter);
+    };
+    setTimeout(weiter);
+  };
+  stoppen = () => { aktiv = false; helfer.forEach((h) => h.terminate()); };
+  for (const platz of [0, 1, 2, 3]) {
+    let ersatz = false;
+    const ausweichen = () => { if (!ersatz && aktiv && !staende[platz]) { ersatz = true; h?.terminate(); inDerSeite(platz); } };
+    let h = null;
+    try {
+      h = new Worker(new URL('./rechnung.js', import.meta.url), { type: 'module' });
+      helfer.push(h);
+      h.onmessage = (ev) => melde(ev.data);
+      h.onerror = ausweichen;
+      h.postMessage({ hand: meins, sitz: platz, runden: RUNDEN });
+      setTimeout(ausweichen, 5000);                // meldet sich nicht: lieber selbst rechnen
+    } catch { ausweichen(); }
+  }
+  maleAlles();
 }
 
-function zaehlung(s) {
-  const m = merkmale(hand, s);
-  if (s.art === 'solo') return `${zahl(m.x, 'Trumpf', 'Trümpfe')}, davon ${m.y} Ober`;
-  return `${m.x} ${s.art === 'wenz' ? 'Unter' : 'Ober'} und ${zahl(m.y, 'Sau', 'Sauen')}`;
+$('sitz').innerHTML = SITZ.map((n, i) => `<button id="s-${i}" data-s="${i}"><b>${n}</b><span></span><span></span><span></span></button>`).join('');
+
+/** Knopf, Übersicht der vier Plätze und darunter die Tafel für den gewählten Platz. */
+function maleAlles() {
+  const urteile = staende.map((s) => s && urteil(s));
+  const da = urteile.some(Boolean);
+  $('start').hidden = fertig();
+  $('start').textContent = stoppen ? 'Anhalten' : da ? 'Neu berechnen' : 'Berechnen';
+  $('start').className = stoppen ? '' : 'haupt';
+  $('startinfo').hidden = !!stoppen || da;
+  $('lauf').hidden = !stoppen;
+  $('lauf').value = staende.reduce((x, s) => x + (s?.n ?? 0), 0);
+  $('plaetze').hidden = !stoppen && !da;
+  urteile.forEach((u, i) => {
+    const b = $(`s-${i}`);
+    b.setAttribute('aria-pressed', i === sitz);
+    const [was, oft, cent] = b.querySelectorAll('span');
+    was.textContent = u ? u.kurz : '…';
+    oft.textContent = u ? (u.top.weg ? prozent(u.top.weg.ich) : '–') : '';
+    cent.textContent = u ? sg(u.top.cent) : '';
+    cent.className = u && u.top.cent < 0 ? 'minus' : '';
+  });
+  $('tafel').hidden = !urteile[sitz];
+  $('mehr').hidden = !urteile[sitz] || urteile[sitz].sie;
+  if (urteile[sitz]) male(staende[sitz], urteile[sitz]);
 }
 
-const prozent = (x) => `${Math.round(100 * x)} %`;
+const prozent = (x) => `${(100 * x).toFixed(1).replace('.', ',')} %`;
 /** Balken und Zahlen: wie oft einfach gewonnen, mit Schneider, schwarz oder verloren. */
 function ausgangBild(a) {
   if (!a || a.n < 10) return '';
@@ -90,64 +139,64 @@ function wegBild(w) {
   return `<h3>So oft kommst du ans Spiel</h3><div class="aus" aria-hidden="true">${teile.map(([, x, c]) => (x > 0 ? `<i class="${c}" style="flex-grow:${x}"></i>` : '')).join('')}</div>
 <dl class="drei">${teile.map(([name, x, c]) => `<div class="${c}"><dt>${name}</dt><dd>${prozent(x)}</dd></div>`).join('')}</dl><p class="mut">${platz}</p>`;
 }
-function wegText(w) {
-  const warum = [w.vorher >= 0.005 && `vorher belegt ${prozent(w.vorher)}`, w.nachher >= 0.005 && `überboten ${prozent(w.nachher)}`].filter(Boolean).join(', ');
-  return `Ans Spiel kommst du in ${prozent(w.ich)}${warum ? ` (${warum})` : ''}.`;
-}
-function weiterText(w) {
-  const wer = [w.vorher >= 0.005 && `in ${prozent(w.vorher)} einer vor dir`, w.nachher >= 0.005 && `in ${prozent(w.nachher)} einer nach dir`].filter(Boolean).join(', ');
-  return `${wer ? `Dann spielt ${wer}. ` : ''}In ${prozent(w.ramsch)} gibt es Ramsch.`;
-}
 
-function male(e, ruf, n, sauspiel, rufen, gesamt) {
-  $('lauf').value = n;
-  if (n < 60 || !e.length) return;                 // vorher wackeln die Zahlen zu stark
-  const alleOU = hand.every((k) => 'OU'.includes(k[1]));
-  if (alleOU) {
+/** Aus den Zahlen eines Platzes wird eine Empfehlung. null, solange die Zahlen noch zu stark wackeln. */
+function urteil({ e, ruf, n, sauspiel, rufen, gesamt }) {
+  if (n < 60 || !e.length) return null;
+  if (hand.every((k) => 'OU'.includes(k[1]))) {
     // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
-    $('urteil').textContent = 'Du hast einen Sie!';
-    $('warum').textContent = 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.';
-    $('kern').innerHTML = kern([['ans Spiel', '100 %'], ['gewonnen', '100 %'], ['Cent im Schnitt', sg(gesamt.ohne)]]);
-    $('mehr').hidden = true;
-    return;
+    return { sie: true, kurz: 'Sie', titel: 'Du hast einen Sie!', warum: 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.', top: { weg: { ich: 1 }, quote: 1, cent: gesamt.ohne } };
   }
-  $('mehr').hidden = false;
   const beste = e.reduce((x, y) => (y.vorteil > x.vorteil ? y : x));
   const grenze = 2 * beste.fehler;
   const passen = !ruf || !rufen || (rufen.n >= 60 && rufen.vorteil < -2 * rufen.fehler);    // Rufen ist messbar schlechter
+  const name = spielName(beste.spiel);
+  const den = beste.spiel.art === 'solo' ? 'das' : 'den';
   let rat = passen ? 'weiter' : 'sau';             // welche Zeile empfohlen wird
+  let titel = passen ? 'Sag lieber weiter' : `Ruf die ${FN[ruf.farbe]}-Sau`;
+  let warum = passen && ruf && rufen ? 'Eine Sau zu rufen bringt mit diesem Blatt weniger als zuschauen.' : '';
+  let knapp = false;
   if (beste.vorteil > grenze) {
     rat = beste.spiel.art;
-    $('urteil').textContent = `Spiel ${rat === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}`;
-    $('warum').textContent = `${rat === 'solo' ? 'Es' : 'Er'} bringt im Schnitt ${Math.round(beste.vorteil)} Cent mehr als ${ruf ? 'ein Sauspiel' : 'weiter zu sagen'}.`;
-  } else if (beste.vorteil < -grenze) {
-    $('urteil').textContent = passen ? 'Sag lieber weiter' : `Ruf die ${FN[ruf.farbe]}-Sau`;
-    $('warum').textContent = passen && rufen ? 'Eine Sau zu rufen bringt mit diesem Blatt weniger als zuschauen.' : '';
-  } else {
+    titel = `Spiel ${den} ${name}`;
+    warum = `${rat === 'solo' ? 'Es' : 'Er'} bringt im Schnitt ${Math.round(beste.vorteil)} Cent mehr als ${ruf ? 'ein Sauspiel' : 'weiter zu sagen'}.`;
+  } else if (beste.vorteil >= -grenze) {
     rat = beste.spiel.art;
-    $('urteil').textContent = `Knapp: ${spielName(beste.spiel)} oder ${passen ? 'weiter' : 'Sauspiel'}`;
-    $('warum').textContent = `Hier zählt dein Gefühl für die Mitspieler. Die Zahlen gelten für ${beste.spiel.art === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}.`;
+    knapp = true;
+    titel = `Knapp: ${name} oder ${passen ? 'weiter' : 'Sauspiel'}`;
+    warum = `Hier zählt dein Gefühl für die Mitspieler. Die Zahlen gelten für ${den} ${name}.`;
   }
-
   const zeilen = [
-    ...e.map((x) => ({ art: x.spiel.art, name: spielName(x.spiel), kurz: x.spiel.art === 'solo' ? spielName(x.spiel) : '', cent: x.cent, quote: x.quote, weg: x.weg, a: x.ausgang, text: `${zaehlung(x.spiel)}.` })),
-    ...(ruf && rufen ? [{ art: 'sau', name: `Sauspiel auf die ${FN[ruf.farbe]}-Sau`, kurz: `${FN[ruf.farbe]}-Sau`, cent: rufen.cent, quote: rufen.quote, weg: rufen.weg, a: sauspiel, text: `${rufen.fremd.anteil >= 0.005 ? `Spielt ein anderer, bringt dir die Runde im Schnitt ${cents(rufen.fremd.cent)}.` : ''}` }] : []),
-    { art: 'weiter', name: 'Weiter', cent: ruf && rufen ? rufen.ohne : gesamt.ohne, text: weiterText(gesamt.weg) },
+    ...e.map((x) => ({ art: x.spiel.art, name: spielName(x.spiel), kurz: spielName(x.spiel), n: x.n, cent: x.cent, quote: x.quote, weg: x.weg, a: x.ausgang })),
+    ...(ruf && rufen ? [{ art: 'sau', name: `Sauspiel auf die ${FN[ruf.farbe]}-Sau`, kurz: `${FN[ruf.farbe]}-Sau`, n: rufen.n, cent: rufen.cent, quote: rufen.quote, weg: rufen.weg, a: sauspiel }] : []),
+    { art: 'weiter', name: 'Weiter', kurz: 'Weiter', n, cent: ruf && rufen ? rufen.ohne : gesamt.ohne },
   ].sort((x, y) => (y.art === rat) - (x.art === rat) || y.cent - x.cent);
-  const [top, ...rest] = zeilen;
+  return { titel, warum, zeilen, top: zeilen[0], kurz: `${zeilen[0].kurz}${knapp ? '?' : ''}` };
+}
 
+/** Die Tafel und der Vergleich für den gewählten Platz. */
+function male({ n, rufen, gesamt }, { sie, titel, warum, zeilen, top }) {
+  $('platz').textContent = `Dein Platz: ${SITZ[sitz]}`;
+  if ($('urteil').textContent !== titel) $('urteil').textContent = titel;
+  $('warum').textContent = warum;
   $('kern').innerHTML = kern(top.weg
     ? [['ans Spiel', prozent(top.weg.ich)], ['gewonnen', prozent(top.quote)], ['Cent im Schnitt', sg(top.cent), top.cent]]
     : [['spielt vor dir', prozent(gesamt.weg.vorher)], ['spielt nach dir', prozent(gesamt.weg.nachher)], ['Cent im Schnitt', sg(top.cent), top.cent]]);
-  const gezaehlt = top.art === 'sau' ? rufen.n : top.weg ? beste.n : n;
+  if (sie) { $('bestes').innerHTML = ''; return; }
+  const weiter = zeilen.find((z) => z.art === 'weiter');
+  const sinnlos = zeilen.filter((z) => z !== top && z.weg && z.cent <= weiter.cent);    // bringt weniger als zuschauen
+  const sinnvoll = zeilen.filter((z) => !sinnlos.includes(z));
+  const sonst = top.art === 'sau' && rufen.fremd.anteil >= 0.005 ? `<p class="mut">Spielt ein anderer, bringt dir die Runde im Schnitt ${sg(rufen.fremd.cent)} Cent.</p>` : '';
+  const grob = n >= RUNDEN && top.n < 400 ? `<p class="mut">Du kommst selten ans Spiel. Nur ${top.n} der ${RUNDEN} Runden zählen hier, die Zahlen sind also grob.</p>` : '';
   $('bestes').innerHTML = top.weg
-    ? `${wegBild(top.weg)}<h3>So geht es aus, wenn du spielst</h3>${ausgangBild(top.a)}${top.art === 'sau' && top.text ? `<p class="mut">${top.text}</p>` : ''}${n >= RUNDEN && gezaehlt < 150 ? `<p class="mut">Du kommst selten ans Spiel. Nur ${gezaehlt} der ${RUNDEN} Runden zählen hier, die Zahlen sind also grob.</p>` : ''}`
+    ? `${wegBild(top.weg)}<h3>So geht es aus, wenn du spielst</h3>${ausgangBild(top.a)}${sonst}${grob}`
     : `<p class="mut">In ${prozent(gesamt.weg.ramsch)} der Runden spielt keiner, dann gibt es Ramsch.</p>`;
-  $('vergleich').innerHTML = `<table><thead><tr><th>Spiel</th><th>ans Spiel</th><th>gewonnen</th><th>Schnitt</th></tr></thead><tbody>${zeilen.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${z.kurz || z.name}</td><td>${z.weg ? prozent(z.weg.ich) : '–'}</td><td>${z.weg ? prozent(z.quote) : '–'}</td><td class="${z.cent < 0 ? 'minus' : ''}">${cents(z.cent)}</td></tr>`).join('')}</tbody></table>
-<p class="mut">„Gewonnen“ und „Schnitt“ zählen nur Runden, in denen du ans Spiel kommst. ${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt.` : `${RUNDEN} Runden gespielt.`}</p>`;
-  $('zeilen').innerHTML = rest.map((z) => `<div class="z"><div class="zk"><b>${z.name}</b></div><p>${z.text}${z.weg ? ` ${wegText(z.weg)}` : ''}</p>${ausgangBild(z.a)}</div>`).join('');
+  const tabelle = (l) => `<table><thead><tr><th>Spiel</th><th>ans Spiel</th><th>gewonnen</th><th>Cent</th></tr></thead><tbody>${l.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${z.kurz}</td><td>${z.weg ? prozent(z.weg.ich) : '–'}</td><td>${z.weg ? prozent(z.quote) : '–'}</td><td class="${z.cent < 0 ? 'minus' : ''}">${sg(z.cent)}</td></tr>`).join('')}</tbody></table>`;
+  $('vergleich').innerHTML = sinnvoll.length < 2 && !top.weg ? '<p>Kein eigenes Spiel lohnt sich mit diesem Blatt.</p>' : `${tabelle(sinnvoll)}${sinnvoll.filter((z) => z !== top && z.a).map((z) => `<h3>${z.name}</h3>${ausgangBild(z.a)}`).join('')}
+<p class="mut">„Gewonnen“ und „Cent“ zählen nur Runden, in denen du ans Spiel kommst. ${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt.` : `${RUNDEN} Runden gespielt.`}</p>`;
+  $('sinnlos').hidden = !sinnlos.length;
+  $('zeilen').innerHTML = tabelle(sinnlos);
 }
-const cents = (x) => `${sg(x)} Cent`;
 /** Die drei Zahlen neben der Empfehlung. */
 const kern = (l) => l.map(([name, wert, cent = 0]) => `<div><dd class="${cent < 0 ? 'minus' : ''}">${wert}</dd><dt>${name}</dt></div>`).join('');
 
@@ -168,8 +217,9 @@ $('hand').onclick = (ev) => {
 };
 $('sitz').onclick = (ev) => {
   const s = ev.target.closest('[data-s]')?.dataset.s;
-  if (s) { sitz = Number(s); zeige(); $(`s-${s}`).focus({ preventScroll: true }); }
+  if (s) { sitz = Number(s); merke(); maleAlles(); }
 };
+$('start').onclick = () => { if (stoppen) { halt(); maleAlles(); } else starte(); };
 $('leer').onclick = () => { vonHand(); unsicher = []; hand = []; zeige(); };
 $('wuerfeln').onclick = () => { vonHand(); unsicher = []; [hand] = geben(zufall(Math.floor(Math.random() * 2 ** 32))); zeige(); };
 
@@ -211,7 +261,7 @@ $('bild').onchange = async () => {
   zeige();
 };
 
-/** Beim Öffnen des Reiters. Vorher wird nicht gerechnet, das spart Akku. */
+/** Beim Öffnen des Reiters. Gerechnet wird erst auf Knopfdruck. */
 export function oeffne() { zeige(); }
 /** Beim Verlassen des Reiters: laufende Rechnung stoppen. */
-export function schliesse() { vonHand(); lauf++; }
+export function schliesse() { vonHand(); halt(); }
