@@ -70,3 +70,17 @@ test('Ausgänge: Acht höchste Trümpfe machen den Gegner immer schwarz, ein Nic
   assert.ok(solo('E7 E8 G7 G8 S7 S8 H7 H8').niederlage[2] > 0.5);
   assert.equal(blattPruefer(w('E7 E8 G7 G8 S7 S8 H7 H8')).sauspiel(), null);
 });
+
+test('Rufen gegen weiter: Runden mit fremdem Spiel zählen extra', () => {
+  const p = blattPruefer(w('HO SU HZ HK H9 GZ GK S9'));             // fünf Trümpfe aus Vorhand
+  for (let i = 0; i < 300; i++) p.runde();
+  const r = p.rufen();
+  assert.equal(r.ruf.art, 'sau');
+  assert.ok(r.n < 300 && r.n + Math.round(r.fremd.anteil * 300) === 300);
+  const gesamt = r.cent * (1 - r.fremd.anteil) + r.fremd.cent * r.fremd.anteil;
+  assert.ok(Math.abs(gesamt - p.ergebnis()[0].ohne) < 1e-9);
+  assert.ok(r.cent > 0 && r.fremd.cent < 0);
+  const nichts = blattPruefer(w('E7 E8 G7 G8 S7 S8 H7 H8'));
+  nichts.runde();
+  assert.equal(nichts.rufen(), null);
+});

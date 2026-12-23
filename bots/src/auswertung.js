@@ -12,6 +12,7 @@ export const SOLOARTEN = ['solo', 'wenz', 'geier'];
 const NIE = 999;
 const normal = regelBot();
 const ohneSolo = regelBot({ spielweise: { schwellen: { solo: NIE, wenz: NIE, geier: NIE, fwenz: NIE, tout: NIE } } });
+const nurWeiter = (s, o) => (s.phase === 'ansage' ? o.find((x) => x.art === 'weiter') : normal(s, o));
 // Klopfen bleibt aus: Es würde beide Seiten des Vergleichs verdoppeln und nur Rauschen bringen.
 const OHNE_KLOPFEN = { klopfen: { an: false } };
 
@@ -20,15 +21,14 @@ const ausgang = (e, platz) => ({ cent: e.betraege[platz], gewonnen: e.gewinner.i
 
 /** Platz 0 bis 3 = Sitz ab Vorhand (Geber ist immer Platz 3). */
 function mitSpiel(haende, platz, spiel) {
-  const passt = (s, o) => (s.phase === 'ansage' ? o.find((x) => x.art === 'weiter') : normal(s, o));
   const sagtAn = (s, o) => (s.phase === 'ansage' ? { art: 'spiel', spiel } : normal(s, o));
-  const e = spieleDurch(new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN }), [0, 1, 2, 3].map((p) => (p === platz ? sagtAn : passt)));
+  const e = spieleDurch(new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN }), [0, 1, 2, 3].map((p) => (p === platz ? sagtAn : nurWeiter)));
   return ausgang(e, platz);
 }
 
-function ohneSpiel(haende, platz) {
+function ohneSpiel(haende, platz, ich = ohneSolo) {
   const s = new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN });
-  const e = spieleDurch(s, [0, 1, 2, 3].map((p) => (p === platz ? ohneSolo : normal)));
+  const e = spieleDurch(s, [0, 1, 2, 3].map((p) => (p === platz ? ich : normal)));
   // selbst: Ich habe mein Sauspiel wirklich bekommen, niemand hat mich überboten
   return { ...ausgang(e, platz), selbst: s.sicht(platz).spieler === platz };
 }
@@ -118,6 +118,9 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
   const summen = spiele.map(leer);
   const ausgaenge = spiele.map(leereAusgaenge);
   const sauspiel = leereAusgaenge();
+  const ruf = ohneAnsage(hand);
+  const gerufen = leer();                 // eigenes Sauspiel gegen "weiter", nur Runden, in denen ich es bekomme
+  const fremd = { n: 0, cent: 0 };        // Runden, in denen ein anderer spielt, obwohl ich rufen wollte
   return {
     runde() {
       const rest = [...fremde];
@@ -127,7 +130,10 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
       }
       const haende = [0, 1, 2, 3].map((p) => (p === sitz ? [...hand] : rest.splice(0, 8)));
       const ohne = ohneSpiel(haende, sitz);
-      if (ohne.selbst) zaehleAusgang(sauspiel, ohne);
+      if (ohne.selbst) {
+        zaehleAusgang(sauspiel, ohne);
+        zaehle(gerufen, ohne, ohneSpiel(haende, sitz, nurWeiter).cent);
+      } else if (ruf) { fremd.n++; fremd.cent += ohne.cent; }
       spiele.forEach((s, i) => {
         const mit = mitSpiel(haende, sitz, s);
         zaehle(summen[i], mit, ohne.cent);
@@ -137,6 +143,11 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
     ergebnis: () => spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]), ausgang: anteile(ausgaenge[i]) })),
     /** Ausgänge des eigenen Sauspiels, nur Runden ohne Überbieten; null, wenn es nie dazu kam. */
     sauspiel: () => anteile(sauspiel),
+    /**
+     * Rufen oder weiter? cent = mein Sauspiel, ohne = "weiter" in denselben Runden, vorteil und fehler wie bei mittel().
+     * fremd = Anteil der Runden, in denen ein anderer spielt, und was sie im Schnitt bringen. null, wenn ich nie rufe.
+     */
+    rufen: () => (gerufen.n ? { ruf, ...mittel(gerufen), fremd: { anteil: fremd.n / (fremd.n + gerufen.n), cent: fremd.n ? fremd.cent / fremd.n : 0 } } : null),
   };
 }
 

@@ -52,7 +52,7 @@ function rechne(nr) {
     if (nr !== lauf) return;                       // inzwischen wurde etwas geändert
     const ende = performance.now() + 30;
     do { p.runde(); n++; } while (n < RUNDEN && performance.now() < ende);
-    if (n % 5 === 0 || n >= 30) male(p.ergebnis(), ruf, n, p.sauspiel());
+    if (n % 5 === 0 || n >= 30) male(p.ergebnis(), ruf, n, p.sauspiel(), p.rufen());
     if (n < RUNDEN) setTimeout(schritt);
   };
   $('urteil').textContent = 'Die Bots spielen …';
@@ -81,7 +81,13 @@ function ausgangBild(a) {
 ${schlimm ? `<p class="mut">Du verlierst ${schlimm}.</p>` : ''}`;
 }
 
-function male(e, ruf, n, sauspiel) {
+/** Runden, in denen ein anderer spielt, zählen nicht zum eigenen Sauspiel. Hier steht, wie oft das passiert. */
+function fremdText({ anteil, cent }) {
+  if (anteil < 0.005) return '';
+  return `In ${prozent(anteil)} der Runden sagt ein anderer ${sitz ? 'vor dir oder höher an' : 'etwas Höheres an'}. Das zählt hier nicht mit und bringt im Schnitt ${sg(cent)} Cent.`;
+}
+
+function male(e, ruf, n, sauspiel, rufen) {
   $('lauf').value = n;
   const sicherName = ruf ? `Sauspiel auf die ${FN[ruf.farbe]}-Sau` : 'Weiter';
   const alleOU = hand.every((k) => 'OU'.includes(k[1]));
@@ -95,8 +101,9 @@ function male(e, ruf, n, sauspiel) {
       $('urteil').textContent = `Spiel ${beste.spiel.art === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}`;
       $('warum').textContent = `Er bringt im Schnitt ${Math.round(beste.vorteil)} Cent mehr als ${ruf ? 'ein Sauspiel' : 'weiter zu sagen'}.`.replace(/^Er/, beste.spiel.art === 'solo' ? 'Es' : 'Er');
     } else if (beste.vorteil < -grenze) {
-      $('urteil').textContent = ruf ? `Ruf die ${FN[ruf.farbe]}-Sau` : 'Sag lieber weiter';
-      $('warum').textContent = `Das beste Solospiel wäre ${spielName(beste.spiel)}, kostet aber ${Math.round(-beste.vorteil)} Cent gegenüber ${ruf ? 'dem Sauspiel' : 'weiter'}.`;
+      const passen = ruf && rufen && rufen.n >= 60 && rufen.vorteil < -2 * rufen.fehler;    // Rufen ist messbar schlechter
+      $('urteil').textContent = ruf && !passen ? `Ruf die ${FN[ruf.farbe]}-Sau` : 'Sag lieber weiter';
+      $('warum').textContent = `${passen ? 'Rufen bringt mit diesem Blatt weniger als zuschauen. ' : ''}Vom Alleinspiel lieber die Finger lassen, auch vom ${spielName(beste.spiel)}.`;
     } else {
       $('urteil').textContent = `Knappe Sache: ${spielName(beste.spiel)} oder ${ruf ? 'Sauspiel' : 'weiter'}`;
       $('warum').textContent = 'Der Unterschied ist zu klein für ein klares Urteil. Hier zählt dein Gefühl für die Mitspieler.';
@@ -105,7 +112,10 @@ function male(e, ruf, n, sauspiel) {
   // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
   const zeilen = alleOU ? [{ name: 'Sie', cent: e[0].ohne, text: 'Unverlierbar, wird nicht ausgespielt.', a: null }] : [
     ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, text: `Gewinnt ${prozent(x.quote)}. ${zaehlung(x.spiel)}.`, a: x.ausgang })),
-    { name: sicherName, cent: e[0].ohne, a: ruf ? sauspiel : null, text: ruf ? `${sauspiel ? `Gewinnt ${prozent(sauspiel.sieg.reduce((x, y) => x + y))}. ` : ''}Überbietet dich jemand, spielst du dagegen.` : 'Dann spielt vielleicht ein anderer, oder es gibt Ramsch.' },
+    ...(ruf && rufen ? [
+      { name: sicherName, cent: rufen.cent, a: sauspiel, text: `Gewinnt ${prozent(rufen.quote)}. ${fremdText(rufen.fremd)}` },
+      { name: 'Weiter', cent: rufen.ohne, a: null, text: 'Dann ruft meist ein anderer, oder es gibt Ramsch.' },
+    ] : [{ name: sicherName, cent: e[0].ohne, a: null, text: ruf ? 'Bisher war jedes Mal ein anderer schneller oder höher.' : 'Dann spielt vielleicht ein anderer, oder es gibt Ramsch.' }]),
   ].sort((a, b) => b.cent - a.cent);
   const zeile = (z) => `<div class="z"><div class="zk"><b>${z.name}</b><strong class="${z.cent < 0 ? 'minus' : 'plus'}">${sg(z.cent)} Cent</strong></div>
 <p>${z.text}</p>${ausgangBild(z.a)}</div>`;

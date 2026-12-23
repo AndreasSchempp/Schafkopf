@@ -93,3 +93,10 @@ test('Regel-Bots spielen auch Über Kreuz und geänderte Hausregeln fehlerfrei',
     spieleDurch(new Spiel({ start: i, regeln: { erlaubt: { fwenz: true, sau: false }, klopfen: { nachKarten: 8 } } }), vier);
   }
 });
+
+test('Sauspiel: Der Rufer spielt klein Trumpf an, sein Partner hoch', () => {
+  const h = 'HO SU HZ HK H9 GZ GK S9';
+  const ruf = { art: 'sau', farbe: 'S', zusatz: '' };
+  assert.equal(legt({ spiel: ruf, spieler: 0, binPartei: true, hand: h, stich: st(0) }), 'H9');
+  assert.equal(legt({ spiel: ruf, spieler: 2, binPartei: true, hand: 'HO SU H9 SA GK', stich: st(0) }), 'HO');
+});
