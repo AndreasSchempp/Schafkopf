@@ -30,7 +30,7 @@ function zeige() {
   const rest = voll ? 'Zum Tauschen eine Karte antippen.'
     : hand.length ? `Noch ${8 - hand.length} ${hand.length === 7 ? 'Karte' : 'Karten'} antippen.` : 'Tippe deine acht Karten an.';
   $('hinweis').textContent = lesen ? 'Claude liest dein Foto. Das dauert meist unter einer Minute …' : `${notiz}${notiz ? ' ' : ''}${rest}`;
-  $('foto').textContent = lesen ? 'Abbrechen' : 'Karten fotografieren';
+  $('foto').lastElementChild.textContent = lesen ? 'Abbrechen' : 'Karten fotografieren';
   $('wahl').hidden = voll || !!lesen;
   $('ergebnis').hidden = !voll || !!lesen;
   $('wahl').innerHTML = FARBEN.map((f) => `<p class="name">${FN[f]}</p><div class="reihe">${REIHE.map((w) => {
@@ -52,12 +52,13 @@ function rechne(nr) {
     if (nr !== lauf) return;                       // inzwischen wurde etwas geändert
     const ende = performance.now() + 30;
     do { p.runde(); n++; } while (n < RUNDEN && performance.now() < ende);
-    if (n % 5 === 0 || n >= 30) male(p.ergebnis(), ruf, n);
+    if (n % 5 === 0 || n >= 30) male(p.ergebnis(), ruf, n, p.sauspiel());
     if (n < RUNDEN) setTimeout(schritt);
   };
   $('urteil').textContent = 'Die Bots spielen …';
   $('warum').textContent = '';
   $('zeilen').innerHTML = '';
+  $('bestes').innerHTML = '';
   $('lauf').value = 0;
   setTimeout(schritt, 30);
 }
@@ -68,7 +69,19 @@ function zaehlung(s) {
   return `${m.x} ${s.art === 'wenz' ? 'Unter' : 'Ober'} und ${zahl(m.y, 'Sau', 'Sauen')}`;
 }
 
-function male(e, ruf, n) {
+const prozent = (x) => `${Math.round(100 * x)} %`;
+/** Balken und Zahlen: wie oft einfach gewonnen, mit Schneider, schwarz oder verloren. */
+function ausgangBild(a) {
+  if (!a || a.n < 10) return '';
+  const [v0, v1, v2] = a.niederlage;
+  const teile = [['schwarz', a.sieg[2], 's2'], ['Schneider', a.sieg[1], 's1'], ['einfach', a.sieg[0], 's0'], ['verloren', v0 + v1 + v2, 'v']];
+  const schlimm = [v1 >= 0.005 && `in ${prozent(v1)} mit Schneider`, v2 >= 0.005 && `in ${prozent(v2)} schwarz`].filter(Boolean).join(' und ');
+  return `<div class="aus" aria-hidden="true">${teile.map(([, x, c]) => (x > 0 ? `<i class="${c}" style="flex-grow:${x}"></i>` : '')).join('')}</div>
+<dl>${teile.map(([name, x, c]) => `<div class="${c}"><dt>${name}</dt><dd>${prozent(x)}</dd></div>`).join('')}</dl>
+${schlimm ? `<p class="mut">Du verlierst ${schlimm}.</p>` : ''}`;
+}
+
+function male(e, ruf, n, sauspiel) {
   $('lauf').value = n;
   const sicherName = ruf ? `Sauspiel auf die ${FN[ruf.farbe]}-Sau` : 'Weiter';
   const alleOU = hand.every((k) => 'OU'.includes(k[1]));
@@ -90,16 +103,14 @@ function male(e, ruf, n) {
     }
   }
   // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
-  const zeilen = alleOU ? [{ name: 'Sie', cent: e[0].ohne, text: 'Unverlierbar, wird nicht ausgespielt.' }] : [
-    ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, text: `Gewinnt ${Math.round(100 * x.quote)} %. ${zaehlung(x.spiel)}.` })),
-    { name: sicherName, cent: e[0].ohne, text: ruf ? 'Überbietet dich jemand, spielst du mit dem Blatt dagegen.' : 'Dann spielt vielleicht ein anderer, oder es gibt Ramsch.' },
+  const zeilen = alleOU ? [{ name: 'Sie', cent: e[0].ohne, text: 'Unverlierbar, wird nicht ausgespielt.', a: null }] : [
+    ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, text: `Gewinnt ${prozent(x.quote)}. ${zaehlung(x.spiel)}.`, a: x.ausgang })),
+    { name: sicherName, cent: e[0].ohne, a: ruf ? sauspiel : null, text: ruf ? `${sauspiel ? `Gewinnt ${prozent(sauspiel.sieg.reduce((x, y) => x + y))}. ` : ''}Überbietet dich jemand, spielst du dagegen.` : 'Dann spielt vielleicht ein anderer, oder es gibt Ramsch.' },
   ].sort((a, b) => b.cent - a.cent);
-  $('zeilen').innerHTML = zeilen.map((z) => {
-    const w = Math.min(50, Math.abs(z.cent) / 4);     // halbe Breite = 200 Cent
-    return `<div class="z"><div><b>${z.name}</b><strong>${sg(z.cent)} Cent</strong></div>
-<div class="bahn" style="--l:${z.cent < 0 ? 50 - w : 50}%;--w:${w}%;--c:var(--${z.cent < 0 ? 'neg' : 'pos'});--r:${z.cent < 0 ? '4px 0 0 4px' : '0 4px 4px 0'}"></div>
-<p class="mut">${z.text}</p></div>`;
-  }).join('') + `<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
+  const zeile = (z) => `<div class="z"><div class="zk"><b>${z.name}</b><strong class="${z.cent < 0 ? 'minus' : 'plus'}">${sg(z.cent)} Cent</strong></div>
+<p>${z.text}</p>${ausgangBild(z.a)}</div>`;
+  $('bestes').innerHTML = zeile(zeilen[0]);
+  $('zeilen').innerHTML = `${zeilen.length > 1 ? '<h2>Zum Vergleich</h2>' : ''}${zeilen.slice(1).map(zeile).join('')}<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
 }
 
 /** Jede Eingabe von Hand geht vor: laufendes Foto abbrechen, Hinweis weg. */

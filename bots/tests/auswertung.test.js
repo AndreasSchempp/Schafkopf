@@ -51,3 +51,22 @@ test('Ohne Solo: gutes Blatt ruft eine Sau, schwaches sagt weiter', () => {
   assert.equal(ohneAnsage(w('E7 E8 G7 G8 S7 S8 H7 H8')), null);
   assert.equal(ohneAnsage(w('EO GO HO SO EU GU HU SU')), null);   // nichts rufbar
 });
+
+test('Ausgänge: Sieg, Schneider und schwarz ergeben zusammen 100 %', () => {
+  const p = blattPruefer(w('EO HU HA HK H7 G9 S7 S8'));
+  for (let i = 0; i < 60; i++) p.runde();
+  const summe = (l) => l.reduce((a, b) => a + b, 0);
+  for (const x of p.ergebnis()) {
+    assert.ok(Math.abs(summe(x.ausgang.sieg) - x.quote) < 1e-9);
+    assert.ok(Math.abs(summe(x.ausgang.sieg) + summe(x.ausgang.niederlage) - 1) < 1e-9);
+  }
+  const s = p.sauspiel();
+  assert.ok(s.n > 0 && s.n <= 60 && Math.abs(summe(s.sieg) + summe(s.niederlage) - 1) < 1e-9);
+});
+
+test('Ausgänge: Acht höchste Trümpfe machen den Gegner immer schwarz, ein Nichts verliert schwarz', () => {
+  const solo = (hand) => blattPruefen(w(hand), { runden: 30 }).find((x) => x.spiel.art === 'solo').ausgang;
+  assert.equal(solo('EO GO HO SO EU GU HU EA').sieg[2], 1);
+  assert.ok(solo('E7 E8 G7 G8 S7 S8 H7 H8').niederlage[2] > 0.5);
+  assert.equal(blattPruefer(w('E7 E8 G7 G8 S7 S8 H7 H8')).sauspiel(), null);
+});

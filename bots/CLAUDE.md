@@ -62,6 +62,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
 | `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
+| `src/ui/koepfe.js`, `schrift/` | Porträts der Mitspieler, mitgelieferte Schriften (gehen auch ohne Netz) |
 | `src/ui/sprueche.js` | Stammtisch-Sprüche der Bots, reagieren nur auf offen Sichtbares |
 | `src/ui/tisch.js`, `pruefer.js`, `seite.js`, `text.js` | Spieltisch, Blatt-Prüfer, Reiter, Namen und Sätze |
 | `index.html`, `stil.css` | Handy-Seite; läuft im Browser direkt mit `src/`, ohne Build. Prüfen bei 360 px Breite, hell und dunkel |

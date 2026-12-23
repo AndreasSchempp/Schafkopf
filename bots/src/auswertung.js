@@ -15,17 +15,22 @@ const ohneSolo = regelBot({ spielweise: { schwellen: { solo: NIE, wenz: NIE, gei
 // Klopfen bleibt aus: Es würde beide Seiten des Vergleichs verdoppeln und nur Rauschen bringen.
 const OHNE_KLOPFEN = { klopfen: { an: false } };
 
+/** stufen: 1 = der Verlierer ist Schneider, 2 = er ist schwarz. */
+const ausgang = (e, platz) => ({ cent: e.betraege[platz], gewonnen: e.gewinner.includes(platz), stufen: e.stufen ?? 0 });
+
 /** Platz 0 bis 3 = Sitz ab Vorhand (Geber ist immer Platz 3). */
 function mitSpiel(haende, platz, spiel) {
   const passt = (s, o) => (s.phase === 'ansage' ? o.find((x) => x.art === 'weiter') : normal(s, o));
   const sagtAn = (s, o) => (s.phase === 'ansage' ? { art: 'spiel', spiel } : normal(s, o));
   const e = spieleDurch(new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN }), [0, 1, 2, 3].map((p) => (p === platz ? sagtAn : passt)));
-  return { cent: e.betraege[platz], gewonnen: e.gewinner.includes(platz) };
+  return ausgang(e, platz);
 }
 
 function ohneSpiel(haende, platz) {
-  const e = spieleDurch(new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN }), [0, 1, 2, 3].map((p) => (p === platz ? ohneSolo : normal)));
-  return e.betraege[platz];
+  const s = new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN });
+  const e = spieleDurch(s, [0, 1, 2, 3].map((p) => (p === platz ? ohneSolo : normal)));
+  // selbst: Ich habe mein Sauspiel wirklich bekommen, niemand hat mich überboten
+  return { ...ausgang(e, platz), selbst: s.sicht(platz).spieler === platz };
 }
 
 /** Das beste Spiel dieser Art für ein Blatt (beim Solo also die beste Farbe). */
@@ -44,6 +49,10 @@ export function merkmale(hand, spiel) {
 }
 
 const leer = () => ({ n: 0, gewonnen: 0, cent: 0, ohne: 0, quadrat: 0 });
+/** Ausgänge getrennt gezählt: sieg[1] = Sieg mit Schneider ohne schwarz, sieg[2] = schwarz. Zusammen ergibt alles n. */
+const leereAusgaenge = () => ({ n: 0, sieg: [0, 0, 0], niederlage: [0, 0, 0] });
+const zaehleAusgang = (a, x) => { a.n++; a[x.gewonnen ? 'sieg' : 'niederlage'][x.stufen]++; };
+const anteile = ({ n, sieg, niederlage }) => (n ? { n, sieg: sieg.map((x) => x / n), niederlage: niederlage.map((x) => x / n) } : null);
 function zaehle(g, mit, ohne) {
   g.n++; g.gewonnen += mit.gewonnen ? 1 : 0; g.cent += mit.cent; g.ohne += ohne; g.quadrat += (mit.cent - ohne) ** 2;
 }
@@ -82,7 +91,7 @@ export function soloAuswertung(art, { gegeben = 1000, proGruppe = 800, start = 1
     const offen = gruppen.filter((g) => g.n < proGruppe);
     if (!offen.length) continue;
     const mit = mitSpiel(haende, platz, spiel);
-    const ohne = ohneSpiel(haende, platz);
+    const ohne = ohneSpiel(haende, platz).cent;
     for (const g of offen) zaehle(g, mit, ohne);
   }
   return aus;
@@ -107,6 +116,8 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
   const fremde = DECK.filter((k) => !hand.includes(k));
   const spiele = SOLOARTEN.map((art) => bestesSpiel(hand, art));
   const summen = spiele.map(leer);
+  const ausgaenge = spiele.map(leereAusgaenge);
+  const sauspiel = leereAusgaenge();
   return {
     runde() {
       const rest = [...fremde];
@@ -116,9 +127,16 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
       }
       const haende = [0, 1, 2, 3].map((p) => (p === sitz ? [...hand] : rest.splice(0, 8)));
       const ohne = ohneSpiel(haende, sitz);
-      spiele.forEach((s, i) => zaehle(summen[i], mitSpiel(haende, sitz, s), ohne));
+      if (ohne.selbst) zaehleAusgang(sauspiel, ohne);
+      spiele.forEach((s, i) => {
+        const mit = mitSpiel(haende, sitz, s);
+        zaehle(summen[i], mit, ohne.cent);
+        zaehleAusgang(ausgaenge[i], mit);
+      });
     },
-    ergebnis: () => spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]) })),
+    ergebnis: () => spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]), ausgang: anteile(ausgaenge[i]) })),
+    /** Ausgänge des eigenen Sauspiels, nur Runden ohne Überbieten; null, wenn es nie dazu kam. */
+    sauspiel: () => anteile(sauspiel),
   };
 }
 

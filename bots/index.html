@@ -2,13 +2,15 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Schafkopf mit Bots</title>
-<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt. Grüner Kartentisch, gezeichnetes bayerisches Blatt.">
+<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Wirtshaustisch mit grünem Tuch und Holz, gezeichnetes bayerisches Blatt.">
 <link rel="stylesheet" href="stil.css">
 </head><body>
 <div id="symbole"></div>
 <div id="spielen">
+<div id="tuch">
 <div id="filz"></div>
 <div id="meldung" aria-live="polite">Karten werden gemischt …</div>
+</div>
 <div id="fertig" hidden></div>
 <div id="aktion"></div>
 <div id="faecher" aria-label="Deine Karten"></div>
@@ -19,23 +21,25 @@
 <h1>Lohnt sich dein Blatt?</h1>
 <p id="hinweis">Tippe deine acht Karten an.</p>
 <div id="hand" aria-label="Deine Hand"></div>
-<div class="akt" id="fotozeile" hidden><button id="foto">Karten fotografieren</button><input type="file" id="bild" hidden aria-label="Foto deiner Karten"></div>
+<div class="akt" id="fotozeile" hidden><button id="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l1.500-2.500h5L16 7h4a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 4 7z"/><circle cx="12" cy="13" r="3.600"/></svg><span>Karten fotografieren</span></button><input type="file" id="bild" hidden aria-label="Foto deiner Karten"></div>
 <div class="akt"><button id="leer">Neues Blatt</button><button id="wuerfeln">Zufallsblatt</button></div>
 </header>
 <main>
 <section id="wahl" hidden></section>
 <section id="ergebnis" hidden>
 <fieldset><legend>Wo sitzt du?</legend><div class="seg" id="sitz"></div></fieldset>
-<p id="urteil" aria-live="polite"></p><p id="warum"></p>
+<div id="tafel"><p id="urteil" aria-live="polite"></p><p id="warum"></p>
 <progress id="lauf" max="500" value="0" aria-label="Gespielte Runden"></progress>
+<div id="bestes"></div></div>
 <div id="zeilen"></div>
 </section>
 </main>
 <footer><details><summary>So wird gerechnet</summary>
 <p>Die 24 fremden Karten werden bis zu 500 Mal neu verteilt. Jedes Mal spielen vier Regel-Bots dein Blatt als Solo, Wenz, Geier und ohne Solo. Die Cent sind der Durchschnitt je Spiel nach euren Tarifen, ohne Klopfen.</p>
+<p>„Schneider“ und „schwarz“ zählen getrennt: Schneider heißt, der Gegner hat noch Stiche gemacht. Zusammen mit „einfach“ und „verloren“ ergibt das 100 %, bis auf Rundung.</p>
 <p>Beim Solo prüft der Bot nur die Farbe, die er für die beste hält. Gute Spieler holen aus knappen Blättern mehr heraus. Gerechnet wird auf deinem Gerät.</p>
 <p>Ein Foto deiner Karten geht zum Lesen an Claude und zählt zu deinem Claude-Kontingent. Die Seite speichert das Foto nicht.</p></details></footer>
 </div>
-<nav id="reiter" aria-label="Bereich"><button id="r-spielen">Spielen</button><button id="r-blatt">Blatt prüfen</button></nav>
+<nav id="reiter" aria-label="Bereich"><button id="r-spielen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="10" height="15" rx="2" transform="rotate(-10 9 12)"/><rect x="10" y="4" width="10" height="15" rx="2" transform="rotate(10 15 12)"/></svg>Spielen</button><button id="r-blatt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>Blatt prüfen</button></nav>
 <script type="module" src="src/ui/seite.js"></script>
 </body></html>

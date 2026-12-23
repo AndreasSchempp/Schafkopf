@@ -2,11 +2,12 @@
 import { FARBEN } from '../karten.js';
 import { Partie } from '../partie.js';
 import { karte } from './kartenbild.js';
+import { KOEPFE } from './koepfe.js';
 import { satz, spruch } from './sprueche.js';
 import { FN, SPIELER, ergebnisText, kartenName, ordneHand, sg, spielName } from './text.js';
 
 const $ = (i) => document.getElementById(i);
-const TEMPO = { bot: 750, stich: 1700 };
+const TEMPO = { bot: 480, stich: 1150 };        // Millisekunden je Bot-Zug und je liegendem Stich
 const SPEICHER = 'sk-partie';
 const TIPPEN = 'sk-tippen';
 
@@ -63,7 +64,7 @@ function merkeStich(vorher) {
 function rede() {
   if (blase && --blase.rest <= 0) blase = null;
   const neu = spruch(partie.stand().sicht, { schon });
-  if (neu) blase = { ...neu, rest: 3 };
+  if (neu) blase = { ...neu, rest: 4 };
 }
 
 function melde({ platz, aktion }) {
@@ -94,12 +95,11 @@ function zeige() {
   const s = partie.stand();
   const fertig = s.fertig && !halt;
   zeigeFilz(s);
-  $('filz').hidden = fertig;
+  $('tuch').hidden = fertig;
   $('fertig').hidden = !fertig;
   $('faecher').hidden = fertig;
   $('tippen').hidden = fertig || ['klopfen', 'ansage'].includes(s.sicht.phase);
   $('tippen').innerHTML = `Karte legen: <b>${zweimal ? '2x' : '1x'} tippen</b> <u>ändern</u>`;
-  $('meldung').hidden = fertig;
   $('aktion').innerHTML = s.dran && !halt ? aktionen(s) : '';
   if (fertig) { zeigeErgebnis(s); return; }
   $('meldung').textContent = meldung(s);
@@ -114,15 +114,15 @@ function zeigeFilz(s) {
   const saldo = halt && s.fertig ? s.saldo.map((x, i) => x - sicht.ergebnis.betraege[i]) : s.saldo;
   $('filz').className = ['klopfen', 'ansage'].includes(sicht.phase) ? 'flach' : '';
   $('filz').innerHTML = SPIELER.map((n, p) => {
-    const rolle = sicht.spieler === p ? 'spielt' : sicht.partei?.includes(p) && sicht.spiel.art === 'sau' ? 'spielt mit' : p === s.geber ? 'Geber' : p === sicht.vorhand ? 'Vorhand' : '';
+    const rolle = sicht.spieler === p ? 'spielt' : sicht.partei?.includes(p) && sicht.spiel.art === 'sau' ? 'spielt mit' : sicht.klopfer === p && !sicht.spiel ? 'klopft' : p === s.geber ? 'Geber' : p === sicht.vorhand ? 'Vorhand' : '';
     const st = sicht.stiche.filter((x) => x.gewinner === p).length;
-    return `<div class="platz p${p}${rolle.startsWith('spielt') ? ' spielt' : ''}${am === p ? ' am' : ''}"><b>${n}</b>${sg(saldo[p])} Cent<small>${[rolle, sicht.klopfer === p ? 'klopft' : '', st ? `${st} ${st === 1 ? 'Stich' : 'Stiche'}` : ''].filter(Boolean).join(', ') || '&nbsp;'}</small></div>`;
+    return `<div class="platz p${p}${rolle.startsWith('spielt') ? ' spielt' : ''}${am === p ? ' am' : ''}">${KOEPFE[p]}${st ? `<span class="st" role="img" aria-label="${st} ${st === 1 ? 'Stich' : 'Stiche'}">${st}</span>` : ''}<b>${n}</b>${sg(saldo[p])} Cent<small>${rolle || '&nbsp;'}</small></div>`;
   }).join('')
     + stich.karten.map((k, i) => {
       const p = (stich.von + i) % 4;
       return `<div class="lage l${p}${voll && stich.gewinner === p ? ' gewinnt' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>`;
     }).join('')
-    + Object.entries(sagt).map(([p, t]) => `<div class="sagt l${p}" style="z-index:3">${t}</div>`).join('')
+    + Object.entries(sagt).map(([p, t]) => `<div class="sagt l${p}" style="z-index:3;--p:${p}">${t}</div>`).join('')
     + (blase && !s.sicht.ergebnis?.neuGeben ? `<div class="spruch s${blase.platz}"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : '')
     + `<div id="nr">Spiel ${s.nr}</div>`;
 }
