@@ -11,7 +11,8 @@
 <div id="raum" class="raum">
 <div id="szene"></div>
 <button id="zahnrad" class="rund" aria-label="Einstellungen und Punktestand" aria-expanded="false" aria-controls="menue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></svg></button>
-<div id="menue" hidden><div id="stand"></div><button id="tippen"></button><button id="tempo"></button><button id="sprueche"></button></div>
+<div id="menue" hidden><div id="stand"></div><button id="tippen"></button><button id="tempo"></button><button id="sprueche"></button><button id="look"></button><button id="menuezu">‹ Zurück zum Spiel</button></div>
+<button id="zurueck" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.500 10H14a5.500 5.500 0 0 1 0 11h-3"/></svg>Zurück</button>
 <div id="filz" class="filz"></div>
 <div id="aktion" class="aktion"></div>
 <div id="meldung" class="meldung" aria-live="polite">Karten werden gemischt …</div>
@@ -36,25 +37,28 @@
 <h1>Lohnt sich dein Blatt?</h1>
 <p id="hinweis">Tippe deine acht Karten an.</p>
 <div id="hand" aria-label="Deine Hand"></div>
-<div class="akt" id="fotozeile" hidden><button id="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l1.500-2.500h5L16 7h4a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 4 7z"/><circle cx="12" cy="13" r="3.600"/></svg><span>Karten fotografieren</span></button><input type="file" id="bild" hidden aria-label="Foto deiner Karten"></div>
-<div class="akt"><button id="leer">Neues Blatt</button><button id="wuerfeln">Zufallsblatt</button></div>
+<div class="akt"><button id="foto" hidden aria-label="Karten fotografieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l1.500-2.500h5L16 7h4a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 20 19H4a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 4 7z"/><circle cx="12" cy="13" r="3.600"/></svg><span>Foto</span></button><button id="leer">Leeren</button><button id="wuerfeln">Zufall</button></div>
+<input type="file" id="bild" hidden aria-label="Foto deiner Karten">
 </header>
 <main>
 <section id="wahl" hidden></section>
 <section id="ergebnis" hidden>
-<button id="start" class="haupt">Berechnen</button>
-<p id="startinfo" class="mut">Rechnet alle vier Plätze gleichzeitig durch.</p>
-<progress id="lauf" max="8000" value="0" aria-label="Gespielte Runden" hidden></progress>
-<div id="plaetze" hidden><h2>Wo sitzt du?</h2><div class="kopf" aria-hidden="true"><span>Platz</span><span>Empfehlung</span><span>ans Spiel</span><span>Cent</span></div><div id="sitz"></div></div>
-<div id="tafel" hidden><p id="platz" class="mut"></p><p id="urteil" aria-live="polite"></p><p id="warum"></p><dl id="kern"></dl>
-<div id="bestes"></div></div>
-<div id="mehr" hidden><h2>Alle Spiele im Vergleich</h2><div id="vergleich"></div>
-<details id="sinnlos"><summary>Lohnt sich nicht</summary><div id="zeilen"></div></details></div>
+<button id="start">Berechnen</button>
+<div id="rechnet" class="tafel" hidden><p>Die Bots spielen dein Blatt durch …</p><progress id="lauf" max="8000" value="0" aria-label="Gespielte Runden"></progress><button id="frueher" class="leise">Jetzt schon zeigen</button></div>
+<div id="antwort" hidden>
+<p class="frage">Wo sitzt du?</p>
+<div id="sitz" class="seg"></div>
+<div class="tafel"><p id="urteil" aria-live="polite"></p><p id="warum"></p><dl id="kern"></dl><p id="schnitt"></p></div>
+<p id="grob" class="mut" hidden>Vorzeitig gezeigt, also nur grob. <button id="genauer" class="leise">Genau rechnen</button></p>
+<details id="f-aus"><summary>Schneider, schwarz, verloren</summary><div id="aus"></div></details>
+<details id="f-weg"><summary></summary><div id="weg"></div></details>
+<details id="f-andere"><summary>Andere Spiele</summary><div id="andere"></div></details>
+</div>
 </section>
 </main>
 <footer><details><summary>So wird gerechnet</summary>
 <p>Die 24 fremden Karten werden für jeden der vier Plätze bis zu 2000 Mal neu verteilt. Jedes Mal spielen vier Regel-Bots dein Blatt als Solo, Wenz, Geier und ohne Solo. Die Cent sind der Durchschnitt je Spiel nach euren Tarifen, ohne Klopfen.</p>
-<p>Zuerst wird jede Ansagerunde gespielt, von Vorhand bis Geber. „Vorher belegt“ heißt: Vor dir hat schon jemand gleich hoch oder höher angesagt. „Überboten“ heißt: Nach deiner Ansage geht noch jemand höher. Cent und Gewinnquote zählen nur die Runden, in denen du das Spiel bekommst. Wie oft die anderen ansagen, richtet sich nach den Bots. Eure Runde kann mutiger oder vorsichtiger sein.</p>
+<p>Zuerst wird jede Ansagerunde gespielt, von Vorhand bis Geber. „Vorher belegt“ heißt: Vor dir hat schon jemand gleich hoch oder höher angesagt. „Überboten“ heißt: Nach deiner Ansage geht noch jemand höher. Cent und Gewinnquote zählen nur die Runden, in denen du das Spiel bekommst. „Lohnt sich nicht“ heißt: Es bringt weniger, als weiter zu sagen. Wie oft die anderen ansagen, richtet sich nach den Bots. Eure Runde kann mutiger oder vorsichtiger sein.</p>
 <p>„Schneider“ und „schwarz“ zählen getrennt: Schneider heißt, der Gegner hat noch Stiche gemacht. Zusammen mit „einfach“ und „verloren“ ergibt das 100 %, bis auf Rundung.</p>
 <p>Beim Solo prüft der Bot nur die Farbe, die er für die beste hält. Gute Spieler holen aus knappen Blättern mehr heraus. Gerechnet wird auf deinem Gerät. Bei 2000 Runden schwanken die Prozente noch um etwa zwei Punkte. Spiele, die kaum je gewinnen, rechnet die Seite nur kurz.</p>
 <p>Ein Foto deiner Karten geht zum Lesen an Claude und zählt zu deinem Claude-Kontingent. Die Seite speichert das Foto nicht.</p></details></footer>

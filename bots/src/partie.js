@@ -87,6 +87,23 @@ export class Partie {
     return ereignisse;
   }
 
+  /** Gibt es in diesem Spiel etwas, das der Mensch zurücknehmen kann? */
+  get kannZurueck() { return this.#aktionen.length > 0; }
+
+  /**
+   * Nimmt die letzte eigene Aktion zurück, auch noch nach dem Spielende. Dazu wird das Spiel neu gegeben und bis
+   * davor nachgespielt; die Bots sind berechenbar und machen dasselbe. sieh bekommt jede Aktion, die wieder fällt.
+   */
+  zurueck(sieh = () => {}) {
+    if (!this.kannZurueck) throw new Error('Nichts zum Zurücknehmen');
+    if (this.#gebucht) { const z = this.#zettel.pop(); z.betraege.forEach((b, p) => { this.#saldo[p] -= b; }); }
+    const nochmal = this.#aktionen.slice(0, -1);
+    this.#gib();
+    const bots = () => { for (let e = this.schritt(); e; e = this.schritt()) sieh(e); };
+    for (const a of nochmal) { bots(); this.zug(a).forEach(sieh); sieh({ platz: 0, aktion: a }); }
+    bots();
+  }
+
   #buche() {
     if (!this.#spiel.fertig || this.#gebucht) return;
     this.#gebucht = true;

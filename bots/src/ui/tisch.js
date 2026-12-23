@@ -3,6 +3,7 @@ import { FARBEN } from '../karten.js';
 import { Partie } from '../partie.js';
 import { karte } from './kartenbild.js';
 import { szene } from './szene.js';
+import { lookName, naechsterLook } from './looks.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
 import { FN, SPIELER, ergebnisText, kartenName, ordneHand, seiten, sg, spielName, teams } from './text.js';
@@ -117,6 +118,21 @@ function handle(aktion) {
   weiter();
 }
 
+/** Letzten eigenen Zug zurücknehmen: Der Tisch steht wieder so da wie vor deiner Entscheidung. */
+function zurueck() {
+  if (!partie.kannZurueck) return;
+  clearTimeout(uhr);
+  aufraeumen();
+  partie.zurueck((e) => { if (e.aktion.art !== 'karte' || Object.keys(sagt).length) melde(e); });
+  sichere();
+  weiter();
+  scrollTo(0, 0);
+}
+function aufraeumen() {
+  sagt = {}; blase = null; kunde = null; pause = 0; ruhe = 0; halt = null; gewaehlt = null; sichtTeil = ''; neuGefragt = false;
+  ansage = { art: null, tout: false };
+}
+
 /* ---------- Anzeige ---------- */
 
 function zeige() {
@@ -126,9 +142,11 @@ function zeige() {
   $('raum').hidden = fertig;
   $('fertig').hidden = !fertig;
   if (fertig) $('menue').hidden = true;
+  $('zurueck').hidden = !partie.kannZurueck;
   $('stand').innerHTML = SPIELER.map((n, p) => `<span>${n}<b>${sg(s.saldo[p])}</b></span>`).join('');
   $('sprueche').innerHTML = `Sprüche: <b>${stumm ? 'aus' : 'an'}</b>`;
   $('tippen').innerHTML = `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`;
+  $('look').innerHTML = `Look: <b>${lookName()}</b>`;
   $('tempo').innerHTML = `Tempo: <b>${tempoName()}</b>`;
   $('aktion').dataset.phase = s.sicht.phase;
   $('aktion').innerHTML = s.dran && !halt ? aktionen(s) : '';
@@ -167,6 +185,7 @@ function meldung(s) {
   if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen alle, musst du ran.' : 'Wer klopft?';
   if (sicht.phase === 'ansage') {
     if (!s.dran) return 'Die anderen überlegen …';
+    if (ansage.art) return ansage.art === 'sau' ? 'Welche Sau rufst du?' : ansage.art === 'solo' ? 'Welche Farbe ist Trumpf?' : `${spielName({ art: ansage.art })}?`;
     return s.optionen.some((o) => o.art === 'weiter') ? 'Was spielst du?' : 'Du hast geklopft: Jetzt musst du spielen.';
   }
   // Wer mit wem spielt, zeigen die Bierdeckel. Für Vorleseprogramme steht es unsichtbar dabei.
@@ -195,19 +214,17 @@ function aktionen(s) {
   if (phase !== 'ansage') return '';
   const spiele = s.optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const arten = ['sau', 'wenz', 'geier', 'fwenz', 'solo'].filter((a) => spiele.some((x) => x.art === a && x.zusatz !== 'sie'));
-  let h = `<div class="zeile">${arten.map((a) => knopf(`art-${a}`, spielName({ art: a }), { an: ansage.art === a })).join('')}${spiele.some((x) => x.zusatz === 'sie') ? knopf('sie', 'Sie', { haupt: true }) : ''}${s.optionen.some((o) => o.art === 'weiter') ? knopf('weiter', 'Weiter', { haupt: !ansage.art }) : ''}</div>`;
-  if (ansage.art) {
-    const passend = spiele.filter((x) => x.art === ansage.art && x.zusatz !== 'sie');
-    const normal = passend.some((x) => !x.zusatz);
-    const tout = passend.some((x) => x.zusatz === 'tout');
-    if (!normal) ansage.tout = true;
-    const jetzt = passend.filter((x) => (x.zusatz === 'tout') === ansage.tout);
-    if (tout) h += `<div class="zeile">${knopf('tout', 'Als Tout (alle Stiche, doppelt)', { an: ansage.tout, aus: !normal })}</div>`;
-    h += `<div class="zeile${jetzt[0].farbe ? ' farben' : ''}">${jetzt[0].farbe
-      ? FARBEN.filter((f) => jetzt.some((x) => x.farbe === f)).map((f) => knopf(`farbe-${f}`, `<svg aria-hidden="true"><use href="#z${f}"/></svg>${FN[f]}`, { klasse: 'farbe' })).join('')
-      : knopf('ansagen', `${spielName(jetzt[0])} ansagen`, { haupt: true })}</div>`;
-  }
-  return h;
+  if (!ansage.art) return `<div class="zeile">${arten.map((a) => knopf(`art-${a}`, spielName({ art: a }), {})).join('')}${spiele.some((x) => x.zusatz === 'sie') ? knopf('sie', 'Sie', { haupt: true }) : ''}${s.optionen.some((o) => o.art === 'weiter') ? knopf('weiter', 'Weiter', { haupt: true }) : ''}</div>`;
+  // Zweiter Schritt: nur noch das gewählte Spiel, mit einem Weg zurück
+  const passend = spiele.filter((x) => x.art === ansage.art && x.zusatz !== 'sie');
+  const normal = passend.some((x) => !x.zusatz);
+  const tout = passend.some((x) => x.zusatz === 'tout');
+  if (!normal) ansage.tout = true;
+  const jetzt = passend.filter((x) => (x.zusatz === 'tout') === ansage.tout);
+  return `<div class="zeile${jetzt[0].farbe ? ' farben' : ''}">${jetzt[0].farbe
+    ? FARBEN.filter((f) => jetzt.some((x) => x.farbe === f)).map((f) => knopf(`farbe-${f}`, `<svg aria-hidden="true"><use href="#z${f}"/></svg>${FN[f]}`, { klasse: 'farbe' })).join('')
+    : knopf('ansagen', `${spielName(jetzt[0])} ansagen`, { haupt: true })}</div>
+<div class="zeile">${knopf('auswahl', '‹ Zurück')}${tout ? knopf('tout', 'Als Tout (doppelt)', { an: ansage.tout, aus: !normal }) : ''}</div>`;
 }
 
 function zeigeErgebnis(s) {
@@ -220,13 +237,13 @@ function zeigeErgebnis(s) {
   const letzte = s.zettel.slice(-8).reverse();
   h += `<table><thead><tr><th>Spiel</th>${SPIELER.map((n) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${letzte.map((z) => `<tr><td>${z.nr}. ${z.art ? spielName({ ...z, farbe: '' }) : 'Neu geben'}</td>${z.betraege.map((b) => `<td>${sg(b)}</td>`).join('')}</tr>`).join('')}</tbody>
 <tfoot><tr><td>Stand</td>${s.saldo.map((b) => `<td>${sg(b)}</td>`).join('')}</tr></tfoot></table>${s.zettel.length > 8 ? '<p class="mut">Gezeigt sind die letzten acht Spiele.</p>' : ''}
-<div class="akt" style="margin-top:14px"><button id="f-neu">${neuGefragt ? 'Wirklich alles auf null?' : 'Neuer Abend'}</button></div>`;
+<div class="akt" style="margin-top:14px">${partie.kannZurueck ? '<button id="f-zurueck">‹ Zug zurück</button>' : ''}<button id="f-neu">${neuGefragt ? 'Wirklich alles auf null?' : 'Neuer Abend'}</button></div>`;
   $('fertig').innerHTML = h;
 }
 
 /* ---------- Eingaben ---------- */
 
-$('filz').onclick = () => { if (halt) { halt = null; weiter(); } };       // Stich schneller wegräumen
+$('filz').onclick = () => { if (!$('menue').hidden) { menue(false); return; } if (halt) { halt = null; weiter(); } };       // Stich schneller wegräumen
 
 $('faecher').onclick = (ev) => {
   const k = ev.target.closest('[data-k]')?.dataset.k;
@@ -238,13 +255,17 @@ $('faecher').onclick = (ev) => {
 };
 
 $('szene').innerHTML = szene();
-$('zahnrad').onclick = () => { $('menue').hidden = !$('menue').hidden; $('zahnrad').setAttribute('aria-expanded', !$('menue').hidden); };
+const menue = (auf) => { $('menue').hidden = !auf; $('zahnrad').setAttribute('aria-expanded', auf); };
+$('zahnrad').onclick = () => menue($('menue').hidden);
+$('menuezu').onclick = () => menue(false);
+$('zurueck').onclick = zurueck;
 $('sprueche').onclick = () => {
   stumm = !stumm;
   blase = null;
   try { localStorage.setItem('sk-stumm', stumm ? '1' : '0'); } catch { /* gilt dann nur bis zum Schließen */ }
   zeige();
 };
+$('look').onclick = () => { naechsterLook(); $('szene').innerHTML = szene(); zeige(); };
 $('tempo').onclick = () => { naechstesTempo(); zeige(); };
 
 $('tippen').onclick = () => {
@@ -259,7 +280,8 @@ $('aktion').onclick = (ev) => {
   if (!a || !partie.dran) return;
   const spiele = partie.stand().optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const suche = (farbe) => spiele.find((x) => x.art === ansage.art && x.farbe === farbe && x.zusatz === (ansage.tout ? 'tout' : ''));
-  if (a.startsWith('art-')) { ansage = { art: a.slice(4) === ansage.art ? null : a.slice(4), tout: false }; zeige(); }
+  if (a.startsWith('art-')) { ansage = { art: a.slice(4), tout: false }; zeige(); }
+  else if (a === 'auswahl') { ansage = { art: null, tout: false }; zeige(); }
   else if (a === 'tout') { ansage.tout = !ansage.tout; zeige(); }
   else if (a === 'sie') handle({ art: 'spiel', spiel: spiele.find((x) => x.zusatz === 'sie') });
   else if (a === 'ansagen') handle({ art: 'spiel', spiel: suche('') });
@@ -271,10 +293,11 @@ $('fertig').onclick = (ev) => {
   const id = ev.target.closest('button')?.id;
   if (!id) return;
   if (id !== 'f-neu') neuGefragt = false;
+  if (id === 'f-zurueck') { zurueck(); return; }
   if (id === 'f-stiche') { sichtTeil = sichtTeil === 'stiche' ? '' : 'stiche'; zeige(); return; }
   if (id === 'f-neu' && !neuGefragt) { neuGefragt = true; zeige(); return; }
-  if (id === 'f-neu') { partie = frisch(); neuGefragt = false; } else partie.naechstes({ ueberKreuz: id === 'f-kreuz' });
-  sagt = {}; blase = null; kunde = null; pause = 0; ruhe = 0; halt = null; gewaehlt = null; sichtTeil = '';
+  if (id === 'f-neu') partie = frisch(); else partie.naechstes({ ueberKreuz: id === 'f-kreuz' });
+  aufraeumen();
   sichere();
   weiter();
   scrollTo(0, 0);

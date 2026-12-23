@@ -28,10 +28,6 @@ fieldset{border:0;padding:0;margin:0 auto 22px}legend{font-weight:600;padding:0;
 .reihe .k{border:1.5px solid light-dark(#d9ceb0,#6d6650);border-radius:6px;background:#fffaf0}.reihe .k svg{display:block;width:100%}
 .reihe .k[aria-pressed=true]{outline:3px solid var(--pos);outline-offset:-1px;background:#dce9f8}
 .name{font-size:14px;margin:0 0 4px;color:var(--mut)}
-#urteil{font:700 clamp(25px,6.8vw,34px)/1.15 Titel,Georgia,serif;margin:0 0 4px;text-wrap:balance}
-.z{padding:12px 0;border-top:1px solid var(--line)}
-.z div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.z b{font-size:17px}.z strong{font-size:19px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
-.z p{margin:4px 0 0}
 progress{width:100%;height:4px;appearance:none;border:0;margin:6px 0 14px;display:block;background:var(--line)}
 progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--pos)}progress::-moz-progress-bar{background:var(--pos)}
 footer{padding-top:0}details{border-top:1px solid var(--line)}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
@@ -60,41 +56,39 @@ tfoot td{font-weight:700}.stiche div{display:grid;grid-template-columns:repeat(4
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #hand.voll{display:flex;padding:0;margin-block:12px;min-height:150px}
-#fotozeile{margin-bottom:8px}#fotozeile button{background:#f0cf6b;color:#2a2107;border-color:#f0cf6b}
 .unsicher svg{outline:3px solid #f0a020;border-radius:6px}
 
 /* Wirtshaustisch */
 h1{font-size:clamp(36px,10vw,50px);line-height:1}h2{font-size:27px}
-#urteil{font-size:clamp(33px,9vw,44px);line-height:1}
 
 .aktion button{background:#fbf3df;color:#2a1c12;border:0;box-shadow:0 3px 0 #0005;font-size:16px}.aktion button:active,.haupt:active,#foto:active{transform:translateY(2px)}
 .aktion button[aria-pressed=true]{background:#2a1c12;color:#ffd873}
-.aktion .haupt,.fertig .akt .haupt,#fotozeile button{background:linear-gradient(#ffd873,#e9b233);color:#2a1c12;border:0;box-shadow:0 3px 0 #0005}
+.aktion .haupt,.fertig .akt .haupt,#foto{background:linear-gradient(#ffd873,#e9b233);color:#2a1c12;border:0;box-shadow:0 3px 0 #0005}
 .fertig{border:7px solid #3a2010;box-shadow:0 6px 14px #0006;margin-top:12px}
 #foto{display:flex;align-items:center;justify-content:center;gap:9px;font-size:18px}#foto svg,#reiter svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 #reiter{background:#3a2010;border:0;box-shadow:0 -2px 8px #0005}#reiter button{color:#d9c3a6;display:grid;place-items:center;align-content:center;gap:1px;line-height:1.1}#reiter button[aria-pressed=true]{color:#ffd873;box-shadow:inset 0 3px var(--gold)}
-/* Prüfer: Empfehlung auf der Schiefertafel */
-#tafel{background:radial-gradient(110% 90% at 30% 10%,#3b4643,#27302e);color:#f7f4ea;border:9px solid #6b4226;border-radius:10px;padding:18px 16px 8px;margin-bottom:26px;box-shadow:inset 0 2px 8px #000a,0 3px 8px #0004}
-#tafel progress{background:#ffffff22}#tafel progress::-webkit-progress-bar{background:#ffffff22}#tafel progress::-webkit-progress-value{background:var(--gold)}#tafel progress::-moz-progress-bar{background:var(--gold)}
-#tafel .z{border:0;padding-top:4px}#tafel .mut{color:#c6cdc6}#tafel .plus{color:#ffd873}#tafel .minus{color:#ff9d92}
-.zk b{font-size:20px}.zk strong{font-size:22px}.plus{color:var(--ink)}.minus{color:var(--neg)}.z .mut{margin-top:6px}
-.aus{display:flex;gap:2px;height:20px;margin:10px 0 8px}.z .aus{align-items:stretch;gap:2px}.aus i{flex:0 0 3px;border-radius:3px}
-.s2{--f:light-dark(#0f3f7d,#1f5fb0)}.s1{--f:light-dark(#2f7ad4,#4f94e6)}.s0{--f:light-dark(#8fbdf0,#a9cdf6)}.v{--f:light-dark(#d2544d,#e06a62)}
-#tafel .s2{--f:#3f86dc}#tafel .s1{--f:#7db3f2}#tafel .s0{--f:#cfe3fb}#tafel .v{--f:#ec7f76}
-.aus i{background:var(--f)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}
-.z dl div{display:block}dt{font-size:14px;color:var(--mut);line-height:1.2;white-space:nowrap}dt::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--f);margin-right:4px}dd{margin:0;font-size:21px;font-weight:700;line-height:1.2;font-variant-numeric:lining-nums tabular-nums}
-#kern{grid-template-columns:1fr 1fr auto;gap:0;margin:12px 0 14px}#kern div{padding-left:12px;border-left:1px solid #ffffff30}#kern div:first-child{padding-left:0;border:0}
-#tafel #kern dd{font-size:clamp(23px,6.7vw,32px);line-height:1.1;white-space:nowrap}#kern dt::before{display:none}#kern div:first-child dd{color:#ffd873}#warum:empty{display:none}
-#vergleich table,#zeilen table{font-size:16px;margin-bottom:8px}#vergleich td,#zeilen td{padding:11px 3px;white-space:nowrap}#vergleich .rat td{font-weight:700;background:var(--chip)}#vergleich .rat td:first-child{padding-left:8px;border-radius:8px 0 0 8px}#vergleich .rat td:last-child{padding-right:8px;border-radius:0 8px 8px 0}
-h3{font:700 17px/1.3 Lauf,system-ui,sans-serif;margin:14px 0 0}.drei{grid-template-columns:repeat(3,1fr)}.w0{--f:var(--gold)}.w1{--f:#a9b5ae}.w2{--f:#6f7f77}
-#tafel dt{color:#dfe4dc}#tafel dd{font-size:20px}
-.seg button[aria-pressed=true]{background:var(--top)}
+/* Blatt prüfen: Start, Balken oder Ergebnis. Wichtiges groß auf der Tafel, der Rest klein in Fächern */
+#start{display:block;width:100%;min-height:54px;font-size:19px;font-weight:700;border:0;border-radius:12px;background:var(--top);color:#fff}
+.tafel{background:#2e3735;color:#f7f4ea;border:7px solid #6b4226;border-radius:12px;padding:20px 18px 18px;min-height:206px;display:flex;flex-direction:column;justify-content:center}
+.tafel p{margin:0}.leise{border:0;background:none;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:3px}.leise:disabled{opacity:.45;text-decoration:none}
+#rechnet{text-align:center;font-size:18px}#rechnet progress{height:8px;border-radius:4px;overflow:hidden;background:#ffffff24;margin:18px 0 10px}#rechnet progress::-webkit-progress-bar{background:#ffffff24}#rechnet progress::-webkit-progress-value{background:var(--gold);transition:inline-size .4s linear}#rechnet progress::-moz-progress-bar{background:var(--gold)}
+#rechnet .leise{font-size:15px;color:#c6cdc6}
+.frage{font-weight:600;margin-bottom:6px}#sitz{margin-bottom:12px}#sitz button{min-height:56px;display:grid;align-content:center;justify-items:center;line-height:1.25}
+#sitz b{font-size:15px;font-weight:600}#sitz span{display:flex;align-items:center;gap:3px;font-size:13px;color:var(--mut)}#sitz svg{width:14px;height:14px}#sitz [aria-pressed=true] span{color:#e4efe6}
+#urteil{font:700 clamp(33px,9.4vw,44px)/1.05 Titel,Georgia,serif;text-wrap:balance}#warum{margin-top:6px;font-size:15px;line-height:1.35;color:#c6cdc6}#warum:empty{display:none}
+#kern{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 12px}#kern dd{font-size:clamp(31px,9vw,42px);line-height:1.05;white-space:nowrap}#kern dt{font-size:15px;color:#dfe4dc}#kern dt::before{display:none}
+#schnitt{font-size:15px;color:#c6cdc6}#kern[hidden]+#schnitt{margin-top:12px;font-size:17px;color:#f7f4ea}
+#grob{margin:8px 0 0}#antwort details:first-of-type{margin-top:16px}
+#antwort details{font-size:15px}#antwort details>div{padding-bottom:16px}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}.drei{grid-template-columns:repeat(3,1fr)}dd{margin:0;font-size:17px;font-weight:700;line-height:1.3;font-variant-numeric:lining-nums tabular-nums}
+dt{font-size:14px;color:var(--mut);line-height:1.2;white-space:nowrap}dt::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--f);margin-right:4px}
+.aus{display:flex;gap:2px;height:14px;margin:4px 0 8px}.aus i{flex:0 0 3px;border-radius:3px;background:var(--f)}details .mut{margin:8px 0 0}
+.s2{--f:light-dark(#0f3f7d,#1f5fb0)}.s1{--f:light-dark(#2f7ad4,#4f94e6)}.s0{--f:light-dark(#8fbdf0,#a9cdf6)}.v{--f:light-dark(#d2544d,#e06a62)}.w0{--f:#e0a92c}.w1{--f:light-dark(#8d9a93,#93a099)}.w2{--f:light-dark(#c3ccc7,#5e6b65)}
+#andere table{font-size:15px}#andere td{padding:9px 3px;white-space:nowrap}#andere tr:last-child td{border:0}.sinnlos{margin-top:12px;color:var(--mut)}.sinnlos p{margin:0;font-weight:600}.sinnlos thead{display:none}#andere .sinnlos table{font-size:14px;table-layout:fixed}#andere .sinnlos td{padding:5px 3px}
+main{padding-bottom:0}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center}summary::-webkit-details-marker{display:none}summary::after{content:"";width:9px;height:9px;margin-right:4px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
 .nurvor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-
-/* Blatt prüfen: Startknopf und Übersicht der vier Plätze */
-#start{width:100%;min-height:52px;font-size:18px}#start.haupt{background:var(--top);color:#fff;border-color:transparent;font-weight:700}#startinfo{margin:8px 0 0;text-align:center}#lauf{margin-top:12px}
-#plaetze .kopf,#sitz button{display:grid;grid-template-columns:4.7em minmax(0,1fr) 4.2em 3em;gap:6px;align-items:center;padding:0 10px;text-align:left}
-#plaetze .kopf{font-size:13px;margin-bottom:4px}#plaetze .kopf span:nth-child(n+3),#sitz span:nth-of-type(n+2){text-align:right;white-space:nowrap}
-#sitz button{width:100%;min-height:50px;font-size:16px;margin-bottom:6px;border-radius:10px;font-variant-numeric:tabular-nums}#sitz button[aria-pressed=true]{background:var(--top);color:#fff;border-color:transparent}#sitz button[aria-pressed=true] .minus{color:#ffb3a8}#platz{margin:0 0 2px}#tafel[hidden],#lauf[hidden],#start[hidden]{display:none}
-#start,#sitz button{background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:12px}#start.haupt{border-radius:12px}#plaetze{margin-top:14px}#sitz{margin-bottom:16px}
-#start.haupt,#sitz button[aria-pressed=true]{background:var(--top);color:#fff;border-color:transparent}
+/* Kopf niedrig halten, damit die Antwort ohne Scrollen ins Bild passt */
+#blatt header{padding-top:12px;padding-bottom:24px}#blatt h1{font-size:clamp(27px,7.6vw,40px);margin-bottom:2px}#hinweis{margin:0;font-size:15px}#hand{margin-block:10px}#hand.voll{margin-block:8px 4px}
+#blatt main{padding-top:14px}.tafel{padding:14px 18px;min-height:190px}#kern{margin:12px 0 8px}#sitz button{min-height:52px}
+#antwort details:first-of-type{margin-top:0}.tafel+#grob+details{margin-top:16px}#f-aus[hidden]+details{margin-top:16px}#andere .sinnlos:first-child thead{display:table-header-group}#andere .sinnlos:first-child{margin-top:0}

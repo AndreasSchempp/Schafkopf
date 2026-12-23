@@ -118,3 +118,28 @@ test('Texte: Spielnamen, Sortierung und Ergebnis', () => {
     assert.ok(/^Du (gewinnst|verlierst) \d+ Cent$/.test(t.titel) && !/undefined|NaN/.test(t.text), t.text);
   }
 });
+
+test('Zug zurück: Tisch und Saldo stehen wieder genau so da wie vor der Entscheidung', () => {
+  for (let start = 0; start < 60; start++) {
+    const p = new Partie({ start });
+    spiele(p); p.naechstes();                       // schon ein Spiel auf dem Zettel
+    assert.equal(p.kannZurueck, false);
+    assert.throws(() => p.zurueck());
+    const vorher = [];
+    while (!p.fertig) {
+      if (p.schritt()) continue;
+      if (p.fertig) break;
+      vorher.push(JSON.stringify(p.stand()));
+      const s = p.stand();
+      p.zug(s.sicht.phase === 'stoss' ? { art: 'karte', karte: s.karten[0] } : s.optionen.at(-1));
+    }
+    const ende = JSON.stringify(p.stand());
+    p.zurueck();                                    // erst einmal zurück und dieselbe Karte nochmal: gleiches Ende
+    const s = p.stand();
+    p.zug(s.sicht.phase === 'stoss' ? { art: 'karte', karte: s.karten[0] } : s.optionen.at(-1));
+    while (p.schritt()) { /* Rest der Bots */ }
+    assert.equal(JSON.stringify(p.stand()), ende);
+    while (vorher.length) { p.zurueck(); assert.equal(JSON.stringify(p.stand()), vorher.pop()); }
+    assert.equal(p.kannZurueck, false);
+  }
+});
