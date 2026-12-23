@@ -1,12 +1,13 @@
 // Reiter "Spielen": du gegen drei Regel-Bots. Zeigt nur an, was partie.stand() hergibt.
 import { FARBEN } from '../karten.js';
 import { Partie } from '../partie.js';
+import { abgleich, setze } from './abgleich.js';
 import { karte } from './kartenbild.js';
 import { szene } from './szene.js';
 import { lookName, naechsterLook } from './looks.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
-import { FN, SPIELER, ergebnisText, kartenName, ordneHand, seiten, sg, spielName, teams } from './text.js';
+import { FN, SPIELER, endstand, ergebnisText, kartenName, ordneHand, rechenweg, seiten, sg, spielName, teams } from './text.js';
 
 const $ = (i) => document.getElementById(i);
 const RUHE = 6;                                 // so viele Karten lang redet danach niemand
@@ -139,19 +140,20 @@ function zeige() {
   const s = partie.stand();
   const fertig = s.fertig && !halt;
   zeigeFilz(s);
+  if (fertig && !$('raum').hidden) scrollTo(0, 0);      // Das Ergebnis immer von oben zeigen
   $('raum').hidden = fertig;
   $('fertig').hidden = !fertig;
   if (fertig) $('menue').hidden = true;
   $('zurueck').hidden = !partie.kannZurueck;
-  $('stand').innerHTML = SPIELER.map((n, p) => `<span>${n}<b>${sg(s.saldo[p])}</b></span>`).join('');
-  $('sprueche').innerHTML = `Sprüche: <b>${stumm ? 'aus' : 'an'}</b>`;
-  $('tippen').innerHTML = `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`;
-  $('look').innerHTML = `Look: <b>${lookName()}</b>`;
-  $('tempo').innerHTML = `Tempo: <b>${tempoName()}</b>`;
+  setze($('stand'), SPIELER.map((n, p) => `<span>${n}<b>${sg(s.saldo[p])}</b></span>`).join(''));
+  setze($('sprueche'), `Sprüche: <b>${stumm ? 'aus' : 'an'}</b>`);
+  setze($('tippen'), `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`);
+  setze($('look'), `Look: <b>${lookName()}</b>`);
+  setze($('tempo'), `Tempo: <b>${tempoName()}</b>`);
   $('aktion').dataset.phase = s.sicht.phase;
-  $('aktion').innerHTML = s.dran && !halt ? aktionen(s) : '';
+  setze($('aktion'), s.dran && !halt ? aktionen(s) : '');
   if (fertig) { zeigeErgebnis(s); return; }
-  $('meldung').innerHTML = meldung(s);
+  setze($('meldung'), meldung(s));
   zeigeHand(s);
 }
 
@@ -163,20 +165,24 @@ function zeigeFilz(s) {
   const team = seiten(sicht);
   const farbe = (p) => (!sicht.spiel || sicht.spiel.art === 'ramsch' || team[p] === null ? '' : team[p] ? ' mit' : ' gegen');
   $('raum').classList.toggle('stich', !!halt);
-  $('filz').innerHTML = SPIELER.map((n, p) => {
-    if (p === 0 && !sicht.spiel) return '';
+  const teile = [];
+  SPIELER.forEach((n, p) => {
+    if (p === 0 && !sicht.spiel) return;
     const f = farbe(p);
     const neu = f && deckel[p] === '' ? ' dreh' : '';      // Der Deckel wird umgedreht, sobald klar ist, zu wem jemand gehört
     deckel[p] = f;
     const sagen = f === ' mit' ? (p ? 'spielt mit dir' : '') : f ? 'spielt gegen dich' : '';
-    return `<div class="deckel d${p}${f}${neu}${am === p ? ' am' : ''}"><svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${n}</b><span class="nurvor">${sagen}</span>${!sicht.spiel && p === s.geber ? '<small>gibt</small>' : ''}</div>`;
-  }).join('')
-    + stich.karten.map((k, i) => {
-      const p = (stich.von + i) % 4;
-      return `<div class="lage l${p}${voll && stich.gewinner === p ? ' gewinnt' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>`;
-    }).join('')
-    + Object.entries(sagt).filter(([p]) => p !== '0' && Number(p) !== blase?.platz).map(([p, t]) => `<div class="blase b${p}">${t}</div>`).join('')
-    + (blase && !sicht.ergebnis?.neuGeben ? `<div class="blase b${blase.platz}">${blase.text}</div>` : '');
+    teile.push({ id: `d${p}`, attr: { class: `deckel d${p}${f}${neu}${am === p ? ' am' : ''}` }, innen: `<svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${n}</b><span class="nurvor">${sagen}</span>${!sicht.spiel && p === s.geber ? '<small>gibt</small>' : ''}` });
+  });
+  stich.karten.forEach((k, i) => {
+    const p = (stich.von + i) % 4;
+    teile.push({ id: k, attr: { class: `lage l${p}${voll && stich.gewinner === p ? ' gewinnt' : ''}`, role: 'img', 'aria-label': `${SPIELER[p]}: ${kartenName(k)}` }, innen: karte(k) });
+  });
+  for (const [p, t] of Object.entries(sagt)) {
+    if (p !== '0' && Number(p) !== blase?.platz) teile.push({ id: `b${p}`, attr: { class: `blase b${p}` }, innen: t });
+  }
+  if (blase && !sicht.ergebnis?.neuGeben) teile.push({ id: `b${blase.platz}`, attr: { class: `blase b${blase.platz}` }, innen: blase.text });
+  abgleich($('filz'), teile);
 }
 
 function meldung(s) {
@@ -196,11 +202,17 @@ function meldung(s) {
 }
 
 function zeigeHand(s) {
-  $('faecher').innerHTML = ordneHand(s.sicht.hand, s.sicht.spiel).map((k, i, alle) => {
+  abgleich($('faecher'), ordneHand(s.sicht.hand, s.sicht.spiel).map((k, i, alle) => {
     const darf = s.karten.includes(k) && !halt;
     const matt = s.dran && !halt && s.karten.length && !darf;
-    return `<button id="h-${k}" data-k="${k}" class="${matt ? 'nein' : ''}${gewaehlt === k ? ' hoch' : ''}" style="--d:${i - (alle.length - 1) / 2}" aria-label="${kartenName(k)}${matt ? ', nicht erlaubt' : ''}" aria-pressed="${gewaehlt === k}">${karte(k)}</button>`;
-  }).join('');
+    return {
+      id: k, tag: 'button', innen: karte(k),
+      attr: {
+        id: `h-${k}`, 'data-k': k, class: `${matt ? 'nein' : ''}${gewaehlt === k ? ' hoch' : ''}`, style: `--d:${i - (alle.length - 1) / 2}`,
+        'aria-label': `${kartenName(k)}${matt ? ', nicht erlaubt' : ''}`, 'aria-pressed': gewaehlt === k,
+      },
+    };
+  }));
 }
 
 const knopf = (id, text, { an = null, haupt = false, aus = false, klasse = '' } = {}) => `<button id="a-${id}" data-a="${id}" class="${haupt ? 'haupt' : ''} ${klasse}"${an === null ? '' : ` aria-pressed="${an}"`}${aus ? ' disabled' : ''}>${text}</button>`;
@@ -229,7 +241,10 @@ function aktionen(s) {
 
 function zeigeErgebnis(s) {
   const t = ergebnisText(s.sicht);
-  let h = `<h2>${t.titel}</h2><p>${t.text}</p>${blase ? `<div class="spruch"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : ''}<div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
+  const stand = endstand(s.sicht);
+  const weg = rechenweg(s.sicht);
+  let h = `<h2>${t.titel}</h2><p>${t.text}</p>${stand.length ? `<div class="endstand">${stand.map((z) => `<div class="${z.wir ? 'wir' : 'die'}${z.sieg ? ' sieg' : ''}"><span>${z.name}</span><b>${z.augen}</b><i style="--a:${z.augen / 1.2}%"></i></div>`).join('')}</div>` : ''}
+${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i ? '+' : ''} <b>${z.wert}</b> ${z.name}</span>`).join('')}<span>= <b>${Math.abs(s.sicht.ergebnis.betraege[0])} Cent</b></span></p>` : ''}${blase ? `<div class="spruch"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : ''}<div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
 <div class="akt" style="margin-block:8px 14px"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-kreuz">Über Kreuz</button></div>`;
   if (sichtTeil === 'stiche') {
     h += `<div class="stiche">${s.sicht.stiche.map((x) => `<div>${x.karten.map((k, i) => `<span class="${(x.von + i) % 4 === x.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${SPIELER[x.von]} ${x.von === 0 ? 'spielst' : 'spielt'} aus, Stich: ${SPIELER[x.gewinner]}</span></div>`).join('') || '<p>Dieses Spiel wurde nicht ausgespielt.</p>'}</div>`;

@@ -1,5 +1,5 @@
 // Eigene Zeichnungen im Stil bayerischer Karten, komplett als SVG (keine fremden Bilder).
-// Wie beim echten Blatt: Der Ober trägt sein Farbzeichen oben, der Unter unten.
+// Wert und Farbe stehen groß in der Ecke, damit man sie auch am Handy sofort erkennt.
 import { FARBEN } from '../karten.js';
 
 const ZEICHEN = {
@@ -20,7 +20,7 @@ const ZEICHEN = {
 <path d="M50 63v20" stroke="#5a3a08" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="84" r="6.500" fill="#5a3a08"/>
 <path d="M20 34c5-10 12-15 21-18" fill="none" stroke="#fbe7a1" stroke-width="6" stroke-linecap="round"/>`,
 };
-const TINTE = { E: '#6b4218', G: '#24602c', H: '#a9241f', S: '#94600a' };
+const TINTE = { E: '#4f2d0c', G: '#1c5c26', H: '#b3201b', S: '#94600a' };
 // Gewand: Hauptfarbe, Schatten, Besatz
 const STOFF = { E: ['#a4552a', '#7c3b1a', '#e8c35a'], G: ['#3b7f46', '#285c32', '#e8c35a'], H: ['#c23b34', '#8f2421', '#f0d27a'], S: ['#33679b', '#234a72', '#eab52f'] };
 const HAAR = { E: '#5b3517', G: '#8a5a24', H: '#2f2219', S: '#a87025' };
@@ -32,11 +32,13 @@ export function symbole() {
   return `<svg width="0" height="0" style="position:absolute" aria-hidden="true">${FARBEN.map((f) => `<symbol id="z${f}" viewBox="0 0 100 100">${ZEICHEN[f]}</symbol>`).join('')}</svg>`;
 }
 
+// Links bleibt eine Spalte frei für Wert und Farbe: Im Fächer und im Stich sieht man oft nur diesen Rand.
+const [L, M, R] = [49, 64.5, 80];
 const PLAETZE = {
-  7: [[34, 32], [66, 32], [34, 80], [66, 80], [34, 128], [66, 128], [50, 56]],
-  8: [[34, 32], [66, 32], [34, 80], [66, 80], [34, 128], [66, 128], [50, 56], [50, 104]],
-  9: [[34, 28], [66, 28], [34, 63], [66, 63], [34, 97], [66, 97], [34, 132], [66, 132], [50, 80]],
-  Z: [[34, 28], [66, 28], [34, 63], [66, 63], [34, 97], [66, 97], [34, 132], [66, 132], [50, 45.5], [50, 114.5]],
+  7: [[L, 32], [R, 32], [L, 80], [R, 80], [L, 128], [R, 128], [M, 56]],
+  8: [[L, 32], [R, 32], [L, 80], [R, 80], [L, 128], [R, 128], [M, 56], [M, 104]],
+  9: [[L, 28], [R, 28], [L, 63], [R, 63], [L, 97], [R, 97], [L, 132], [R, 132], [M, 80]],
+  Z: [[L, 28], [R, 28], [L, 63], [R, 63], [L, 97], [R, 97], [L, 132], [R, 132], [M, 45.5], [M, 114.5]],
 };
 
 function figur(f, w) {
@@ -69,13 +71,13 @@ ${kopf}<path d="M46.500 47.500q3.500 2.500 7 0" stroke="#8f2f25" stroke-width="1
 }
 
 function motiv(f, w) {
-  if (PLAETZE[w]) return PLAETZE[w].map(([x, y]) => zeichen(f, x, y, w === 'Z' || w === '9' ? 23 : 25)).join('');
+  if (PLAETZE[w]) return PLAETZE[w].map(([x, y]) => zeichen(f, x, y, 22)).join('');
   if (w === 'A') {
     const blatt = (a) => `<path d="M50 38c5 3 5 9 0 12-5-3-5-9 0-12z" transform="rotate(${a} 50 80)"/>`;
-    return `<circle cx="50" cy="80" r="36" fill="none" stroke="#c98b16" stroke-width="1.200"/><g fill="#d9a441">${Array.from({ length: 16 }, (_, i) => blatt(i * 22.5)).join('')}</g>${zeichen(f, 50, 80, 50)}
-<path d="M24 131l7 6-7 6h52l-7-6 7-6z" fill="${STOFF[f][0]}"/><text x="50" y="141" text-anchor="middle" font-size="10" font-weight="700" fill="#fff8e6" letter-spacing="2">SAU</text>`;
+    return `<g transform="translate(17 13) scale(.84)"><circle cx="50" cy="80" r="36" fill="none" stroke="#c98b16" stroke-width="1.200"/><g fill="#d9a441">${Array.from({ length: 16 }, (_, i) => blatt(i * 22.5)).join('')}</g>${zeichen(f, 50, 80, 50)}
+<path d="M24 131l7 6-7 6h52l-7-6 7-6z" fill="${STOFF[f][0]}"/><text x="50" y="141" text-anchor="middle" font-size="10" font-weight="700" fill="#fff8e6" letter-spacing="2">SAU</text></g>`;
   }
-  const halb = figur(f, w) + (w === 'U' ? zeichen(f, 14, 66, 18) : '');
+  const halb = figur(f, w);
   return `<svg x="0" y="0" width="100" height="80" viewBox="0 0 100 80">${halb}</svg><g transform="rotate(180 50 80)"><svg x="0" y="0" width="100" height="80" viewBox="0 0 100 80">${halb}</svg></g><path d="M8 80h84" stroke="${STOFF[f][2]}" stroke-width="3"/><path d="M8 78.300h84M8 81.700h84" stroke="#7a5a20" stroke-width=".7"/>`;
 }
 
@@ -84,8 +86,10 @@ const kurz = (w) => (w === 'Z' ? '10' : w);
 /** Eine große Karte als SVG-Text. */
 export function karte(k) {
   const [f, w] = k;
-  const ecke = `<text x="${w === 'Z' ? 13 : 12}" y="23" text-anchor="middle" font-size="${w === 'Z' ? 17 : 21}" font-weight="700" fill="${TINTE[f]}"${w === 'Z' ? ' letter-spacing="-1.500"' : ''}>${kurz(w)}</text>${w === 'U' ? '' : zeichen(f, 12, 34, 14)}`;
-  return `<svg class="karte" viewBox="0 0 100 160" font-family="Georgia,'Times New Roman',serif" aria-hidden="true"><rect x=".75" y=".75" width="98.500" height="158.500" rx="8" fill="#fffaf0" stroke="#b9ab88" stroke-width="1.500"/>${motiv(f, w)}${ecke}<g transform="rotate(180 50 80)">${ecke}</g></svg>`;
+  const ecke = `<text x="${w === 'Z' ? 16 : 17}" y="32" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${w === 'Z' ? 28 : 35}" font-weight="700" fill="${TINTE[f]}" stroke="#fffaf0" stroke-width="5" paint-order="stroke" stroke-linejoin="round"${w === 'Z' ? ' letter-spacing="-2"' : ''}>${kurz(w)}</text>${zeichen(f, 17, 51, 27)}`;
+  // Bilder stehen auf dem Kopf genauso da, Zahlkarten und Sau brauchen unten keinen zweiten Wert.
+  const unten = 'KOU'.includes(w) ? `<g transform="rotate(180 50 80)">${ecke}</g>` : '';
+  return `<svg class="karte" viewBox="0 0 100 160" font-family="Georgia,'Times New Roman',serif" aria-hidden="true"><rect x=".75" y=".75" width="98.500" height="158.500" rx="8" fill="#fffaf0" stroke="#b9ab88" stroke-width="1.500"/>${motiv(f, w)}${ecke}${unten}</svg>`;
 }
 
 /** Kleine Karte für die Auswahl: nur Wert und Farbzeichen, dafür gut lesbar. */

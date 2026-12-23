@@ -16,7 +16,7 @@ p{margin-block:0 12px}.mut{color:var(--mut);font-size:14px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--pos);outline-offset:2px}header :focus-visible{outline-color:#fff}
 #hand{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-block:16px 12px}
-.k{border:0;padding:0;background:none;display:block}.karte{display:block;width:100%;height:auto;filter:drop-shadow(0 1px 1.5px #0005)}
+.k{border:0;padding:0;background:none;display:block}.karte{display:block;width:100%;height:auto;border-radius:8%/5%;box-shadow:0 1px 3px #0005}
 #hand>.klein{background:#fffaf0;border-radius:5px;display:grid;place-items:center;aspect-ratio:5/8}#hand>.klein svg{width:100%}
 #hand i{border:1.5px dashed #ffffff80;border-radius:5px;aspect-ratio:5/8}
 .akt{display:flex;gap:8px}.akt button{flex:1;min-height:44px;border:1px solid #ffffff70;border-radius:10px;background:none;font-weight:600}
@@ -47,7 +47,7 @@ footer{padding-top:0}details{border-top:1px solid var(--line)}summary{min-height
 .faecher,#hand.voll{display:flex;justify-content:center;padding:14px 0 0;min-height:160px;margin-top:auto}
 .faecher button,#hand.voll button{flex:0 1 74px;height:146px;border:0;padding:0;background:none;position:relative;transition:transform .12s}
 .faecher button:last-child,#hand.voll button:last-child{flex:none;width:90px}.faecher .karte,#hand.voll .karte{position:absolute;left:0;top:0;width:90px}
-.faecher .nein .karte{filter:brightness(.62) saturate(.7)}.faecher .hoch{transform:translateY(-16px)}
+.faecher .hoch{transform:translateY(-16px)}
 .faecher :focus-visible{outline:none}.faecher :focus-visible .karte{outline:3px solid #f0cf6b;border-radius:8px}
 .fertig{background:var(--bg);color:var(--ink);border-radius:14px;padding:16px;margin-block:4px 10px}
 .fertig p{margin-bottom:10px}.fertig .akt button{border-color:var(--line)}.fertig .akt .haupt{background:var(--top);color:#fff;border:0}

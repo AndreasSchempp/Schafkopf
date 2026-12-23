@@ -81,9 +81,46 @@ export function ergebnisText(sicht) {
   const seite = e.gewinner.includes(e.partei[0]) ? e.augenPartei : 120 - e.augenPartei;
   const extra = [];
   if (e.stufen) extra.push(e.stufen === 2 ? 'schwarz' : 'Schneider');
-  if (e.laufende) extra.push(`${e.laufende} ${e.laufende === 1 ? 'Laufender' : 'Laufende'}`);
+  if (mehrLaufende(sicht)) extra.push(`${e.laufende} Laufende`);
   if (e.geklopft) extra.push('geklopft');
   if (e.stoss) extra.push(e.retour ? 'Stoß und Retour' : 'Stoß');
   const wer = namen.length === 1 && gewinnt ? 'Du gewinnst' : `${und(namen)} ${namen.length === 1 ? 'gewinnt' : gewinnt ? 'gewinnt zusammen' : 'gewinnen'}`;
   return { titel, text: `${spielName(spiel)}: ${wer} mit ${seite} Augen.${extra.length ? ` Dazu: ${und(extra)}.` : ''}` };
+}
+
+/** Laufende, die Geld bringen: Die ersten sind je nach Spielart frei. */
+function mehrLaufende({ ergebnis: e, spiel, regeln }) {
+  const frei = ['wenz', 'geier', 'fwenz'].includes(spiel.art) ? regeln.freieLaufende.wg : regeln.freieLaufende.std;
+  return Math.max(0, (e.laufende ?? 0) - frei);
+}
+
+/** Augen am Ende: zwei Mannschaften, beim Ramsch jeder für sich. [{ name, augen, wir, sieg }] */
+export function endstand({ ergebnis: e, spiel }) {
+  if (e.neuGeben || spiel.zusatz === 'sie') return [];
+  if (spiel.art === 'ramsch') return SPIELER.map((name, p) => ({ name, augen: e.augen[p], wir: p === 0, sieg: e.gewinner.includes(p) }));
+  const alle = [0, 1, 2, 3];
+  const seite = (plaetze, augen) => ({ name: und(plaetze.map((p) => SPIELER[p])), augen, wir: plaetze.includes(0), sieg: e.gewinner.includes(plaetze[0]) });
+  return [seite(e.partei, e.augenPartei), seite(alle.filter((p) => !e.partei.includes(p)), 120 - e.augenPartei)].sort((a, b) => b.wir - a.wir);
+}
+
+/** Wie kommt mein Betrag zustande? Erst zusammenzählen, dann malnehmen: [{ name, wert, mal }] */
+export function rechenweg(sicht) {
+  const { ergebnis: e, spiel, regeln } = sicht;
+  if (e.neuGeben) return [];
+  const t = regeln.tarife;
+  const z = [{ name: spielName({ ...spiel, farbe: '', zusatz: '' }), wert: t[spiel.art] }];
+  const mal = (name, wert) => z.push({ name, wert, mal: true });
+  if (spiel.art === 'ramsch') {
+    if (e.durchmarsch) mal('Durchmarsch', 2);
+    else if (e.jungfrauen) mal(e.jungfrauen === 1 ? 'Jungfrau' : 'Jungfrauen', 2 ** e.jungfrauen);
+  } else {
+    if (!spiel.zusatz && e.stufen) z.push({ name: e.stufen === 2 ? 'schwarz' : 'Schneider', wert: e.stufen * t.step });
+    if (mehrLaufende(sicht)) z.push({ name: `${e.laufende} Laufende`, wert: mehrLaufende(sicht) * t.lauf });
+    if (spiel.zusatz) mal(spiel.zusatz === 'sie' ? 'Sie' : 'Tout', regeln.faktoren[spiel.zusatz]);
+    if (e.geklopft) mal('geklopft', 2);
+    if (e.stoss) mal('Stoß', 2);
+    if (e.stoss && e.retour) mal('Retour', 2);
+  }
+  if (Math.abs(e.betraege[0]) === 3 * e.wert) mal('allein gegen drei', 3);
+  return z;
 }

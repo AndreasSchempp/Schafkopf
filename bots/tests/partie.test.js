@@ -4,7 +4,7 @@ import { DECK } from '../src/karten.js';
 import { Partie } from '../src/partie.js';
 import { regelBot } from '../src/bots/regel.js';
 import { karte, kleineKarte, symbole } from '../src/ui/kartenbild.js';
-import { ergebnisText, ordneHand, spielName } from '../src/ui/text.js';
+import { endstand, ergebnisText, ordneHand, rechenweg, spielName } from '../src/ui/text.js';
 
 const ich = regelBot();
 /** Spielt als Mensch wie der Regel-Bot. beobachte bekommt jedes sichtbare Ereignis. */
@@ -114,7 +114,14 @@ test('Texte: Spielnamen, Sortierung und Ergebnis', () => {
   for (let start = 0; start < 60; start++) {
     const p = new Partie({ start });
     spiele(p);
-    const t = ergebnisText(p.stand().sicht);
+    const ende = p.stand().sicht;
+    if (!ende.ergebnis.neuGeben) {
+      const cent = rechenweg(ende).reduce((x, z) => (z.mal ? x * z.wert : x + z.wert), 0);
+      assert.equal(cent, Math.abs(ende.ergebnis.betraege[0]));                 // Der gezeigte Rechenweg stimmt mit dem Geld überein
+      const st = endstand(ende);
+      if (st.length) assert.equal(st.reduce((x, z) => x + z.augen, 0), 120);
+    }
+    const t = ergebnisText(ende);
     assert.ok(/^Du (gewinnst|verlierst) \d+ Cent$/.test(t.titel) && !/undefined|NaN/.test(t.text), t.text);
   }
 });
