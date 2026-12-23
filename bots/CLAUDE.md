@@ -24,8 +24,13 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 1. **Regelwerk mit Tests** – fertig
 2. **Zufalls-Bot** – fertig; würfelt unter den erlaubten Aktionen, dient als Vergleich
 3. **Regel-Bot** – fertig; spielt nach Faustregeln, Spielweise je Bot einstellbar (`REGEL_SPIELWEISE`, `CHARAKTERE`)
-4. **Solo-Auswertung** – umgesetzt, wartet auf Okay; misst, ab wann Solo, Wenz und Geier mehr bringen als Sauspiel oder weiter, mit Grafikseite
-5. Handy-Seite: spielen, zuschauen, Regeln und Spielweisen einstellen
+4. **Solo-Auswertung** – fertig; misst, ab wann Solo, Wenz und Geier mehr bringen als Sauspiel oder weiter, mit Grafikseite
+5. **Handy-Seite** (`index.html`), in drei Schritten, nach jedem auf das Okay warten:
+   a. Blatt-Prüfer – umgesetzt, wartet auf Okay
+   b. Gegen drei Bots spielen (Mensch bekommt wie die Bots nur `sicht`)
+   c. Regeln und Spielweisen einstellen
+
+Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
 
 ## Konfigurierbar
 
@@ -49,6 +54,7 @@ Neue Faustregeln und Schwellen immer mit `vergleich` messen (gegen die bisherige
 | `src/auswertung.js` | Solo-Auswertung: jedes Blatt mit und ohne Solo gespielt; einzelnes Blatt prüfen |
 | `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
+| `index.html` | Handy-Seite; rechnet im Browser mit den Dateien aus `src/`, ohne Build |
 | `zeigen.js` | Ein Spiel als Text (`npm run zeigen 7`) und Turnier (`npm run turnier`) |
 
 Karten: `EO` = Eichel-Ober, `GA` = Gras-Sau, `HZ` = Herz-Zehn. Plätze 0–3 im Code = Platz 1–4 am Tisch.

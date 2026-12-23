@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestesSpiel, blattPruefen, merkmale, mittel, soloAuswertung } from '../src/auswertung.js';
+import { bestesSpiel, blattPruefen, blattPruefer, merkmale, mittel, ohneAnsage, soloAuswertung } from '../src/auswertung.js';
 
 const w = (s) => s.split(' ');
 
@@ -36,4 +36,18 @@ test('Mittelwerte und Fehler: von Hand nachgerechnet', () => {
 test('Falsche Blätter werden gemeldet', () => {
   assert.throws(() => blattPruefen(w('EO EO HU EU EA EZ EK GA')), /8 verschiedene/);
   assert.throws(() => blattPruefen(w('EO')), /8 verschiedene/);
+});
+
+test('Schrittweise geprüft ergibt dasselbe wie in einem Rutsch', () => {
+  const hand = w('EU GU HA EA EZ GA S7 S8');
+  const p = blattPruefer(hand, { sitz: 2, start: 9 });
+  for (let i = 0; i < 25; i++) p.runde();
+  assert.deepEqual(p.ergebnis(), blattPruefen(hand, { sitz: 2, start: 9, runden: 25 }));
+  assert.equal(p.ergebnis()[0].n, 25);
+});
+
+test('Ohne Solo: gutes Blatt ruft eine Sau, schwaches sagt weiter', () => {
+  assert.equal(ohneAnsage(w('EO HU HA HK H7 G9 S7 S8')).art, 'sau');
+  assert.equal(ohneAnsage(w('E7 E8 G7 G8 S7 S8 H7 H8')), null);
+  assert.equal(ohneAnsage(w('EO GO HO SO EU GU HU SU')), null);   // nichts rufbar
 });

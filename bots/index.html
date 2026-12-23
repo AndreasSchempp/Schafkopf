@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schafkopf Blatt-Prüfer</title>
+<meta name="claude:search" content="Schafkopf-Rechner fürs Handy: acht Karten antippen, Sitzplatz wählen und sehen, ob sich Solo, Wenz, Geier, Sauspiel oder weiter lohnt. Bots spielen das Blatt dafür Hunderte Male durch. Grüne Kartentisch-Optik mit bayerischen Farben, Handbewertung, Simulator.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf5,#192019);--ink:light-dark(#1c231e,#e7ebe2);--mut:light-dark(#5b665e,#9aa89c);--line:light-dark(#d6dacb,#2b362c);--top:light-dark(#2d6845,#1d4530);--pos:light-dark(#2370cd,#3987e5);--neg:light-dark(#cf3a39,#e5605f);--chip:light-dark(#e6e9dc,#263027);--E:#7a4a24;--G:#2c7a45;--H:#c0302b;--S:#a86f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header,main,footer{padding:22px max(4vw,14px)}
+header>*,main>*,footer>*{max-width:620px;margin-inline:auto}
+header{background:var(--top);color:#fff}
+h1{font:700 clamp(28px,7.4vw,40px)/1.1 Georgia,"Times New Roman",serif;margin-block:0 6px;text-wrap:balance}
+h2{font:700 21px/1.2 Georgia,"Times New Roman",serif;margin-block:0 6px}
+p{margin-block:0 12px}.mut{color:var(--mut);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--pos);outline-offset:2px}header :focus-visible{outline-color:#fff}
+#hand{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-block:16px 12px}
+.k{display:grid;place-items:center;align-content:center;gap:3px;border:0;padding:0;border-radius:6px;background:#fffdf6;color:var(--f);font:700 18px/1 Georgia,serif}
+#hand>*{aspect-ratio:5/8}.k svg{width:60%;max-width:26px;aspect-ratio:1}
+#hand i{border:1.5px dashed #ffffff80;border-radius:6px}
+.akt{display:flex;gap:8px}.akt button{flex:1;min-height:44px;border:1px solid #ffffff70;border-radius:10px;background:none;font-weight:600}
+fieldset{border:0;padding:0;margin:0 auto 22px}legend{font-weight:600;padding:0;margin-bottom:6px}
+.seg{display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;padding:0 2px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--top);color:#fff;font-weight:600}
+.reihe{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:12px}
+.reihe .k{height:50px;border:1px solid var(--line);font-size:17px}.reihe .k svg{width:15px}
+.reihe .k[aria-pressed=true]{background:var(--f);color:#fff;border-color:var(--f)}
+.reihe .k:disabled{opacity:.35;cursor:default}
+.name{font-size:14px;margin:0 0 4px;color:var(--mut)}
+#urteil{font:700 clamp(25px,6.8vw,34px)/1.15 Georgia,"Times New Roman",serif;margin:0 0 4px;text-wrap:balance}
+.z{padding:12px 0;border-top:1px solid var(--line)}
+.z div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.z b{font-size:17px}.z strong{font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.z p{margin:4px 0 0}
+.bahn{position:relative;height:12px;margin-top:7px;background:linear-gradient(var(--mut),var(--mut)) 50%/1px 100% no-repeat}
+.bahn::after{content:"";position:absolute;inset-block:0;left:var(--l);width:var(--w);background:var(--c);border-radius:var(--r)}
+progress{width:100%;height:4px;appearance:none;border:0;margin:6px 0 14px;display:block;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--pos)}progress::-moz-progress-bar{background:var(--pos)}
+footer{padding-top:0}details{border-top:1px solid var(--line)}summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
+</style></head><body>
+<header>
+<h1>Lohnt sich dein Blatt?</h1>
+<p id="hinweis">Tippe deine acht Karten an.</p>
+<div id="hand" aria-label="Deine Hand"></div>
+<div class="akt"><button id="leer">Neues Blatt</button><button id="wuerfeln">Zufallsblatt</button></div>
+</header>
+<main>
+<section id="wahl" hidden></section>
+<section id="ergebnis" hidden>
+<fieldset><legend>Wo sitzt du?</legend><div class="seg" id="sitz"></div></fieldset>
+<p id="urteil" aria-live="polite"></p><p id="warum"></p>
+<progress id="lauf" max="500" value="0" aria-label="Gespielte Runden"></progress>
+<div id="zeilen"></div>
+</section>
+</main>
+<footer><details><summary>So wird gerechnet</summary>
+<p>Die 24 fremden Karten werden bis zu 500 Mal neu verteilt. Jedes Mal spielen vier Regel-Bots dein Blatt als Solo, Wenz, Geier und ohne Solo. Die Cent sind der Durchschnitt je Spiel nach euren Tarifen, ohne Klopfen.</p>
+<p>Beim Solo prüft der Bot nur die Farbe, die er für die beste hält. Gute Spieler holen aus knappen Blättern mehr heraus. Alles läuft auf deinem Gerät.</p></details></footer>
+<script type="module">
+import { FARBEN, geben, zufall } from './src/karten.js';
+import { blattPruefer, merkmale, ohneAnsage } from './src/auswertung.js';
+
+const $ = (i) => document.getElementById(i);
+const RUNDEN = 500;
+const FN = { E: 'Eichel', G: 'Gras', H: 'Herz', S: 'Schellen' };
+const WN = { O: 'Ober', U: 'Unter', A: 'Sau', Z: 'Zehn', K: 'König', 9: 'Neun', 8: 'Acht', 7: 'Sieben' };
+const REIHE = ['O', 'U', 'A', 'Z', 'K', '9', '8', '7'];
+const SITZ = ['Vorhand', 'Zweiter', 'Dritter', 'Geber'];
+const BILD = {
+  E: '<path d="M4 10a8 6 0 0 1 16 0z"/><path d="M5.500 11.500h13c0 5-3.500 9-6.500 10.500-3-1.500-6.500-5.500-6.500-10.500z"/><path d="M11 1h2v4h-2z"/>',
+  G: '<path d="M12 1c5 5 9 8 9 12.500a4.500 4.500 0 0 1-8 2.800V23h-2v-6.700a4.500 4.500 0 0 1-8-2.800C3 9 7 6 12 1z"/>',
+  H: '<path d="M12 22C5 16 2 12.500 2 8.300A5.300 5.300 0 0 1 12 5.800 5.300 5.300 0 0 1 22 8.300C22 12.500 19 16 12 22z"/>',
+  S: '<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM3.500 11h17v2h-7.300l1.300 5h-5l1.300-5H3.500z"/>',
+};
+const bild = (f) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${BILD[f]}</svg>`;
+const wert = (k) => (k[1] === 'Z' ? '10' : k[1]);
+const kartenName = (k) => `${FN[k[0]]}-${WN[k[1]]}`;
+const ordne = (h) => [...h].sort((a, b) => rang(a) - rang(b));
+const rang = (k) => ('OU'.includes(k[1]) ? 'OU'.indexOf(k[1]) * 4 + FARBEN.indexOf(k[0]) : 10 + ['H', 'E', 'G', 'S'].indexOf(k[0]) * 10 + REIHE.indexOf(k[1]));
+
+let hand = ['EU', 'GU', 'EA', 'EZ', 'GA', 'HA', 'S9', 'S7'];
+let sitz = 0;
+let lauf = 0;
+try {
+  const g = JSON.parse(localStorage.getItem('sk-blatt'));
+  if (Array.isArray(g?.hand) && g.hand.length <= 8 && new Set(g.hand).size === g.hand.length
+    && g.hand.every((k) => FN[k?.[0]] && WN[k?.[1]] && k.length === 2)) hand = g.hand;
+  if ([0, 1, 2, 3].includes(g?.sitz)) sitz = g.sitz;
+} catch { /* ohne Speicher geht es auch */ }
+
+function zeige() {
+  try { localStorage.setItem('sk-blatt', JSON.stringify({ hand, sitz })); } catch { /* egal */ }
+  hand = ordne(hand);
+  const voll = hand.length === 8;
+  $('hand').innerHTML = hand.map((k) => `<button class="k" data-k="${k}" style="--f:var(--${k[0]})" aria-label="${kartenName(k)} entfernen">${wert(k)}${bild(k[0])}</button>`).join('') + '<i></i>'.repeat(8 - hand.length);
+  $('hinweis').textContent = voll ? 'Zum Tauschen eine Karte antippen.'
+    : hand.length ? `Noch ${8 - hand.length} ${hand.length === 7 ? 'Karte' : 'Karten'} antippen.` : 'Tippe deine acht Karten an.';
+  $('wahl').hidden = voll;
+  $('ergebnis').hidden = !voll;
+  $('wahl').innerHTML = FARBEN.map((f) => `<p class="name">${FN[f]}</p><div class="reihe">${REIHE.map((w) => {
+    const k = f + w;
+    return `<button class="k" id="w-${k}" data-k="${k}" style="--f:var(--${f})" aria-pressed="${hand.includes(k)}" aria-label="${kartenName(k)}">${wert(k)}${bild(f)}</button>`;
+  }).join('')}</div>`).join('');
+  $('sitz').innerHTML = SITZ.map((n, i) => `<button id="s-${i}" data-s="${i}" aria-pressed="${i === sitz}">${n}</button>`).join('');
+  lauf++;
+  if (voll) rechne(lauf);
+}
+
+const sg = (v) => { const r = Math.round(v); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}`; };
+const zahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
+
+function rechne(nr) {
+  const p = blattPruefer(hand, { sitz, start: 1 });
+  const ruf = ohneAnsage(hand);
+  let n = 0;
+  const schritt = () => {
+    if (nr !== lauf) return;                       // inzwischen wurde etwas geändert
+    const ende = performance.now() + 30;
+    do { p.runde(); n++; } while (n < RUNDEN && performance.now() < ende);
+    if (n % 5 === 0 || n >= 30) male(p.ergebnis(), ruf, n);
+    if (n < RUNDEN) setTimeout(schritt);
+  };
+  $('urteil').textContent = 'Die Bots spielen …';
+  $('warum').textContent = '';
+  $('zeilen').innerHTML = '';
+  $('lauf').value = 0;
+  setTimeout(schritt, 30);
+}
+
+const spielName = (s) => (s.art === 'solo' ? `${FN[s.farbe]}-Solo` : s.art === 'wenz' ? 'Wenz' : 'Geier');
+function zaehlung(s) {
+  const m = merkmale(hand, s);
+  if (s.art === 'solo') return `${zahl(m.x, 'Trumpf', 'Trümpfe')}, davon ${m.y} Ober`;
+  return `${m.x} ${s.art === 'wenz' ? 'Unter' : 'Ober'} und ${zahl(m.y, 'Sau', 'Sauen')}`;
+}
+
+function male(e, ruf, n) {
+  $('lauf').value = n;
+  const sicherName = ruf ? `Sauspiel auf die ${FN[ruf.farbe]}-Sau` : 'Weiter';
+  const alleOU = hand.every((k) => 'OU'.includes(k[1]));
+  const beste = e.reduce((a, b) => (b.vorteil > a.vorteil ? b : a));
+  if (n >= 60) {
+    const grenze = 2 * beste.fehler;
+    if (alleOU) {
+      $('urteil').textContent = 'Du hast einen Sie!';
+      $('warum').textContent = 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.';
+    } else if (beste.vorteil > grenze) {
+      $('urteil').textContent = `Spiel ${beste.spiel.art === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}`;
+      $('warum').textContent = `Er bringt im Schnitt ${Math.round(beste.vorteil)} Cent mehr als ${ruf ? 'ein Sauspiel' : 'weiter zu sagen'}.`.replace(/^Er/, beste.spiel.art === 'solo' ? 'Es' : 'Er');
+    } else if (beste.vorteil < -grenze) {
+      $('urteil').textContent = ruf ? `Ruf die ${FN[ruf.farbe]}-Sau` : 'Sag lieber weiter';
+      $('warum').textContent = `Das beste Solospiel wäre ${spielName(beste.spiel)}, kostet aber ${Math.round(-beste.vorteil)} Cent gegenüber ${ruf ? 'dem Sauspiel' : 'weiter'}.`;
+    } else {
+      $('urteil').textContent = `Knappe Sache: ${spielName(beste.spiel)} oder ${ruf ? 'Sauspiel' : 'weiter'}`;
+      $('warum').textContent = 'Der Unterschied ist zu klein für ein klares Urteil. Hier zählt dein Gefühl für die Mitspieler.';
+    }
+  }
+  // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
+  const zeilen = alleOU ? [{ name: 'Sie', cent: e[0].ohne, text: 'Unverlierbar, wird nicht ausgespielt.' }] : [
+    ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, text: `Gewinnt ${Math.round(100 * x.quote)} %. ${zaehlung(x.spiel)}.` })),
+    { name: sicherName, cent: e[0].ohne, text: ruf ? 'Überbietet dich jemand, spielst du mit dem Blatt dagegen.' : 'Dann spielt vielleicht ein anderer, oder es gibt Ramsch.' },
+  ].sort((a, b) => b.cent - a.cent);
+  $('zeilen').innerHTML = zeilen.map((z) => {
+    const w = Math.min(50, Math.abs(z.cent) / 4);     // halbe Breite = 200 Cent
+    return `<div class="z"><div><b>${z.name}</b><strong>${sg(z.cent)} Cent</strong></div>
+<div class="bahn" style="--l:${z.cent < 0 ? 50 - w : 50}%;--w:${w}%;--c:var(--${z.cent < 0 ? 'neg' : 'pos'});--r:${z.cent < 0 ? '4px 0 0 4px' : '0 4px 4px 0'}"></div>
+<p class="mut">${z.text}</p></div>`;
+  }).join('') + `<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
+}
+
+$('wahl').onclick = (ev) => {
+  const k = ev.target.closest('[data-k]')?.dataset.k;
+  if (!k) return;
+  hand = hand.includes(k) ? hand.filter((x) => x !== k) : [...hand, k];
+  zeige();
+  if (hand.length < 8) $(`w-${k}`).focus({ preventScroll: true }); else scrollTo({ top: 0 });
+};
+$('hand').onclick = (ev) => {
+  const k = ev.target.closest('[data-k]')?.dataset.k;
+  if (k) { hand = hand.filter((x) => x !== k); zeige(); }
+};
+$('sitz').onclick = (ev) => {
+  const s = ev.target.closest('[data-s]')?.dataset.s;
+  if (s) { sitz = Number(s); zeige(); $(`s-${s}`).focus({ preventScroll: true }); }
+};
+$('leer').onclick = () => { hand = []; zeige(); };
+$('wuerfeln').onclick = () => { [hand] = geben(zufall(Math.floor(Math.random() * 2 ** 32))); zeige(); };
+zeige();
+</script></body></html>

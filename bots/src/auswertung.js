@@ -88,24 +88,43 @@ export function soloAuswertung(art, { gegeben = 1000, proGruppe = 800, start = 1
   return aus;
 }
 
-/** Ein bestimmtes Blatt prüfen: Die 24 fremden Karten werden immer wieder neu verteilt. */
-export function blattPruefen(hand, { sitz = 0, runden = 300, start = 1 } = {}) {
+/** Was der Bot mit diesem Blatt macht, wenn er kein Solo spielen darf: ein Sauspiel oder null (weiter). */
+export function ohneAnsage(hand) {
+  const optionen = [{ art: 'weiter' }, ...ansagbar(hand, regelnMit()).filter((s) => s.art === 'sau').map((spiel) => ({ art: 'spiel', spiel }))];
+  return ohneSolo({ phase: 'ansage', hand }, optionen).spiel ?? null;
+}
+
+/**
+ * Prüft ein Blatt Runde für Runde. Die 24 fremden Karten werden jedes Mal neu verteilt: Es zählt nur,
+ * was man am Tisch auch wissen kann. So kann eine Seite Zwischenstände zeigen, ohne zu blockieren.
+ */
+export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
   if (hand.length !== 8 || new Set(hand).size !== 8 || !hand.every((k) => DECK.includes(k))) {
     throw new Error('Ein Blatt braucht 8 verschiedene Karten, z. B. "EO GO HU EU EA EZ EK GA"');
   }
   if (![0, 1, 2, 3].includes(sitz)) throw new Error('sitz muss 0 (Vorhand) bis 3 (Geber) sein');
   const rnd = zufall(start);
+  const fremde = DECK.filter((k) => !hand.includes(k));
   const spiele = SOLOARTEN.map((art) => bestesSpiel(hand, art));
   const summen = spiele.map(leer);
-  for (let r = 0; r < runden; r++) {
-    const rest = DECK.filter((k) => !hand.includes(k));
-    for (let i = rest.length - 1; i > 0; i--) {
-      const j = Math.floor(rnd() * (i + 1));
-      [rest[i], rest[j]] = [rest[j], rest[i]];
-    }
-    const haende = [0, 1, 2, 3].map((p) => (p === sitz ? [...hand] : rest.splice(0, 8)));
-    const ohne = ohneSpiel(haende, sitz);
-    spiele.forEach((s, i) => zaehle(summen[i], mitSpiel(haende, sitz, s), ohne));
-  }
-  return spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]) }));
+  return {
+    runde() {
+      const rest = [...fremde];
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+      }
+      const haende = [0, 1, 2, 3].map((p) => (p === sitz ? [...hand] : rest.splice(0, 8)));
+      const ohne = ohneSpiel(haende, sitz);
+      spiele.forEach((s, i) => zaehle(summen[i], mitSpiel(haende, sitz, s), ohne));
+    },
+    ergebnis: () => spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]) })),
+  };
+}
+
+/** Dasselbe in einem Rutsch. */
+export function blattPruefen(hand, { runden = 300, ...optionen } = {}) {
+  const p = blattPruefer(hand, optionen);
+  for (let r = 0; r < runden; r++) p.runde();
+  return p.ergebnis();
 }
