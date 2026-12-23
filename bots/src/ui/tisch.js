@@ -2,6 +2,7 @@
 import { FARBEN } from '../karten.js';
 import { Partie } from '../partie.js';
 import { karte } from './kartenbild.js';
+import { satz, spruch } from './sprueche.js';
 import { FN, SPIELER, ergebnisText, kartenName, ordneHand, sg, spielName } from './text.js';
 
 const $ = (i) => document.getElementById(i);
@@ -13,6 +14,8 @@ let partie = lade();
 let offen = false;
 let uhr = null;
 let sagt = {};          // Sprechblasen: Platz -> Text
+let blase = null;       // Stammtisch-Spruch: { platz, text, rest }, bleibt für "rest" weitere Karten stehen
+const schon = [];       // zuletzt gesagte Sprüche, damit sich nichts gleich wiederholt
 let halt = null;        // eben fertiger Stich, der noch kurz liegen bleibt
 let gewaehlt = null;    // angetippte Karte (nur bei 2x tippen)
 let zweimal = false;    // Karte legen: 1x tippen (Standard) oder 2x tippen
@@ -46,6 +49,7 @@ function weiter() {
     const e = partie.schritt();
     if (e) melde(e);
     merkeStich(vorher);
+    if (e?.aktion.art === 'karte') rede();
     weiter();
   }, TEMPO.bot);
 }
@@ -55,11 +59,19 @@ function merkeStich(vorher) {
   if (stiche.length > vorher) halt = stiche.at(-1);
 }
 
+/** Nach jeder Karte: alten Spruch ablaufen lassen, vielleicht fällt jemandem ein neuer ein. */
+function rede() {
+  if (blase && --blase.rest <= 0) blase = null;
+  const neu = spruch(partie.stand().sicht, { schon });
+  if (neu) blase = { ...neu, rest: 3 };
+}
+
 function melde({ platz, aktion }) {
   const { sicht } = partie.stand();
   if (aktion.art === 'karte') { sagt = {}; return; }
   if (sicht.phase === 'ansage' && aktion.art !== 'spiel' && !sicht.ansagen.length) sagt = {};   // Klopfrunde vorbei
-  sagt[platz] = { weiter: 'Weiter', klopfen: 'Ich klopfe!', stoss: 'Stoß!', retour: 'Retour!', spiel: '' }[aktion.art]
+  const bunt = (art, schlicht) => (platz === 0 ? schlicht : satz(art, { schon }));
+  sagt[platz] = { weiter: () => bunt('weiter', 'Weiter'), klopfen: () => bunt('klopfen', 'Ich klopfe!'), stoss: () => 'Stoß!', retour: () => 'Retour!', spiel: () => '' }[aktion.art]()
     || `${spielName(aktion.spiel)}!`;
 }
 
@@ -71,6 +83,7 @@ function handle(aktion) {
   const stossVonBot = Object.values(sagt).some((t) => t === 'Stoß!' || t === 'Retour!');
   if (aktion.art !== 'karte' || !stossVonBot) melde({ platz: 0, aktion });
   merkeStich(vorher);
+  if (aktion.art === 'karte') rede();
   sichere();
   weiter();
 }
@@ -110,6 +123,7 @@ function zeigeFilz(s) {
       return `<div class="lage l${p}${voll && stich.gewinner === p ? ' gewinnt' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>`;
     }).join('')
     + Object.entries(sagt).map(([p, t]) => `<div class="sagt l${p}" style="z-index:3">${t}</div>`).join('')
+    + (blase && !s.sicht.ergebnis?.neuGeben ? `<div class="spruch s${blase.platz}"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : '')
     + `<div id="nr">Spiel ${s.nr}</div>`;
 }
 
@@ -164,7 +178,7 @@ function aktionen(s) {
 
 function zeigeErgebnis(s) {
   const t = ergebnisText(s.sicht);
-  let h = `<h2>${t.titel}</h2><p>${t.text}</p><div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
+  let h = `<h2>${t.titel}</h2><p>${t.text}</p>${blase ? `<div class="spruch"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : ''}<div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
 <div class="akt" style="margin-block:8px 14px"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-kreuz">Über Kreuz</button></div>`;
   if (sichtTeil === 'stiche') {
     h += `<div class="stiche">${s.sicht.stiche.map((x) => `<div>${x.karten.map((k, i) => `<span class="${(x.von + i) % 4 === x.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${SPIELER[x.von]} ${x.von === 0 ? 'spielst' : 'spielt'} aus, Stich: ${SPIELER[x.gewinner]}</span></div>`).join('') || '<p>Dieses Spiel wurde nicht ausgespielt.</p>'}</div>`;
@@ -216,7 +230,7 @@ $('fertig').onclick = (ev) => {
   if (id === 'f-stiche') { sichtTeil = sichtTeil === 'stiche' ? '' : 'stiche'; zeige(); return; }
   if (id === 'f-neu' && !neuGefragt) { neuGefragt = true; zeige(); return; }
   if (id === 'f-neu') { partie = frisch(); neuGefragt = false; } else partie.naechstes({ ueberKreuz: id === 'f-kreuz' });
-  sagt = {}; halt = null; gewaehlt = null; sichtTeil = '';
+  sagt = {}; blase = null; halt = null; gewaehlt = null; sichtTeil = '';
   sichere();
   weiter();
   scrollTo(0, 0);
