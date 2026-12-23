@@ -1,0 +1,7 @@
+{
+  "name": "schafkopf-bots",
+  "private": true,
+  "type": "module",
+  "description": "Schafkopf-Bots: Regelwerk, Bots und Auswertung",
+  "scripts": { "test": "node --test" }
+}

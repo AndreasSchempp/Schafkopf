@@ -1,0 +1,75 @@
+# Schafkopf-Bots
+
+Vier Bots spielen Schafkopf nach den Hausregeln des Stammtischs. Dieser Ordner ist unabhängig von der
+Tabellen-App: Hier gelten die Regeln dieser Datei, die App-Dateien (`index.html`, `dev/`) bleiben unverändert.
+Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
+
+## Zusammenarbeit
+
+- Andi will dabei lernen und arbeitet nur am Handy: einfache Sprache, kurze Texte, nichts verlangen, was einen PC braucht.
+- Immer nur **eine Etappe** umsetzen. Danach in höchstens 5 Sätzen erklären, was warum gebaut wurde, und auf das Okay warten.
+- Offene Regelfragen vor dem Bauen klären, nicht raten.
+- Code, Kommentare und Commits auf Deutsch. Vanilla JS (ES-Module), keine Abhängigkeiten.
+- Tests: `cd bots && npm test`. Alles muss grün sein.
+
+## Eisernes Gesetz: Bots sehen nie fremde Karten
+
+- Ein Bot ist eine Funktion `(sicht, optionen) => aktion`. Er bekommt **nie** das `Spiel`-Objekt, nur `spiel.sicht(eigenerPlatz)`.
+- `sicht` enthält die eigene Hand und was offen am Tisch liegt. Neue Felder dort nur mit Test in `tests/spiel.test.js`.
+- Auch indirekt nichts verraten: Der Partner im Sauspiel bleibt geheim, bis die Rufsau liegt; Bots tauschen untereinander nichts aus.
+- Die Startzahl des Mischens gehört nicht in die Sicht (daraus ließen sich alle Karten berechnen).
+
+## Etappen
+
+1. **Regelwerk mit Tests** – umgesetzt, wartet auf Okay
+2. Zufalls-Bot: wählt eine zufällige erlaubte Aktion, dient als Vergleich
+3. Regel-Bot: spielt nach Faustregeln; Spielweise über Einstellungen je Bot (z. B. Mut beim Ansagen, Klopfen, Stoßen)
+4. Solo-Auswertung: viele Spiele simulieren und zeigen, welche Soli sich lohnen
+5. Handy-Seite: spielen, zuschauen, Regeln und Spielweisen einstellen
+
+## Konfigurierbar
+
+Hausregeln stehen nur in `src/konfig.js` (`STANDARD_REGELN`); Abweichungen je Spiel: `new Spiel({ regeln: { tarife: { solo: 50 } } })`.
+Regelwerte nie im übrigen Code fest eintragen. Spielweisen (ab Etappe 3) sind davon getrennt und gehören zum einzelnen Bot.
+
+## Dateien
+
+| Datei | Aufgabe |
+|---|---|
+| `src/konfig.js` | Hausregeln und Tarife |
+| `src/karten.js` | Karten, Augen, Mischen mit Startzahl |
+| `src/regeln.js` | Trümpfe, Bedienen, Stich, Rufen, Rangfolge |
+| `src/abrechnung.js` | Laufende, Gewinner, Geld |
+| `src/spiel.js` | Der Tisch: Ablauf, `sicht`, `optionen`, `zug` |
+
+Karten: `EO` = Eichel-Ober, `GA` = Gras-Sau, `HZ` = Herz-Zehn. Plätze 0–3 im Code = Platz 1–4 am Tisch.
+
+## Spielregeln (von Andi bestätigt, falls nicht anders vermerkt)
+
+**Tarife in Cent:** Sauspiel, Ramsch, Über Kreuz 10; Solo, Wenz, Geier 30; Schneider, Schwarz (2 Stufen) und Laufende je 10.
+Laufende zahlen ab dem 3. (Sauspiel, Solo, Über Kreuz) bzw. ab dem 2. (Wenz, Geier). Farbwenz ist aus.
+Tout ×2, Sie ×4 (8 Laufende), beide ohne Schneider/Schwarz. Klopfen, Stoß und Retour je ×2.
+
+**Ablauf**
+- Klopfen: nach 4 Karten, ab Vorhand reihum; der Erste zählt, danach keiner mehr.
+- Passen alle, muss der Klopfer spielen (freie Wahl). Hat niemand geklopft: Ramsch.
+- Rangfolge: Sie > Tout > Solo > Wenz > Geier > Sauspiel; Touts untereinander gleich geordnet. Bei gleichem Spiel zählt der frühere Platz.
+- Stoß (Gegner) und Retour (Spielerseite) nur, solange man selbst noch keine Karte gelegt hat. Nicht bei Ramsch und Über Kreuz.
+- Schneider/Schwarz werden nicht angesagt.
+
+**Sauspiel**
+- Rufen: Eichel, Gras oder Schellen, ohne eigene Sau, mit mindestens einer anderen Karte der Farbe.
+- Wird die Ruffarbe angespielt, muss die Rufsau fallen. Abwerfen darf man sie nicht.
+- Davonlaufen: mit mindestens 4 Karten der Ruffarbe (Sau mitgezählt). Danach ist die Sau frei.
+
+**Ramsch:** Meiste Augen verliert. Gleichstand: mehr Stiche, dann mehr Trümpfe, dann der höchste Trumpf verliert.
+Jungfrau je ×2. Durchmarsch (alle Stiche) gewinnt doppelt.
+
+**Über Kreuz:** nur auf Vereinbarung (`ueberKreuz: true`), Platz 1+3 gegen 2+4, Herz ist Trumpf, kein Klopfen.
+Mehr Augen gewinnt; bei 60:60 entscheidet dieselbe Reihenfolge wie beim Ramsch-Gleichstand.
+
+**Übliche Regeln, von mir angenommen (nicht ausdrücklich bestätigt)**
+- Spielerseite gewinnt ab 61. Schneiderfrei: Spielerseite ab 31, Gegner ab 30, bei Über Kreuz beide Paare ab 30 Augen.
+- Beim Bieten sind Spielart und Tout öffentlich, die Farbe erst, wenn feststeht, wer spielt.
+- Ein Sie wird sofort abgerechnet und nicht ausgespielt, daher auch kein Stoß.
+- Ramsch-Gleichstand ganz ohne Trümpfe: Wer von ihnen den letzten Stich machte, verliert.
