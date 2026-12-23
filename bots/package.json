@@ -3,5 +3,5 @@
   "private": true,
   "type": "module",
   "description": "Schafkopf-Bots: Regelwerk, Bots und Auswertung",
-  "scripts": { "test": "node --test", "zeigen": "node zeigen.js", "turnier": "node zeigen.js turnier" }
+  "scripts": { "test": "node --test", "zeigen": "node zeigen.js", "turnier": "node zeigen.js turnier", "auswerten": "node auswerten.js", "blatt": "node auswerten.js blatt" }
 }

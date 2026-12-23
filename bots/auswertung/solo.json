@@ -1,0 +1,292 @@
+{
+ "art": "solo",
+ "gegeben": 200000,
+ "schwelle": 11,
+ "ansagewuerdig": 7469,
+ "punkte": {
+  "8": {
+   "n": 800,
+   "gewonnen": 30,
+   "cent": -120450,
+   "ohne": 240,
+   "quadrat": 25342900
+  },
+  "9": {
+   "n": 800,
+   "gewonnen": 127,
+   "cent": -78270,
+   "ohne": 5110,
+   "quadrat": 18551600
+  },
+  "10": {
+   "n": 800,
+   "gewonnen": 285,
+   "cent": -32850,
+   "ohne": 8260,
+   "quadrat": 13727100
+  },
+  "11": {
+   "n": 800,
+   "gewonnen": 513,
+   "cent": 20700,
+   "ohne": 11380,
+   "quadrat": 10365400
+  },
+  "12": {
+   "n": 800,
+   "gewonnen": 686,
+   "cent": 63480,
+   "ohne": 12360,
+   "quadrat": 16978200
+  },
+  "13": {
+   "n": 286,
+   "gewonnen": 280,
+   "cent": 40140,
+   "ohne": 3810,
+   "quadrat": 7559300
+  },
+  "14": {
+   "n": 73,
+   "gewonnen": 73,
+   "cent": 12840,
+   "ohne": -460,
+   "quadrat": 3932200
+  },
+  "15": {
+   "n": 7,
+   "gewonnen": 7,
+   "cent": 1470,
+   "ohne": 10,
+   "quadrat": 342800
+  },
+  "9.5": {
+   "n": 800,
+   "gewonnen": 205,
+   "cent": -54720,
+   "ohne": 7100,
+   "quadrat": 15529800
+  },
+  "8.5": {
+   "n": 800,
+   "gewonnen": 75,
+   "cent": -101700,
+   "ohne": 2320,
+   "quadrat": 22124000
+  },
+  "10.5": {
+   "n": 800,
+   "gewonnen": 410,
+   "cent": -3720,
+   "ohne": 10810,
+   "quadrat": 12868300
+  },
+  "11.5": {
+   "n": 800,
+   "gewonnen": 600,
+   "cent": 41340,
+   "ohne": 10910,
+   "quadrat": 10697500
+  },
+  "12.5": {
+   "n": 630,
+   "gewonnen": 574,
+   "cent": 66030,
+   "ohne": 12540,
+   "quadrat": 13273100
+  },
+  "13.5": {
+   "n": 142,
+   "gewonnen": 141,
+   "cent": 21810,
+   "ohne": 1030,
+   "quadrat": 4400800
+  },
+  "14.5": {
+   "n": 35,
+   "gewonnen": 35,
+   "cent": 6360,
+   "ohne": -110,
+   "quadrat": 1371100
+  },
+  "15.5": {
+   "n": 1,
+   "gewonnen": 1,
+   "cent": 210,
+   "ohne": -120,
+   "quadrat": 108900
+  }
+ },
+ "merkmale": {
+  "7/2": {
+   "n": 800,
+   "gewonnen": 571,
+   "cent": 33090,
+   "ohne": 8440,
+   "quadrat": 11248900
+  },
+  "6/2": {
+   "n": 800,
+   "gewonnen": 288,
+   "cent": -32760,
+   "ohne": 7260,
+   "quadrat": 12105600
+  },
+  "5/1": {
+   "n": 800,
+   "gewonnen": 38,
+   "cent": -117000,
+   "ohne": -1600,
+   "quadrat": 22639000
+  },
+  "5/0": {
+   "n": 800,
+   "gewonnen": 24,
+   "cent": -236250,
+   "ohne": -5990,
+   "quadrat": 84566000
+  },
+  "6/0": {
+   "n": 800,
+   "gewonnen": 104,
+   "cent": -158430,
+   "ohne": -4280,
+   "quadrat": 56416900
+  },
+  "6/3": {
+   "n": 800,
+   "gewonnen": 474,
+   "cent": 15090,
+   "ohne": 14100,
+   "quadrat": 13127100
+  },
+  "5/2": {
+   "n": 800,
+   "gewonnen": 87,
+   "cent": -85890,
+   "ohne": 4510,
+   "quadrat": 16907800
+  },
+  "6/1": {
+   "n": 800,
+   "gewonnen": 154,
+   "cent": -77130,
+   "ohne": 800,
+   "quadrat": 18528300
+  },
+  "6/4": {
+   "n": 184,
+   "gewonnen": 170,
+   "cent": 28380,
+   "ohne": 6610,
+   "quadrat": 7091100
+  },
+  "7/3": {
+   "n": 800,
+   "gewonnen": 729,
+   "cent": 80700,
+   "ohne": 14430,
+   "quadrat": 15352900
+  },
+  "5/3": {
+   "n": 800,
+   "gewonnen": 270,
+   "cent": -34110,
+   "ohne": 10180,
+   "quadrat": 13950100
+  },
+  "7/1": {
+   "n": 800,
+   "gewonnen": 454,
+   "cent": 2940,
+   "ohne": 2180,
+   "quadrat": 13862200
+  },
+  "5/4": {
+   "n": 55,
+   "gewonnen": 36,
+   "cent": 2490,
+   "ohne": 2310,
+   "quadrat": 1539400
+  },
+  "7/4": {
+   "n": 128,
+   "gewonnen": 127,
+   "cent": 25350,
+   "ohne": 4500,
+   "quadrat": 5413700
+  },
+  "7/0": {
+   "n": 162,
+   "gewonnen": 79,
+   "cent": -4710,
+   "ohne": -850,
+   "quadrat": 7926600
+  },
+  "8/2": {
+   "n": 94,
+   "gewonnen": 92,
+   "cent": 10530,
+   "ohne": -670,
+   "quadrat": 1826000
+  },
+  "8/3": {
+   "n": 90,
+   "gewonnen": 90,
+   "cent": 13110,
+   "ohne": -980,
+   "quadrat": 3018100
+  },
+  "8/1": {
+   "n": 40,
+   "gewonnen": 34,
+   "cent": 3120,
+   "ohne": -50,
+   "quadrat": 740500
+  },
+  "8/4": {
+   "n": 16,
+   "gewonnen": 16,
+   "cent": 3510,
+   "ohne": -250,
+   "quadrat": 962600
+  },
+  "8/0": {
+   "n": 2,
+   "gewonnen": 1,
+   "cent": -180,
+   "ohne": 40,
+   "quadrat": 170000
+  }
+ },
+ "sitz": {
+  "0": {
+   "n": 800,
+   "gewonnen": 641,
+   "cent": 55500,
+   "ohne": 9870,
+   "quadrat": 14656700
+  },
+  "1": {
+   "n": 800,
+   "gewonnen": 540,
+   "cent": 29760,
+   "ohne": 11380,
+   "quadrat": 12790000
+  },
+  "2": {
+   "n": 800,
+   "gewonnen": 568,
+   "cent": 41850,
+   "ohne": 11690,
+   "quadrat": 13271600
+  },
+  "3": {
+   "n": 800,
+   "gewonnen": 643,
+   "cent": 55740,
+   "ohne": 12310,
+   "quadrat": 14718100
+  }
+ }
+}

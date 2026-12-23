@@ -23,8 +23,8 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 
 1. **Regelwerk mit Tests** – fertig
 2. **Zufalls-Bot** – fertig; würfelt unter den erlaubten Aktionen, dient als Vergleich
-3. **Regel-Bot** – umgesetzt, wartet auf Okay; spielt nach Faustregeln, Spielweise je Bot einstellbar (`REGEL_SPIELWEISE`, `CHARAKTERE`)
-4. Solo-Auswertung: viele Spiele simulieren und zeigen, welche Soli sich lohnen
+3. **Regel-Bot** – fertig; spielt nach Faustregeln, Spielweise je Bot einstellbar (`REGEL_SPIELWEISE`, `CHARAKTERE`)
+4. **Solo-Auswertung** – umgesetzt, wartet auf Okay; misst, ab wann Solo, Wenz und Geier mehr bringen als Sauspiel oder weiter, mit Grafikseite
 5. Handy-Seite: spielen, zuschauen, Regeln und Spielweisen einstellen
 
 ## Konfigurierbar
@@ -46,6 +46,9 @@ Neue Faustregeln und Schwellen immer mit `vergleich` messen (gegen die bisherige
 | `src/bots/blatt.js` | Blattpunkte: Wie gut ist meine Hand für ein Spiel? |
 | `src/bots/regel.js` | Regel-Bot mit Spielweise und Charakteren |
 | `src/turnier.js` | Viele Spiele mit vier Bots; `vergleich` misst Sorte A gegen B fair |
+| `src/auswertung.js` | Solo-Auswertung: jedes Blatt mit und ohne Solo gespielt; einzelnes Blatt prüfen |
+| `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |
+| `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
 | `zeigen.js` | Ein Spiel als Text (`npm run zeigen 7`) und Turnier (`npm run turnier`) |
 
 Karten: `EO` = Eichel-Ober, `GA` = Gras-Sau, `HZ` = Herz-Zehn. Plätze 0–3 im Code = Platz 1–4 am Tisch.
@@ -79,3 +82,10 @@ Mehr Augen gewinnt; bei 60:60 entscheidet dieselbe Reihenfolge wie beim Ramsch-G
 - Beim Bieten sind Spielart und Tout öffentlich, die Farbe erst, wenn feststeht, wer spielt.
 - Ein Sie wird sofort abgerechnet und nicht ausgespielt, daher auch kein Stoß.
 - Ramsch-Gleichstand ganz ohne Trümpfe: Wer von ihnen den letzten Stich machte, verliert.
+
+## Erkenntnisse aus der Solo-Auswertung
+
+Gelten für Regel-Bots mit diesen Tarifen. Ändern sich Bot oder Tarife: `npm run auswerten` und die Texte der Grafikseite prüfen.
+- Wenz und Geier lohnen sich, wenn Unter (Ober) plus Sauen mindestens 5 ergeben, aber nicht mit nur einem Unter (Ober).
+- Solo lohnt sich ab 7 Trümpfen mit 2 Obern. 6 Trümpfe mit 3 Obern stehen auf null.
+- Gruppen nie nur aus vorsortierten Blättern bilden: Das ließ schwache Kombinationen besser aussehen, als sie sind.

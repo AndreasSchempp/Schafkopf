@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wann lohnt ein Solo</title>
+<meta name="claude:search" content="Auswertung simulierter Schafkopf-Spiele: Ab welchem Blatt lohnen sich Solo, Wenz und Geier? Man wählt die Spielart und tippt Felder einer farbigen Tabelle an. Dazu eine Kurve nach Blattstärke und Balken nach Sitzplatz. Ruhige grüne Kartentisch-Optik, Heatmap, Statistik.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafaf5,#192019);--ink:light-dark(#1c231e,#e7ebe2);--mut:light-dark(#5b665e,#9aa89c);--line:light-dark(#d6dacb,#2b362c);--top:light-dark(#2d6845,#1d4530);--pos:#2370cd;--neg:#cf3a39;--null:light-dark(#e6e8de,#333c34);--blau:light-dark(#2a78d6,#3987e5);--grau:light-dark(#6f7a72,#8f9d92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header,section,footer{padding:28px max(5vw,16px)}
+header>*,section>*,footer>*{max-width:680px;margin-inline:auto}
+header{background:var(--top);color:#fff;padding-bottom:24px}
+h1{font:700 clamp(32px,8vw,46px)/1.08 Georgia,"Times New Roman",serif;margin-block:20px 10px;text-wrap:balance;min-height:2.16em}
+h2{font:700 23px/1.2 Georgia,"Times New Roman",serif;margin-block:0 6px;text-wrap:balance}
+p{margin-block:0 14px;max-width:62ch}header p{margin-bottom:0}
+.mut{color:var(--mut);font-size:14px}
+nav{display:flex;gap:4px;background:#0003;border-radius:12px;padding:4px}
+nav button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer}
+nav button[aria-pressed=true]{background:#fff;color:#1d4530}
+:focus-visible{outline:3px solid var(--blau);outline-offset:2px}nav :focus-visible{outline-color:#fff}
+.map{display:grid;gap:2px;margin-block:14px 6px}
+.map span{display:grid;place-items:center;font-size:14px;color:var(--mut);min-height:28px}
+.map button{min-height:54px;border:0;border-radius:4px;font:600 17px system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;padding:0}
+.map button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px;z-index:1}
+.map i{min-height:54px;border-radius:4px;border:1px dashed var(--line)}
+.axis{text-align:center;color:var(--mut);font-size:14px;margin:0 auto}
+.info{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin-block:14px;min-height:104px}
+.info b{font-size:18px}.info p{margin:4px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mut)}
+.key span::before{content:"";display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:7px;vertical-align:middle;background:var(--c)}
+svg{display:block;width:100%;height:260px;touch-action:pan-y;margin-top:8px}
+svg text{font:13px system-ui,sans-serif;fill:var(--mut)}
+.bar{display:grid;grid-template-columns:4.8em 1fr;gap:10px;align-items:center;margin-block:8px}
+.bar div{display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+.bar div span{white-space:nowrap}.bar div::before{flex:none;content:"";height:22px;width:var(--w);border-radius:0 4px 4px 0;background:var(--blau)}
+section+section{border-top:1px solid var(--line)}
+details{border-top:1px solid var(--line)}summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+</style></head><body>
+<header>
+<nav aria-label="Spielart"><button id="t-solo">Solo</button><button id="t-wenz">Wenz</button><button id="t-geier">Geier</button></nav>
+<h1 id="titel">Wann lohnt ein Solo?</h1><p id="unter">Daten werden geladen …</p>
+</header>
+<section>
+<h2>Was ein Blatt bringt</h2>
+<p>Cent mehr oder weniger, als wenn du mit demselben Blatt Sauspiel oder weiter sagst. Tippe ein Feld an.</p>
+<div class="map" id="map"></div><p class="axis" id="xachse"></p>
+<div class="info" id="info" aria-live="polite"></div>
+<p class="mut">Blau lohnt sich, Rot kostet. Grau heißt: kein sicherer Unterschied. Gestrichelt: zu selten für eine Aussage.</p>
+</section>
+<section>
+<h2 id="h-kurve">Der Umschlagpunkt</h2><p id="t-kurve"></p>
+<div class="key"><span style="--c:var(--blau)" id="k-mit"></span><span style="--c:var(--grau)">Sauspiel oder weiter</span></div>
+<svg id="kurve" role="img" aria-label="Cent je Spiel nach Blattpunkten"></svg>
+<p class="axis" id="kinfo" aria-live="polite">Blattpunkte des Bots</p>
+</section>
+<section>
+<h2>Vorhand und Geber haben es leichter</h2>
+<p id="t-sitz"></p><div id="sitz"></div>
+</section>
+<footer>
+<details><summary>So wurde gerechnet</summary>
+<p>Vier Regel-Bots spielen jede Kartenverteilung zweimal: einmal mit dem angesagten Spiel, einmal ohne. Je Feld sind es bis zu 800 Verteilungen. Klopfen ist ausgeschaltet, es gelten eure Tarife. Die anderen überbieten das angesagte Spiel nicht.</p>
+<p>Die Zahlen gelten für Bots, die nach Faustregeln spielen. Gute Spieler gewinnen knappe Blätter öfter, gute Gegner verhindern mehr.</p>
+<p>Blattpunkte zählen Trümpfe, Ober, Unter, Sauen und freie Farben. Damit entscheidet der Bot, ob er spielt.</p></details>
+<details><summary>Werte als Tabelle</summary><table id="tab"></table></details>
+</footer>
+<script>
+{
+const $=i=>document.getElementById(i), D={};
+const T={
+ solo:{n:'Solo',t:'Sieben Trümpfe, zwei Ober: Dann lohnt sich das Solo',x:'Trümpfe',y:'Ober',xs:[5,6,7,8],ys:[4,3,2,1,0],wahl:'7/2',
+  s:'Mit sechs Trümpfen brauchst du schon drei Ober, um wenigstens auf null zu kommen. Fünf Trümpfe kosten fast immer Geld.'},
+ wenz:{n:'Wenz',t:'Unter plus Sauen: Ab fünf lohnt sich der Wenz',x:'Unter',y:'Sauen',xs:[1,2,3,4],ys:[4,3,2,1,0],wahl:'2/3',
+  s:'Zwei Unter und drei Sauen reichen, zwei und zwei nicht. Mit nur einem Unter ist es auch bei vier Sauen ein Münzwurf.'},
+ geier:{n:'Geier',t:'Ober plus Sauen: Ab fünf lohnt sich der Geier',x:'Ober',y:'Sauen',xs:[1,2,3,4],ys:[4,3,2,1,0],wahl:'2/3',
+  s:'Drei Ober und zwei Sauen sind schon richtig stark. Die Ausnahme: Nur ein Ober reicht auch mit vier Sauen nicht.'}};
+let art='solo',wahl='7/2',kx=null;
+const sg=v=>{const r=Math.round(v);return r>0?'+'+r:r<0?'−'+(-r):'0'};
+const M=g=>{const v=(g.cent-g.ohne)/g.n;return{n:g.n,q:g.gewonnen/g.n,mit:g.cent/g.n,ohne:g.ohne/g.n,v,f:2*Math.sqrt(Math.max(0,g.quadrat/g.n-v*v)/(g.n-1))}};
+const farbe=m=>{if(Math.abs(m.v)<=m.f)return'background:var(--null);color:var(--ink)';
+ const p=Math.round(35+65*Math.min(1,Math.abs(m.v)/120));
+ return`background:color-mix(in oklab,var(--${m.v>0?'pos':'neg'}) ${p}%,var(--null));color:${p>70?'#fff':'var(--ink)'}`};
+function karte(){const t=T[art],d=D[art].merkmale;$('map').style.gridTemplateColumns=`4.6em repeat(${t.xs.length},1fr)`;
+ $('map').innerHTML=t.ys.map(y=>`<span>${y} ${t.y==='Sauen'&&y===1?'Sau':t.y}</span>`+t.xs.map(x=>{const g=d[x+'/'+y];if(!g||g.n<30)return'<i></i>';const m=M(g);
+  return`<button data-k="${x}/${y}" aria-pressed="${wahl===x+'/'+y}" aria-label="${x} ${t.x}, ${y} ${t.y}: ${sg(m.v)} Cent" style="${farbe(m)}">${sg(m.v)}</button>`}).join('')).join('')+'<span></span>'+t.xs.map(x=>`<span>${x}</span>`).join('');
+ $('xachse').textContent=`Anzahl ${t.x}`+(art==='solo'?' (mit Obern und Untern)':'');
+ const m=M(d[wahl]),[x,y]=wahl.split('/'),sicher=Math.abs(m.v)>m.f;
+ $('info').innerHTML=`<b>${x} ${t.x}, ${y} ${t.y==='Sauen'&&y==='1'?'Sau':t.y}: gewinnt ${Math.round(100*m.q)} %</b><p>${t.n}: ${sg(m.mit)} Cent. Ohne: ${sg(m.ohne)} Cent. ${sicher?(m.v>0?'Lohnt sich.':'Besser lassen.'):'Zu knapp für ein Urteil.'}</p><p class="mut">${m.n} Verteilungen, Unterschied auf ±${Math.round(m.f)} Cent genau</p>`}
+function punkte(){return Object.entries(D[art].punkte).map(([p,g])=>({p:+p,...M(g)})).filter(m=>m.n>=100).sort((a,b)=>a.p-b.p)}
+function kurve(){const a=punkte(),s=$('kurve'),W=s.clientWidth,H=260,l=44,r=14,o=12,u=28;if(!W)return;
+ const lo=-160,hi=160,X=p=>l+(p-a[0].p)/(a.at(-1).p-a[0].p)*(W-l-r),Y=c=>o+(hi-c)/(hi-lo)*(H-o-u);
+ const li=(k,c)=>`<path d="M${a.map(m=>X(m.p)+' '+Y(m[k])).join('L')}" fill="none" stroke="var(--${c})" stroke-width="2.5" stroke-linejoin="round"/>`;
+ let h='';for(const c of[-150,-75,0,75,150])h+=`<line x1="${l}" x2="${W-r}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--line)" stroke-width="${c?1:2}"/><text x="${l-8}" y="${Y(c)+4}" text-anchor="end">${sg(c)}</text>`;
+ for(const m of a)if(m.p%1===0)h+=`<text x="${X(m.p)}" y="${H-6}" text-anchor="middle">${m.p}</text>`;
+ h+=li('ohne','grau')+li('mit','blau');
+ if(kx!==null){const m=a[kx];h+=`<line x1="${X(m.p)}" x2="${X(m.p)}" y1="${o}" y2="${H-u}" stroke="var(--mut)"/>`+[['ohne','grau'],['mit','blau']].map(([k,c])=>`<circle cx="${X(m.p)}" cy="${Y(m[k])}" r="5" fill="var(--${c})" stroke="var(--bg)" stroke-width="2"/>`).join('')}
+ s.innerHTML=h;s.onpointermove=s.onpointerdown=e=>{const x=e.clientX-s.getBoundingClientRect().left;let b=0;a.forEach((m,i)=>{if(Math.abs(X(m.p)-x)<Math.abs(X(a[b].p)-x))b=i});kx=b;const m=a[b];$('kinfo').textContent=`${String(m.p).replace('.',',')} Punkte: gewinnt ${Math.round(100*m.q)} %, ${sg(m.mit)} statt ${sg(m.ohne)} Cent`;kurve()}}
+function alles(){const t=T[art],d=D[art],a=punkte();kx=null;
+ for(const k in T)$('t-'+k).setAttribute('aria-pressed',k===art);
+ $('titel').textContent=t.t;$('unter').textContent=t.s;$('k-mit').textContent=t.n;$('kinfo').textContent='Blattpunkte des Bots, antippen für Werte';
+ const i=a.findIndex(m=>m.v>m.f),j=a.findIndex(m=>m.v>0),A=a[j-1],B=a[j],q=Math.round(100*(A.q+(B.q-A.q)*-A.v/(B.v-A.v)));
+ $('h-kurve').textContent=`Ab etwa ${q} % Gewinnchance rechnet es sich`;
+ $('t-kurve').textContent=`Jedes zweite Spiel zu gewinnen reicht noch nicht, denn das Blatt bringt auch ohne Ansage ein paar Cent. Klar im Plus ist der Bot ab ${String(a[i].p).replace('.',',')} Blattpunkten. So ein Blatt für ${t.n} hält er nur in etwa jedem ${Math.round(d.gegeben/d.ansagewuerdig)}. Spiel.`;
+ const S=['Vorhand','Zweiter','Dritter','Geber'].map((name,i)=>({name,...M(d.sitz[i])})),mx=Math.max(...S.map(m=>m.v));
+ $('t-sitz').textContent=`Vorteil in Cent, wenn das Blatt für ${t.n} gut genug ist. Wer als Erster oder Letzter zum Stich legt, gewinnt öfter.`;
+ $('sitz').innerHTML=S.map(m=>`<div class="bar"><span>${m.name}</span><div style="--w:${(m.v/mx*45).toFixed(1)}%">${sg(m.v)} <span class="mut">gewinnt ${Math.round(100*m.q)} %</span></div></div>`).join('');
+ $('tab').innerHTML=`<tr><th>${t.x} / ${t.y}</th><th>Gewinnt</th><th>Mit</th><th>Ohne</th><th>Vorteil</th></tr>`+t.xs.flatMap(x=>[...t.ys].reverse().map(y=>x+'/'+y)).filter(k=>d.merkmale[k]?.n>=30).map(k=>{const m=M(d.merkmale[k]);return`<tr><td>${k.replace('/',' / ')}</td><td>${Math.round(100*m.q)} %</td><td>${sg(m.mit)}</td><td>${sg(m.ohne)}</td><td>${sg(m.v)}</td></tr>`}).join('');
+ karte();kurve()}
+$('map').onclick=e=>{const k=e.target.dataset.k;if(k){wahl=k;karte();$('map').querySelector(`[data-k="${k}"]`).focus()}};
+for(const k in T)$('t-'+k).onclick=()=>{art=k;wahl=T[k].wahl;alles()};
+Promise.all(Object.keys(T).map(async k=>{const r=await fetch(k+'.json');if(!r.ok)throw r.status;D[k]=await r.json()})).then(()=>{alles();new ResizeObserver(kurve).observe($('kurve'))}).catch(()=>{$('unter').textContent='Die Daten konnten nicht geladen werden. Bitte die Seite neu laden.'});
+}
+</script></body></html>

@@ -1,0 +1,111 @@
+// Lohnt sich ein Solo? Jede Kartenverteilung wird zweimal gespielt: einmal mit erzwungenem Solo,
+// einmal ohne (der Bot darf dann nur Sauspiel oder weiter). Der Unterschied zeigt, was das Solo wirklich bringt.
+// Ausgespielt wird von Regel-Bots, die wie immer nur ihre eigene Sicht bekommen.
+import { DECK, geben, zufall } from './karten.js';
+import { ansagbar } from './regeln.js';
+import { regelnMit } from './konfig.js';
+import { Spiel, spieleDurch } from './spiel.js';
+import { REGEL_SPIELWEISE, regelBot } from './bots/regel.js';
+import { blattpunkte } from './bots/blatt.js';
+
+export const SOLOARTEN = ['solo', 'wenz', 'geier'];
+const NIE = 999;
+const normal = regelBot();
+const ohneSolo = regelBot({ spielweise: { schwellen: { solo: NIE, wenz: NIE, geier: NIE, fwenz: NIE, tout: NIE } } });
+// Klopfen bleibt aus: Es würde beide Seiten des Vergleichs verdoppeln und nur Rauschen bringen.
+const OHNE_KLOPFEN = { klopfen: { an: false } };
+
+/** Platz 0 bis 3 = Sitz ab Vorhand (Geber ist immer Platz 3). */
+function mitSpiel(haende, platz, spiel) {
+  const passt = (s, o) => (s.phase === 'ansage' ? o.find((x) => x.art === 'weiter') : normal(s, o));
+  const sagtAn = (s, o) => (s.phase === 'ansage' ? { art: 'spiel', spiel } : normal(s, o));
+  const e = spieleDurch(new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN }), [0, 1, 2, 3].map((p) => (p === platz ? sagtAn : passt)));
+  return { cent: e.betraege[platz], gewonnen: e.gewinner.includes(platz) };
+}
+
+function ohneSpiel(haende, platz) {
+  const e = spieleDurch(new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN }), [0, 1, 2, 3].map((p) => (p === platz ? ohneSolo : normal)));
+  return e.betraege[platz];
+}
+
+/** Das beste Spiel dieser Art für ein Blatt (beim Solo also die beste Farbe). */
+export function bestesSpiel(hand, art) {
+  return ansagbar(hand, regelnMit()).filter((s) => s.art === art && !s.zusatz)
+    .reduce((a, b) => (a && blattpunkte(hand, a) >= blattpunkte(hand, b) ? a : b), null);
+}
+
+/** Was man am Tisch zählen kann. Solo: Trümpfe und Ober; Wenz/Geier: Trümpfe und Sauen. */
+export function merkmale(hand, spiel) {
+  const zahl = (f) => hand.filter(f).length;
+  const sauen = zahl((k) => k[1] === 'A' && !(spiel.art === 'solo' && k[0] === spiel.farbe));
+  if (spiel.art === 'wenz') return { x: zahl((k) => k[1] === 'U'), y: sauen };
+  if (spiel.art === 'geier') return { x: zahl((k) => k[1] === 'O'), y: sauen };
+  return { x: zahl((k) => 'OU'.includes(k[1]) || k[0] === spiel.farbe), y: zahl((k) => k[1] === 'O') };
+}
+
+const leer = () => ({ n: 0, gewonnen: 0, cent: 0, ohne: 0, quadrat: 0 });
+function zaehle(g, mit, ohne) {
+  g.n++; g.gewonnen += mit.gewonnen ? 1 : 0; g.cent += mit.cent; g.ohne += ohne; g.quadrat += (mit.cent - ohne) ** 2;
+}
+/** Mittelwerte; fehler = Standardfehler des Vorteils (etwa: um so viel kann er durch Zufall danebenliegen). */
+export function mittel({ n, gewonnen, cent, ohne, quadrat }) {
+  const vorteil = (cent - ohne) / n;
+  return {
+    n, quote: gewonnen / n, cent: cent / n, ohne: ohne / n, vorteil,
+    fehler: n > 1 ? Math.sqrt(Math.max(0, quadrat / n - vorteil ** 2) / (n - 1)) : null,
+  };
+}
+
+/** Ab hier lohnt es sich hinzuschauen, darunter ist das Spiel praktisch immer verloren. */
+const AB_PUNKTE = { solo: 8, wenz: 6, geier: 6 };
+const AB_TRUEMPFE = { solo: 5, wenz: 1, geier: 1 };
+
+/**
+ * Rohsummen für eine Spielart, nach Blattpunkten, zählbaren Merkmalen und Sitz.
+ * Jede Gruppe nimmt die ersten proGruppe passenden Blätter, egal wie gut sie sonst sind. So sind häufige
+ * Gruppen nicht unnötig teuer, und keine wird dadurch geschönt, dass schwache Blätter fehlen.
+ */
+export function soloAuswertung(art, { gegeben = 1000, proGruppe = 800, start = 1 } = {}) {
+  const schwelle = REGEL_SPIELWEISE.schwellen[art];
+  const aus = { art, gegeben, schwelle, ansagewuerdig: 0, punkte: {}, merkmale: {}, sitz: {} };
+  for (let i = 0; i < gegeben; i++) {
+    const haende = geben(zufall(start + i));
+    const platz = i % 4;
+    const hand = haende[platz];
+    const spiel = bestesSpiel(hand, art);
+    const p = Math.floor(blattpunkte(hand, spiel) * 2) / 2;
+    const m = merkmale(hand, spiel);
+    const gruppen = [];
+    if (p >= AB_PUNKTE[art]) gruppen.push(aus.punkte[p] ??= leer());
+    if (m.x >= AB_TRUEMPFE[art]) gruppen.push(aus.merkmale[`${m.x}/${m.y}`] ??= leer());
+    if (p >= schwelle) { aus.ansagewuerdig++; gruppen.push(aus.sitz[platz] ??= leer()); }
+    const offen = gruppen.filter((g) => g.n < proGruppe);
+    if (!offen.length) continue;
+    const mit = mitSpiel(haende, platz, spiel);
+    const ohne = ohneSpiel(haende, platz);
+    for (const g of offen) zaehle(g, mit, ohne);
+  }
+  return aus;
+}
+
+/** Ein bestimmtes Blatt prüfen: Die 24 fremden Karten werden immer wieder neu verteilt. */
+export function blattPruefen(hand, { sitz = 0, runden = 300, start = 1 } = {}) {
+  if (hand.length !== 8 || new Set(hand).size !== 8 || !hand.every((k) => DECK.includes(k))) {
+    throw new Error('Ein Blatt braucht 8 verschiedene Karten, z. B. "EO GO HU EU EA EZ EK GA"');
+  }
+  if (![0, 1, 2, 3].includes(sitz)) throw new Error('sitz muss 0 (Vorhand) bis 3 (Geber) sein');
+  const rnd = zufall(start);
+  const spiele = SOLOARTEN.map((art) => bestesSpiel(hand, art));
+  const summen = spiele.map(leer);
+  for (let r = 0; r < runden; r++) {
+    const rest = DECK.filter((k) => !hand.includes(k));
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    const haende = [0, 1, 2, 3].map((p) => (p === sitz ? [...hand] : rest.splice(0, 8)));
+    const ohne = ohneSpiel(haende, sitz);
+    spiele.forEach((s, i) => zaehle(summen[i], mitSpiel(haende, sitz, s), ohne));
+  }
+  return spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]) }));
+}

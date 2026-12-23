@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { bestesSpiel, blattPruefen, merkmale, mittel, soloAuswertung } from '../src/auswertung.js';
+
+const w = (s) => s.split(' ');
+
+test('Bestes Solo nimmt die starke Farbe, Merkmale zählen richtig', () => {
+  const hand = w('EO GO HU EU EA EZ EK GA');
+  assert.equal(bestesSpiel(hand, 'solo').farbe, 'E');
+  assert.deepEqual(merkmale(hand, { art: 'solo', farbe: 'E' }), { x: 7, y: 2 });
+  assert.deepEqual(merkmale(hand, { art: 'wenz' }), { x: 2, y: 2 });
+  assert.deepEqual(merkmale(hand, { art: 'geier' }), { x: 2, y: 2 });
+});
+
+test('Starkes Blatt lohnt sich, schwaches nicht', () => {
+  const stark = blattPruefen(w('EU GU HU EA EZ GA GZ HA'), { runden: 60 }).find((x) => x.spiel.art === 'wenz');
+  assert.ok(stark.quote > 0.9 && stark.vorteil > 50);
+  const schwach = blattPruefen(w('E7 E8 G7 G8 S7 S8 H7 H8'), { runden: 60 });
+  assert.ok(schwach.every((x) => x.quote < 0.05 && x.vorteil < -50));
+});
+
+test('Auswertung ist wiederholbar und hält die Gruppengröße ein', () => {
+  const opt = { gegeben: 3000, proGruppe: 20 };
+  const a = soloAuswertung('wenz', opt);
+  assert.deepEqual(a, soloAuswertung('wenz', opt));
+  const alle = [a.punkte, a.merkmale, a.sitz].flatMap((g) => Object.values(g));
+  assert.ok(alle.length > 10 && alle.every((g) => g.n > 0 && g.n <= 20 && g.gewonnen <= g.n));
+});
+
+test('Mittelwerte und Fehler: von Hand nachgerechnet', () => {
+  const m = mittel({ n: 2, gewonnen: 1, cent: 40, ohne: 20, quadrat: 30 ** 2 + 10 ** 2 });   // Unterschiede 30 und -10
+  assert.deepEqual([m.quote, m.cent, m.ohne, m.vorteil], [0.5, 20, 10, 10]);
+  assert.equal(m.fehler, 20);
+});
+
+test('Falsche Blätter werden gemeldet', () => {
+  assert.throws(() => blattPruefen(w('EO EO HU EU EA EZ EK GA')), /8 verschiedene/);
+  assert.throws(() => blattPruefen(w('EO')), /8 verschiedene/);
+});
