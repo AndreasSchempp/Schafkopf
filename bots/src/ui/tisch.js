@@ -18,7 +18,8 @@ let ansage = { art: null, tout: false };
 let sichtTeil = '';     // im Ergebnis aufgeklappt: '' | 'zettel' | 'stiche'
 let neuGefragt = false;
 
-const frisch = () => new Partie({ start: Math.floor(Math.random() * 2 ** 32) });
+// Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
+function frisch() { return new Partie({ start: Math.floor(Math.random() * 2 ** 32) }); }
 function lade() {
   try { return Partie.laden(JSON.parse(localStorage.getItem(SPEICHER))); } catch { return frisch(); }
 }

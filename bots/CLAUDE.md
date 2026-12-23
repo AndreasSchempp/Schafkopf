@@ -27,7 +27,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 3. **Regel-Bot** – fertig; spielt nach Faustregeln, Spielweise je Bot einstellbar (`REGEL_SPIELWEISE`, `CHARAKTERE`)
 4. **Solo-Auswertung** – fertig; misst, ab wann Solo, Wenz und Geier mehr bringen als Sauspiel oder weiter, mit Grafikseite
 5. **Handy-Seite** (`index.html`), in drei Schritten, nach jedem auf das Okay warten:
-   a. **Blatt-Prüfer** – fertig
+   a. **Blatt-Prüfer** – fertig, auch mit Foto (`src/ui/foto.js`)
    b. **Gegen drei Bots spielen** – umgesetzt, wartet auf Okay; der Mensch bekommt wie die Bots nur `sicht`
    c. Regeln und Spielweisen einstellen
 
@@ -38,6 +38,11 @@ Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, V
 Hausregeln stehen nur in `src/konfig.js` (`STANDARD_REGELN`); Abweichungen je Spiel: `new Spiel({ regeln: { tarife: { solo: 50 } } })`.
 Regelwerte nie im übrigen Code fest eintragen. Spielweisen sind davon getrennt und gehören zum einzelnen Bot: `regelBot({ spielweise: { mut: 1, schwellen: { solo: 12 } } })`.
 Neue Faustregeln und Schwellen immer mit `vergleich` messen (gegen die bisherige Fassung, mehrere Tausend Spiele), nicht schätzen.
+
+## Foto einlesen
+
+Claude liest das Foto über `claude.use('sample')`. Das gibt es nur auf der Claude-Seite (Artefakt, dort mit `sample: {images: true}` freigegeben),
+nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `auswerteAntwort` prüfen und dem Nutzer zum Vergleichen zeigen.
 
 ## Dateien
 

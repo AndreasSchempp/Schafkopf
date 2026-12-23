@@ -2,6 +2,7 @@
 import { DECK, FARBEN, geben, zufall } from '../karten.js';
 import { blattPruefer, merkmale, ohneAnsage } from '../auswertung.js';
 import { karte, kleineKarte } from './kartenbild.js';
+import { fehlerText, fotoLeser } from './foto.js';
 import { FN, REIHE, kartenName, ordneHand, sg, spielName } from './text.js';
 
 const $ = (i) => document.getElementById(i);
@@ -10,6 +11,9 @@ const SITZ = ['Vorhand', 'Zweiter', 'Dritter', 'Geber'];
 let hand = ['EU', 'GU', 'EA', 'EZ', 'GA', 'HA', 'S9', 'S7'];
 let sitz = 0;
 let lauf = 0;
+let unsicher = [];       // vom Foto gelesen, aber nicht ganz sicher
+let notiz = '';          // Hinweis nach dem Foto
+let lesen = null;        // läuft gerade ein Foto? Dann zum Abbrechen
 try {
   const g = JSON.parse(localStorage.getItem('sk-blatt'));
   if (Array.isArray(g?.hand) && g.hand.length <= 8 && new Set(g.hand).size === g.hand.length
@@ -22,18 +26,20 @@ function zeige() {
   hand = ordneHand(hand);
   const voll = hand.length === 8;
   $('hand').className = voll ? 'voll' : '';
-  $('hand').innerHTML = hand.map((k) => `<button class="k${voll ? '' : ' klein'}" data-k="${k}" aria-label="${kartenName(k)} entfernen">${voll ? karte(k) : kleineKarte(k)}</button>`).join('') + '<i></i>'.repeat(8 - hand.length);
-  $('hinweis').textContent = voll ? 'Zum Tauschen eine Karte antippen.'
+  $('hand').innerHTML = hand.map((k) => `<button class="k${voll ? '' : ' klein'}${unsicher.includes(k) ? ' unsicher' : ''}" data-k="${k}" aria-label="${kartenName(k)} entfernen">${voll ? karte(k) : kleineKarte(k)}</button>`).join('') + '<i></i>'.repeat(8 - hand.length);
+  const rest = voll ? 'Zum Tauschen eine Karte antippen.'
     : hand.length ? `Noch ${8 - hand.length} ${hand.length === 7 ? 'Karte' : 'Karten'} antippen.` : 'Tippe deine acht Karten an.';
-  $('wahl').hidden = voll;
-  $('ergebnis').hidden = !voll;
+  $('hinweis').textContent = lesen ? 'Claude liest dein Foto. Das dauert meist unter einer Minute …' : `${notiz}${notiz ? ' ' : ''}${rest}`;
+  $('foto').textContent = lesen ? 'Abbrechen' : 'Karten fotografieren';
+  $('wahl').hidden = voll || !!lesen;
+  $('ergebnis').hidden = !voll || !!lesen;
   $('wahl').innerHTML = FARBEN.map((f) => `<p class="name">${FN[f]}</p><div class="reihe">${REIHE.map((w) => {
     const k = f + w;
     return `<button class="k" id="w-${k}" data-k="${k}" aria-pressed="${hand.includes(k)}" aria-label="${kartenName(k)}">${kleineKarte(k)}</button>`;
   }).join('')}</div>`).join('');
   $('sitz').innerHTML = SITZ.map((n, i) => `<button id="s-${i}" data-s="${i}" aria-pressed="${i === sitz}">${n}</button>`).join('');
   lauf++;
-  if (voll) rechne(lauf);
+  if (voll && !lesen) rechne(lauf);
 }
 
 const zahl = (n, ein, viele) => `${n} ${n === 1 ? ein : viele}`;
@@ -96,25 +102,67 @@ function male(e, ruf, n) {
   }).join('') + `<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
 }
 
+/** Jede Eingabe von Hand geht vor: laufendes Foto abbrechen, Hinweis weg. */
+function vonHand() { lesen?.abort(); lesen = null; notiz = ''; }
+
 $('wahl').onclick = (ev) => {
   const k = ev.target.closest('[data-k]')?.dataset.k;
   if (!k) return;
+  vonHand();
   hand = hand.includes(k) ? hand.filter((x) => x !== k) : [...hand, k];
   zeige();
   if (hand.length < 8) $(`w-${k}`).focus({ preventScroll: true }); else scrollTo({ top: 0 });
 };
 $('hand').onclick = (ev) => {
   const k = ev.target.closest('[data-k]')?.dataset.k;
-  if (k) { hand = hand.filter((x) => x !== k); zeige(); }
+  if (k) { vonHand(); unsicher = unsicher.filter((x) => x !== k); hand = hand.filter((x) => x !== k); zeige(); }
 };
 $('sitz').onclick = (ev) => {
   const s = ev.target.closest('[data-s]')?.dataset.s;
   if (s) { sitz = Number(s); zeige(); $(`s-${s}`).focus({ preventScroll: true }); }
 };
-$('leer').onclick = () => { hand = []; zeige(); };
-$('wuerfeln').onclick = () => { [hand] = geben(zufall(Math.floor(Math.random() * 2 ** 32))); zeige(); };
+$('leer').onclick = () => { vonHand(); unsicher = []; hand = []; zeige(); };
+$('wuerfeln').onclick = () => { vonHand(); unsicher = []; [hand] = geben(zufall(Math.floor(Math.random() * 2 ** 32))); zeige(); };
+
+/* ---------- Foto ---------- */
+
+let leser = null;
+fotoLeser().then((l) => {
+  if (!l) return;                                  // außerhalb von Claude bleibt der Knopf verborgen
+  leser = l;
+  $('bild').accept = l.typen;
+  $('fotozeile').hidden = false;
+});
+
+$('foto').onclick = () => { if (lesen) { vonHand(); zeige(); } else $('bild').click(); };
+
+$('bild').onchange = async () => {
+  const [bild] = $('bild').files;
+  $('bild').value = '';                            // sonst löst dasselbe Foto kein zweites Mal aus
+  if (!bild || !leser) return;
+  vonHand();
+  const abbruch = new AbortController();
+  lesen = abbruch;
+  zeige();
+  try {
+    const e = await leser.lies(bild, abbruch.signal);
+    if (lesen !== abbruch) return;                 // inzwischen abgebrochen oder von Hand geändert
+    if (e.karten.length) {
+      hand = e.karten;
+      unsicher = e.unsicher;
+      notiz = e.zuViele ? 'Ich habe mehr als acht Karten gesehen und die ersten acht genommen. Bitte genau vergleichen.'
+        : e.unsicher.length ? 'Bitte vergleichen: Bei den orange umrandeten Karten bin ich unsicher.'
+          : `${e.karten.length === 1 ? 'Eine Karte' : `${e.karten.length} Karten`} erkannt. Bitte kurz vergleichen.`;
+    } else notiz = 'Ich habe keine Karten erkannt. Mehr Licht hilft, und alle Ecken sollten zu sehen sein.';
+  } catch (f) {
+    if (lesen !== abbruch) return;
+    notiz = fehlerText(f?.code);
+  }
+  lesen = null;
+  zeige();
+};
 
 /** Beim Öffnen des Reiters. Vorher wird nicht gerechnet, das spart Akku. */
 export function oeffne() { zeige(); }
 /** Beim Verlassen des Reiters: laufende Rechnung stoppen. */
-export function schliesse() { lauf++; }
+export function schliesse() { vonHand(); lauf++; }

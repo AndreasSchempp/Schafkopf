@@ -73,3 +73,5 @@ tfoot td{font-weight:700}.stiche div{display:grid;grid-template-columns:repeat(4
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 #hand.voll{display:flex;padding:0;margin-block:12px;min-height:150px}
+#fotozeile{margin-bottom:8px}#fotozeile button{background:#f0cf6b;color:#2a2107;border-color:#f0cf6b}
+.unsicher svg{outline:3px solid #f0a020;border-radius:6px}
