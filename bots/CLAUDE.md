@@ -18,6 +18,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 - `sicht` enthält die eigene Hand und was offen am Tisch liegt. Neue Felder dort nur mit Test in `tests/spiel.test.js`.
 - Auch indirekt nichts verraten: Der Partner im Sauspiel bleibt geheim, bis die Rufsau liegt; Bots tauschen untereinander nichts aus.
 - Auch die Oberfläche verrät nichts: Ein „Weiter“ auf die Stoßfrage wird nie angezeigt (`Partie.schritt`), sonst sähe man, wer Gegner ist.
+- Einzige Ausnahme ist der Löser für die Rätsel (`src/loeser.js`): Dort liegen alle Karten auch für den Menschen offen. Bots und Spieltisch dürfen ihn nie benutzen (Test in `tests/raetsel.test.js`).
 - Die Startzahl des Mischens gehört nicht in die Sicht (daraus ließen sich alle Karten berechnen).
 
 ## Etappen
@@ -26,10 +27,11 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 2. **Zufalls-Bot** – fertig; würfelt unter den erlaubten Aktionen, dient als Vergleich
 3. **Regel-Bot** – fertig; spielt nach Faustregeln, Spielweise je Bot einstellbar (`REGEL_SPIELWEISE`, `CHARAKTERE`)
 4. **Solo-Auswertung** – fertig; misst, ab wann Solo, Wenz und Geier mehr bringen als Sauspiel oder weiter, mit Grafikseite
-5. **Handy-Seite** (`index.html`), in drei Schritten, nach jedem auf das Okay warten:
+5. **Handy-Seite** (`index.html`), in vier Schritten, nach jedem auf das Okay warten:
    a. **Blatt-Prüfer** – fertig, auch mit Foto (`src/ui/foto.js`)
    b. **Gegen drei Bots spielen** – umgesetzt, wartet auf Okay; der Mensch bekommt wie die Bots nur `sicht`
-   c. Regeln und Spielweisen einstellen
+   c. **Rätsel** – umgesetzt, wartet auf Okay; Endspiele mit offenen Karten und genau einer richtigen Karte
+   d. Regeln und Spielweisen einstellen
 
 Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
 
@@ -62,8 +64,11 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
 | `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
-| `src/ui/text.js`: `seiten`, `teamText` | Wer spielt mit wem, nur aus der eigenen Sicht |
+| `src/ui/text.js`: `seiten`, `teams` | Wer spielt mit wem, nur aus der eigenen Sicht |
 | `src/ui/koepfe.js`, `schrift/` | Porträts der Mitspieler, mitgelieferte Schriften (gehen auch ohne Netz) |
+| `src/loeser.js` | Rechnet Endspiele mit offenen Karten vollständig durch (nur für Rätsel) |
+| `raetsel-bauen.js`, `src/raetsel-daten.js` | Sucht Rätsel in Bot-Spielen; die 60 fertigen Rätsel. Neu bauen ändert die Nummern und damit den Fortschritt der Nutzer |
+| `src/ui/raetsel.js`, `src/ui/tempo.js`, `tisch.css` | Reiter Rätsel, gemeinsames Tempo, runder Tisch |
 | `src/ui/sprueche.js` | Stammtisch-Sprüche der Bots, reagieren nur auf offen Sichtbares |
 | `src/ui/tisch.js`, `pruefer.js`, `seite.js`, `text.js` | Spieltisch, Blatt-Prüfer, Reiter, Namen und Sätze |
 | `index.html`, `stil.css` | Handy-Seite; läuft im Browser direkt mit `src/`, ohne Build. Prüfen bei 360 px Breite, hell und dunkel |

@@ -3,12 +3,11 @@ import { FARBEN } from '../karten.js';
 import { Partie } from '../partie.js';
 import { karte } from './kartenbild.js';
 import { KOEPFE } from './koepfe.js';
+import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
-import { FN, SPIELER, ergebnisText, kartenName, ordneHand, seiten, sg, spielName, teamText } from './text.js';
+import { FN, SPIELER, ergebnisText, kartenName, ordneHand, seiten, sg, spielName, teams } from './text.js';
 
 const $ = (i) => document.getElementById(i);
-const TEMPO = { bot: 480, stich: 1150 };        // Millisekunden je Bot-Zug und je liegendem Stich
-const LESEPAUSE = 1300;                         // so viel länger, wenn gerade ein Spruch gefallen ist
 const RUHE = 6;                                 // so viele Karten lang redet danach niemand
 const SPEICHER = 'sk-partie';
 const TIPPEN = 'sk-tippen';
@@ -20,6 +19,7 @@ let sagt = {};          // Sprechblasen: Platz -> Text
 let blase = null;       // Stammtisch-Spruch: { platz, text, rest }, bleibt für "rest" weitere Karten stehen
 const schon = [];       // zuletzt gesagte Sprüche, damit sich nichts gleich wiederholt
 let pause = 0;          // einmalige Lesepause nach einem neuen Spruch
+let kunde = null;       // eben klar geworden, wer zusammenspielt: { text, rest }
 let ruhe = 0;           // Karten, bis wieder jemand reden darf
 let halt = null;        // eben fertiger Stich, der noch kurz liegen bleibt
 let gewaehlt = null;    // angetippte Karte (nur bei 2x tippen)
@@ -49,21 +49,37 @@ function weiter() {
   if (!offen) return;
   const extra = pause;
   pause = 0;
-  if (halt) { uhr = setTimeout(() => { halt = null; weiter(); }, TEMPO.stich + extra); return; }
+  if (halt) { uhr = setTimeout(() => { halt = null; weiter(); }, tempo().stich + extra); return; }
   if (partie.fertig || partie.dran) return;
   uhr = setTimeout(() => {
-    const vorher = partie.stand().sicht.stiche.length;
+    const davor = partie.stand().sicht;
+    const vorher = davor.stiche.length;
     const e = partie.schritt();
     if (e) melde(e);
     merkeStich(vorher);
     if (e?.aktion.art === 'karte') rede();
+    merkeTeams(davor);
     weiter();
-  }, TEMPO.bot + extra);
+  }, tempo().bot + extra);
 }
 
 function merkeStich(vorher) {
   const { stiche } = partie.stand().sicht;
   if (stiche.length > vorher) halt = stiche.at(-1);
+}
+
+/** Vergleicht vorher und nachher: Steht das Spiel jetzt fest oder ist der Partner aufgeflogen? Dann kurz innehalten. */
+function merkeTeams(vorher) {
+  const { sicht } = partie.stand();
+  if (kunde && --kunde.rest <= 0) kunde = null;
+  if (!sicht.spiel || sicht.ergebnis) return;
+  if (!vorher.spiel) { pause = tempo().lesen; return; }
+  const jetzt = seiten(sicht);
+  if (!seiten(vorher).includes(null) || jetzt.includes(null)) return;
+  const partner = [0, 1, 2, 3].find((p) => p !== sicht.spieler && jetzt[p] === jetzt[sicht.spieler]);
+  const [a, b] = [sicht.spieler, partner].sort();
+  kunde = { text: a === 0 ? `Aufgedeckt: Du und ${SPIELER[b]} gehört zusammen!` : `Aufgedeckt: ${SPIELER[a]} und ${SPIELER[b]} gehören zusammen!`, rest: 3 };
+  pause = tempo().lesen;
 }
 
 /** Nach jeder Karte: alten Spruch ablaufen lassen, vielleicht fällt jemandem ein neuer ein. */
@@ -72,7 +88,7 @@ function rede() {
   const { sicht } = partie.stand();
   if (--ruhe > 0 && !sicht.ergebnis) return;
   const neu = spruch(sicht, { schon });
-  if (neu) { blase = { ...neu, rest: 4 }; pause = LESEPAUSE; ruhe = RUHE; }
+  if (neu) { blase = { ...neu, rest: 4 }; pause = tempo().lesen; ruhe = RUHE; }
 }
 
 function melde({ platz, aktion }) {
@@ -85,7 +101,8 @@ function melde({ platz, aktion }) {
 }
 
 function handle(aktion) {
-  const vorher = partie.stand().sicht.stiche.length;
+  const davor = partie.stand().sicht;
+  const vorher = davor.stiche.length;
   gewaehlt = null;
   ansage = { art: null, tout: false };
   partie.zug(aktion).forEach(melde);
@@ -93,6 +110,7 @@ function handle(aktion) {
   if (aktion.art !== 'karte' || !stossVonBot) melde({ platz: 0, aktion });
   merkeStich(vorher);
   if (aktion.art === 'karte') rede();
+  merkeTeams(davor);
   sichere();
   weiter();
 }
@@ -106,8 +124,9 @@ function zeige() {
   $('tuch').hidden = fertig;
   $('fertig').hidden = !fertig;
   $('faecher').hidden = fertig;
-  $('tippen').hidden = fertig || ['klopfen', 'ansage'].includes(s.sicht.phase);
-  $('tippen').innerHTML = `Karte legen: <b>${zweimal ? '2x' : '1x'} tippen</b> <u>ändern</u>`;
+  $('wie').hidden = fertig || ['klopfen', 'ansage'].includes(s.sicht.phase);
+  $('tippen').innerHTML = `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`;
+  $('tempo').innerHTML = `Tempo: <b>${tempoName()}</b>`;
   $('aktion').innerHTML = s.dran && !halt ? aktionen(s) : '';
   if (fertig) { zeigeErgebnis(s); return; }
   $('meldung').innerHTML = meldung(s);
@@ -120,19 +139,21 @@ function zeigeFilz(s) {
   const voll = stich.karten.length === 4;
   const am = halt || s.fertig ? null : s.dran ? 0 : sicht.phase === 'karte' ? (stich.von + stich.karten.length) % 4 : null;
   const team = seiten(sicht);
+  const farbe = (p) => (!sicht.spiel || sicht.spiel.art === 'ramsch' ? '' : { true: ' mit', false: ' gegen', null: ' offen' }[team[p]]);
   const frei = s.dran && !halt && !!sicht.spiel;      // Platzhalter für meine Karte
   const saldo = halt && s.fertig ? s.saldo.map((x, i) => x - sicht.ergebnis.betraege[i]) : s.saldo;
-  $('filz').className = ['klopfen', 'ansage'].includes(sicht.phase) ? 'flach' : '';
+  $('filz').parentElement.classList.toggle('stich', !!halt);
+  $('filz').className = ['klopfen', 'ansage'].includes(sicht.phase) ? 'filz flach' : 'filz';
   $('filz').innerHTML = SPIELER.map((n, p) => {
     const rolle = sicht.spiel ? (p === 0 || sicht.spiel.art === 'ramsch' ? '' : { true: 'mit dir', false: 'gegen dich', null: 'noch offen' }[team[p]])
       : sicht.klopfer === p ? 'klopft' : p === s.geber ? 'Geber' : p === sicht.vorhand ? 'Vorhand' : '';
     const st = sicht.stiche.filter((x) => x.gewinner === p).length;
-    return `<div class="platz p${p}${!sicht.spiel || sicht.spiel.art === 'ramsch' ? '' : { true: ' mit', false: ' gegen', null: ' offen' }[team[p]]}${am === p ? ' am' : ''}">${KOEPFE[p]}${sicht.spieler === p ? '<span class="sp">spielt</span>' : ''}${st ? `<span class="st" role="img" aria-label="${st} ${st === 1 ? 'Stich' : 'Stiche'}">${st}</span>` : ''}<b>${n}</b>${sg(saldo[p])} Cent<small>${rolle || '&nbsp;'}</small></div>`;
+    return `<div class="platz p${p}${farbe(p)}${am === p ? ' am' : ''}"><span class="kw">${KOEPFE[p]}${sicht.spieler === p ? '<span class="sp">spielt</span>' : ''}${st ? `<span class="st" role="img" aria-label="${st} ${st === 1 ? 'Stich' : 'Stiche'}">${st}</span>` : ''}</span><span class="pt"><b>${n}</b>${sg(saldo[p])} Cent${rolle ? `<small>${rolle}</small>` : ''}</span></div>`;
   }).join('')
     + (frei ? `<div class="lage l0 frei" aria-hidden="true">${gewaehlt ? 'Nochmal tippen' : 'Du bist dran'}</div>` : '')
     + stich.karten.map((k, i) => {
       const p = (stich.von + i) % 4;
-      return `<div class="lage l${p}${voll && stich.gewinner === p ? ' gewinnt' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>`;
+      return `<div class="lage l${p}${farbe(p)}${voll && stich.gewinner === p ? ' gewinnt' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>`;
     }).join('')
     + Object.entries(sagt).filter(([p]) => !(frei && p === '0')).map(([p, t]) => `<div class="sagt l${p}" style="z-index:3;--p:${p}">${t}</div>`).join('')
     + (blase && !s.sicht.ergebnis?.neuGeben ? `<div class="spruch s${blase.platz}"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : '')
@@ -141,7 +162,11 @@ function zeigeFilz(s) {
 
 function meldung(s) {
   const { sicht } = s;
-  const team = sicht.spiel ? `<span class="team">${teamText(sicht)}</span>` : '';
+  const t = teams(sicht);
+  const team = t ? `<span class="teams"><span class="wir">${t.wir}</span>gegen<span class="die">${t.die}</span></span>${t.notiz ? `<small>${t.notiz}</small>` : ''}`
+    : sicht.spiel ? '<span>Jeder gegen jeden: wenig Augen gewinnen</span>' : '';
+  const dran = !s.dran ? '' : gewaehlt ? `Nochmal tippen legt ${kartenName(gewaehlt)}.` : 'Du bist dran.';
+  if (kunde) return `<b class="kunde">${kunde.text}</b>${team}<span class="nurvor"> ${dran}</span>`;
   if (halt) return `<b>${SPIELER[halt.gewinner]} ${halt.gewinner === 0 ? 'machst' : 'macht'} den Stich</b>${team}`;
   if (sicht.phase === 'klopfen') return s.dran ? 'Du siehst erst vier Karten. Klopfen verdoppelt, aber dann musst du spielen, wenn alle passen.' : 'Wer klopft?';
   if (sicht.phase === 'ansage') {
@@ -149,7 +174,6 @@ function meldung(s) {
     return s.optionen.some((o) => o.art === 'weiter') ? 'Was spielst du?' : 'Du hast geklopft und alle haben gepasst: Du musst spielen.';
   }
   const zusatz = [sicht.klopfer !== null && 'geklopft', sicht.stoss !== null && 'Stoß', sicht.retour !== null && 'Retour'].filter(Boolean);
-  const dran = !s.dran ? '' : gewaehlt ? `Nochmal tippen legt ${kartenName(gewaehlt)}.` : 'Du bist dran.';
   return `<b>${spielName(sicht.spiel)}${zusatz.length ? ` (${zusatz.join(', ')})` : ''}</b>${team}<span class="nurvor"> ${dran}</span>`;
 }
 
@@ -214,6 +238,8 @@ $('faecher').onclick = (ev) => {
   $(`h-${k}`).focus({ preventScroll: true });
 };
 
+$('tempo').onclick = () => { naechstesTempo(); zeige(); };
+
 $('tippen').onclick = () => {
   zweimal = !zweimal;
   gewaehlt = null;
@@ -241,7 +267,7 @@ $('fertig').onclick = (ev) => {
   if (id === 'f-stiche') { sichtTeil = sichtTeil === 'stiche' ? '' : 'stiche'; zeige(); return; }
   if (id === 'f-neu' && !neuGefragt) { neuGefragt = true; zeige(); return; }
   if (id === 'f-neu') { partie = frisch(); neuGefragt = false; } else partie.naechstes({ ueberKreuz: id === 'f-kreuz' });
-  sagt = {}; blase = null; pause = 0; ruhe = 0; halt = null; gewaehlt = null; sichtTeil = '';
+  sagt = {}; blase = null; kunde = null; pause = 0; ruhe = 0; halt = null; gewaehlt = null; sichtTeil = '';
   sichere();
   weiter();
   scrollTo(0, 0);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seiten, teamText } from '../src/ui/text.js';
+import { seiten, teams } from '../src/ui/text.js';
 import { Spiel } from '../src/spiel.js';
 import { regelBot } from '../src/bots/regel.js';
 
@@ -11,14 +11,14 @@ const s = (x) => ({ ...basis, spiel: sau, ...x });
 test('Mannschaften im Sauspiel, vor und nach der Rufsau', () => {
   const gegner = s({ spieler: 1, binPartei: false });
   assert.deepEqual(seiten(gegner), [true, false, null, null]);
-  assert.equal(teamText(gegner), 'Du gegen Resi und wer die Gras-Sau hat');
+  assert.deepEqual(teams(gegner), { wir: 'Du + Partner', die: 'Resi + ?', notiz: '? hat die Gras-Sau' });
   const partner = s({ spieler: 1, binPartei: true });
   assert.deepEqual(seiten(partner), [true, true, false, false]);
-  assert.equal(teamText(partner), 'Heimlich: du und Resi gegen Xaver und Vroni');
+  assert.deepEqual(teams(partner), { wir: 'Du + Resi', die: 'Xaver + Vroni', notiz: 'Nur du weißt es: Du hast die Gras-Sau.' });
   const spieler = s({ spieler: 0, binPartei: true });
   assert.deepEqual(seiten(spieler), [true, null, null, null]);
-  assert.equal(teamText(spieler), 'Du und wer die Gras-Sau hat');
-  assert.equal(teamText(s({ spieler: 1, binPartei: false, partei: [1, 3] })), 'Du und Xaver gegen Resi und Vroni');
+  assert.equal(teams(spieler).wir, 'Du + ?');
+  assert.deepEqual(teams(s({ spieler: 1, binPartei: false, partei: [1, 3] })), { wir: 'Du + Xaver', die: 'Resi + Vroni', notiz: '' });
 });
 
 test('Wer Stoß gibt, ist Gegner des Spielers: Dann steht der Rest fest', () => {
@@ -26,11 +26,11 @@ test('Wer Stoß gibt, ist Gegner des Spielers: Dann steht der Rest fest', () => 
 });
 
 test('Andere Spielarten', () => {
-  const x = (art, spieler, binPartei, partei) => teamText({ ...basis, spiel: { art, farbe: '', zusatz: '' }, spieler, binPartei, partei });
-  assert.equal(x('wenz', 0, true, [0]), 'Du allein gegen alle');
-  assert.equal(x('wenz', 2, false, [2]), 'Xaver allein gegen euch drei');
-  assert.equal(x('kreuz', null, true, [0, 2]), 'Du und Xaver gegen Resi und Vroni');
-  assert.match(x('ramsch', null, false, []), /Jeder gegen jeden/);
+  const x = (art, spieler, binPartei, partei) => teams({ ...basis, spiel: { art, farbe: '', zusatz: '' }, spieler, binPartei, partei });
+  assert.deepEqual(x('wenz', 0, true, [0]), { wir: 'Du allein', die: 'Resi, Xaver, Vroni', notiz: '' });
+  assert.equal(x('wenz', 2, false, [2]).die, 'Xaver allein');
+  assert.equal(x('kreuz', null, true, [0, 2]).wir, 'Du + Xaver');
+  assert.equal(x('ramsch', null, false, []), null);
 });
 
 test('Angezeigte Mannschaften stimmen in 400 echten Spielen immer', () => {
@@ -43,7 +43,7 @@ test('Angezeigte Mannschaften stimmen in 400 echten Spielen immer', () => {
       const p = sp.amZug;
       sp.zug(p, bot(sp.sicht(p), sp.optionen()));
       const x = sp.sicht(0);
-      if (x.spiel && !x.ergebnis) { bilder.push(seiten(x)); teamText(x); }
+      if (x.spiel && !x.ergebnis) { bilder.push(seiten(x)); teams(x); }
     }
     const { spiel, partei } = sp.sicht(0);
     if (!spiel || spiel.art === 'ramsch' || spiel.zusatz === 'sie') continue;

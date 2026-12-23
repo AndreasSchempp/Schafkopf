@@ -2,19 +2,30 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Schafkopf mit Bots</title>
-<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Wirtshaustisch mit grünem Tuch und Holz, gezeichnetes bayerisches Blatt.">
+<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu 60 Rätsel mit offenen Karten, bei denen genau eine Karte zum Ziel führt, und ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Wirtshaustisch mit grünem Tuch und Holz, gezeichnetes bayerisches Blatt.">
 <link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="tisch.css">
 </head><body>
 <div id="symbole"></div>
 <div id="spielen">
 <div id="tuch">
 <div id="filz"></div>
-<div id="meldung" aria-live="polite">Karten werden gemischt …</div>
+<div id="meldung" class="meldung" aria-live="polite">Karten werden gemischt …</div>
 </div>
-<div id="fertig" hidden></div>
-<div id="aktion"></div>
-<div id="faecher" aria-label="Deine Karten"></div>
-<button id="tippen"></button>
+<div id="fertig" class="fertig" hidden></div>
+<div id="aktion" class="aktion"></div>
+<div id="faecher" class="faecher" aria-label="Deine Karten"></div>
+<div id="wie" class="wie"><button id="tippen"></button><button id="tempo"></button></div>
+</div>
+<div id="raetsel" hidden>
+<div class="seg" id="rstufe" role="group" aria-label="Schwierigkeit"></div>
+<div id="rspiel">
+<div><div id="rfilz" class="filz"></div></div>
+<div id="rmeldung" class="meldung" aria-live="polite"></div>
+<div id="raktion" class="aktion"></div>
+<div id="rhand" class="faecher" aria-label="Deine Karten"></div>
+</div>
+<div id="rloesung" class="fertig" hidden></div>
 </div>
 <div id="blatt" hidden>
 <header>
@@ -40,6 +51,6 @@
 <p>Beim Solo prüft der Bot nur die Farbe, die er für die beste hält. Gute Spieler holen aus knappen Blättern mehr heraus. Gerechnet wird auf deinem Gerät.</p>
 <p>Ein Foto deiner Karten geht zum Lesen an Claude und zählt zu deinem Claude-Kontingent. Die Seite speichert das Foto nicht.</p></details></footer>
 </div>
-<nav id="reiter" aria-label="Bereich"><button id="r-spielen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="10" height="15" rx="2" transform="rotate(-10 9 12)"/><rect x="10" y="4" width="10" height="15" rx="2" transform="rotate(10 15 12)"/></svg>Spielen</button><button id="r-blatt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>Blatt prüfen</button></nav>
+<nav id="reiter" aria-label="Bereich"><button id="r-spielen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="10" height="15" rx="2" transform="rotate(-10 9 12)"/><rect x="10" y="4" width="10" height="15" rx="2" transform="rotate(10 15 12)"/></svg>Spielen</button><button id="r-raetsel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300"/><circle cx="12" cy="12" r="9.500"/><path d="M12 17.500v.1"/></svg>Rätsel</button><button id="r-blatt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg>Blatt prüfen</button></nav>
 <script type="module" src="src/ui/seite.js"></script>
 </body></html>

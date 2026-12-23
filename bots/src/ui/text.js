@@ -47,19 +47,19 @@ export function seiten(sicht) {
   return s;
 }
 
-/** Die Mannschaften in einem Satz, aus der Sicht von Platz 0. */
-export function teamText(sicht) {
+/** Die zwei Mannschaften aus meiner Sicht: { wir, die, notiz }; null, wenn jeder für sich spielt. "?" = noch geheim. */
+export function teams(sicht) {
   const { spiel, spieler, partei } = sicht;
-  if (spiel.art === 'ramsch') return 'Jeder gegen jeden: wenig Augen gewinnen';
+  if (!spiel || spiel.art === 'ramsch') return null;
   const s = seiten(sicht);
-  const namen = (x) => und(SPIELER.filter((_, p) => s[p] === x));
+  const namen = (x) => SPIELER.filter((_, p) => s[p] === x);
   if (!s.includes(null)) {
-    if (spiel.art !== 'kreuz' && spiel.art !== 'sau') return spieler === 0 ? 'Du allein gegen alle' : `${SPIELER[spieler]} allein gegen euch drei`;
+    const allein = (l) => (l.length === 1 ? `${l[0]} allein` : l.length === 2 ? l.join(' + ') : l.join(', '));
     const heimlich = spiel.art === 'sau' && !partei && sicht.binPartei && spieler !== 0;
-    return `${heimlich ? 'Heimlich: du' : 'Du'} und ${namen(true).replace('Du und ', '')} gegen ${namen(false)}`;
+    return { wir: allein(namen(true)), die: allein(namen(false)), notiz: heimlich ? `Nur du weißt es: Du hast die ${FN[spiel.farbe]}-Sau.` : '' };
   }
-  const sau = `wer die ${FN[spiel.farbe]}-Sau hat`;
-  return spieler === 0 ? `Du und ${sau}` : `Du gegen ${SPIELER[spieler]} und ${sau}`;
+  const notiz = `? hat die ${FN[spiel.farbe]}-Sau`;
+  return spieler === 0 ? { wir: 'Du + ?', die: 'die anderen zwei', notiz } : { wir: 'Du + Partner', die: `${SPIELER[spieler]} + ?`, notiz };
 }
 
 const und = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l.at(-1)}`);

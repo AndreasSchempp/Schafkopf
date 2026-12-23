@@ -2,8 +2,9 @@
 import { symbole } from './kartenbild.js';
 import * as tisch from './tisch.js';
 import * as pruefer from './pruefer.js';
+import * as raetsel from './raetsel.js';
 
-const REITER = { spielen: tisch, blatt: pruefer };
+const REITER = { spielen: tisch, raetsel, blatt: pruefer };
 let offen = null;
 
 function wechsle() {
