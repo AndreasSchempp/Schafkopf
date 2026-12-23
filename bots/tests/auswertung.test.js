@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bestesSpiel, blattPruefen, blattPruefer, merkmale, mittel, ohneAnsage, soloAuswertung } from '../src/auswertung.js';
+import { regelBot } from '../src/bots/regel.js';
+import { Spiel } from '../src/spiel.js';
+import { ansagerunde, bestesSpiel, blattPruefen, blattPruefer, merkmale, mittel, ohneAnsage, soloAuswertung } from '../src/auswertung.js';
 
 const w = (s) => s.split(' ');
 
@@ -43,7 +45,7 @@ test('Schrittweise geprüft ergibt dasselbe wie in einem Rutsch', () => {
   const p = blattPruefer(hand, { sitz: 2, start: 9 });
   for (let i = 0; i < 25; i++) p.runde();
   assert.deepEqual(p.ergebnis(), blattPruefen(hand, { sitz: 2, start: 9, runden: 25 }));
-  assert.equal(p.ergebnis()[0].n, 25);
+  assert.equal(p.gesamt().n, 25);
 });
 
 test('Ohne Solo: gutes Blatt ruft eine Sau, schwaches sagt weiter', () => {
@@ -78,9 +80,42 @@ test('Rufen gegen weiter: Runden mit fremdem Spiel zählen extra', () => {
   assert.equal(r.ruf.art, 'sau');
   assert.ok(r.n < 300 && r.n + Math.round(r.fremd.anteil * 300) === 300);
   const gesamt = r.cent * (1 - r.fremd.anteil) + r.fremd.cent * r.fremd.anteil;
-  assert.ok(Math.abs(gesamt - p.ergebnis()[0].ohne) < 1e-9);
+  assert.ok(Math.abs(gesamt - p.gesamt().ohne) < 1e-9);
   assert.ok(r.cent > 0 && r.fremd.cent < 0);
   const nichts = blattPruefer(w('E7 E8 G7 G8 S7 S8 H7 H8'));
   nichts.runde();
   assert.equal(nichts.rufen(), null);
+});
+
+test('Ansagerunde: vorher belegt, überboten, bekommen, Ramsch', () => {
+  const nix = [w('E7 E8 G7 G8 S7 S8 H7 E9'), w('EZ EK GZ GK SZ SK H8 G9')];
+  const mitte = w('HO SU HZ HK H9 GA S9 SA');
+  const wenz = w('EU GU HU EA HA EO GO SO');
+  const wer = (s) => ansagerunde(s.haende, s.platz, s.spiel);
+  const geier = { art: 'geier', farbe: '', zusatz: '' };
+  const wz = { art: 'wenz', farbe: '', zusatz: '' };
+  assert.equal(wer({ haende: [wenz, nix[0], nix[1], mitte], platz: 0, spiel: wz }), 'ich');
+  const stark = [wenz, mitte, nix[0], nix[1]];                       // Vorhand sagt selbst etwas Hohes an
+  const ansage = regelBot()(new Spiel({ haende: stark, regeln: { klopfen: { an: false } } }).sicht(0), new Spiel({ haende: stark, regeln: { klopfen: { an: false } } }).optionen()).spiel.art;
+  assert.ok(['wenz', 'geier', 'solo'].includes(ansage));
+  assert.equal(wer({ haende: stark, platz: 1, spiel: geier }), 'vorher');
+  assert.equal(wer({ haende: [mitte, wenz, nix[0], nix[1]], platz: 0, spiel: { art: 'sau', farbe: 'E', zusatz: '' } }), 'vorher');   // nicht rufbar, also nie gesagt
+  assert.equal(wer({ haende: [nix[0], wenz, mitte, nix[1]], platz: 0, spiel: { art: 'sau', farbe: 'E', zusatz: '' } }), 'nachher');
+  assert.equal(wer({ haende: [nix[0], wenz, mitte, nix[1]], platz: 0 }), 'nachher');
+  assert.equal(wer({ haende: [nix[0], wenz, mitte, nix[1]], platz: 3 }), 'vorher');
+});
+
+test('Ans Spiel kommen: Die Position zählt', () => {
+  const hand = w('HO SU HZ HK H9 GZ GK S9');
+  const weg = [0, 1, 2, 3].map((sitz) => {
+    const p = blattPruefer(hand, { sitz });
+    for (let i = 0; i < 150; i++) p.runde();
+    for (const x of p.ergebnis()) assert.ok(Math.abs(x.weg.ich + x.weg.vorher + x.weg.nachher - 1) < 1e-9 && x.weg.ich * 150 - x.n < 1e-9);
+    const r = p.rufen();
+    assert.ok(Math.abs(r.weg.ich * 150 - r.n) < 1e-9, 'Ansagerunde und ausgespielte Runden passen zusammen');
+    return r.weg;
+  });
+  assert.equal(weg[0].vorher, 0);
+  assert.equal(weg[3].nachher, 0);                                    // Geber: Wer vorher passt, ist raus
+  assert.ok(weg[0].ich > weg[1].ich && weg[1].ich > weg[2].ich && weg[2].ich > weg[3].ich);
 });

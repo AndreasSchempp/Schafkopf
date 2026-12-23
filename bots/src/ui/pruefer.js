@@ -52,7 +52,7 @@ function rechne(nr) {
     if (nr !== lauf) return;                       // inzwischen wurde etwas geändert
     const ende = performance.now() + 30;
     do { p.runde(); n++; } while (n < RUNDEN && performance.now() < ende);
-    if (n % 5 === 0 || n >= 30) male(p.ergebnis(), ruf, n, p.sauspiel(), p.rufen());
+    if (n % 5 === 0 || n >= 30) male(p.ergebnis().filter((x) => x.n > 1), ruf, n, p.sauspiel(), p.rufen(), p.gesamt());
     if (n < RUNDEN) setTimeout(schritt);
   };
   $('urteil').textContent = 'Die Bots spielen …';
@@ -81,14 +81,27 @@ function ausgangBild(a) {
 ${schlimm ? `<p class="mut">Du verlierst ${schlimm}.</p>` : ''}`;
 }
 
-/** Runden, in denen ein anderer spielt, zählen nicht zum eigenen Sauspiel. Hier steht, wie oft das passiert. */
-function fremdText({ anteil, cent }) {
-  if (anteil < 0.005) return '';
-  return `In ${prozent(anteil)} der Runden sagt ein anderer ${sitz ? 'vor dir oder höher an' : 'etwas Höheres an'}. Das zählt hier nicht mit und bringt im Schnitt ${sg(cent)} Cent.`;
+const VOR = ['', 'Vor dir sitzt einer', 'Vor dir sitzen zwei', 'Vor dir sitzen alle drei anderen'];
+const NACH = ['nach dir kommen noch drei', 'nach dir kommen noch zwei', 'nach dir kommt noch einer', ''];
+/** Ansagerunde als Balken: Wie oft bekomme ich das Spiel, wie oft war einer vorher dran oder überbietet mich? */
+function wegBild(w) {
+  const teile = [['du spielst', w.ich, 'w0'], ['vorher belegt', w.vorher, 'w1'], ['überboten', w.nachher, 'w2']];
+  const platz = sitz === 0 ? 'Du sagst als Erster an, nach dir kommen noch drei.' : `${VOR[sitz]}${NACH[sitz] ? `, ${NACH[sitz]}` : ', nach dir kommt keiner'}.`;
+  return `<h3>So oft kommst du ans Spiel</h3><div class="aus" aria-hidden="true">${teile.map(([, x, c]) => (x > 0 ? `<i class="${c}" style="flex-grow:${x}"></i>` : '')).join('')}</div>
+<dl class="drei">${teile.map(([name, x, c]) => `<div class="${c}"><dt>${name}</dt><dd>${prozent(x)}</dd></div>`).join('')}</dl><p class="mut">${platz}</p><h3>Wenn du spielst</h3>`;
+}
+function wegText(w) {
+  const warum = [w.vorher >= 0.005 && `vorher belegt ${prozent(w.vorher)}`, w.nachher >= 0.005 && `überboten ${prozent(w.nachher)}`].filter(Boolean).join(', ');
+  return `Ans Spiel kommst du in ${prozent(w.ich)}${warum ? ` (${warum})` : ''}.`;
+}
+function weiterText(w) {
+  const wer = [w.vorher >= 0.005 && `in ${prozent(w.vorher)} einer vor dir`, w.nachher >= 0.005 && `in ${prozent(w.nachher)} einer nach dir`].filter(Boolean).join(', ');
+  return `${wer ? `Dann spielt ${wer}. ` : ''}In ${prozent(w.ramsch)} gibt es Ramsch.`;
 }
 
-function male(e, ruf, n, sauspiel, rufen) {
+function male(e, ruf, n, sauspiel, rufen, gesamt) {
   $('lauf').value = n;
+  if (!e.length) return;                           // noch kein Solospiel ausprobiert
   const sicherName = ruf ? `Sauspiel auf die ${FN[ruf.farbe]}-Sau` : 'Weiter';
   const alleOU = hand.every((k) => 'OU'.includes(k[1]));
   const beste = e.reduce((a, b) => (b.vorteil > a.vorteil ? b : a));
@@ -110,17 +123,17 @@ function male(e, ruf, n, sauspiel, rufen) {
     }
   }
   // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
-  const zeilen = alleOU ? [{ name: 'Sie', cent: e[0].ohne, text: 'Unverlierbar, wird nicht ausgespielt.', a: null }] : [
-    ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, text: `Gewinnt ${prozent(x.quote)}. ${zaehlung(x.spiel)}.`, a: x.ausgang })),
+  const zeilen = alleOU ? [{ name: 'Sie', cent: gesamt.ohne, text: 'Unverlierbar, wird nicht ausgespielt.', a: null }] : [
+    ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, weg: x.weg, text: `Gewinnt ${prozent(x.quote)}. ${zaehlung(x.spiel)}.`, a: x.ausgang })),
     ...(ruf && rufen ? [
-      { name: sicherName, cent: rufen.cent, a: sauspiel, text: `Gewinnt ${prozent(rufen.quote)}. ${fremdText(rufen.fremd)}` },
+      { name: sicherName, cent: rufen.cent, a: sauspiel, weg: rufen.weg, text: `Gewinnt ${prozent(rufen.quote)}.${rufen.fremd.anteil >= 0.005 ? ` Spielt ein anderer, bringt dir die Runde im Schnitt ${sg(rufen.fremd.cent)} Cent.` : ''}${n >= RUNDEN && rufen.n < 150 ? ` Nur ${rufen.n} der ${RUNDEN} Runden zählen hier, die Zahlen sind also grob.` : ''}` },
       { name: 'Weiter', cent: rufen.ohne, a: null, text: 'Dann ruft meist ein anderer, oder es gibt Ramsch.' },
-    ] : [{ name: sicherName, cent: e[0].ohne, a: null, text: ruf ? 'Bisher war jedes Mal ein anderer schneller oder höher.' : 'Dann spielt vielleicht ein anderer, oder es gibt Ramsch.' }]),
+    ] : [{ name: sicherName, cent: gesamt.ohne, a: null, text: ruf ? 'Bisher war jedes Mal ein anderer schneller oder höher.' : weiterText(gesamt.weg) }]),
   ].sort((a, b) => b.cent - a.cent);
-  const zeile = (z) => `<div class="z"><div class="zk"><b>${z.name}</b><strong class="${z.cent < 0 ? 'minus' : 'plus'}">${sg(z.cent)} Cent</strong></div>
-<p>${z.text}</p>${ausgangBild(z.a)}</div>`;
-  $('bestes').innerHTML = zeile(zeilen[0]);
-  $('zeilen').innerHTML = `${zeilen.length > 1 ? '<h2>Zum Vergleich</h2>' : ''}${zeilen.slice(1).map(zeile).join('')}<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
+  const zeile = (z, i) => `<div class="z"><div class="zk"><b>${z.name}</b><strong class="${z.cent < 0 ? 'minus' : 'plus'}">${sg(z.cent)} Cent</strong></div>
+${z.weg && i === 0 ? wegBild(z.weg) : ''}<p>${z.text}${z.weg && i !== 0 ? ` ${wegText(z.weg)}` : ''}</p>${ausgangBild(z.a)}</div>`;
+  $('bestes').innerHTML = zeile(zeilen[0], 0);
+  $('zeilen').innerHTML = `${zeilen.length > 1 ? '<h2>Zum Vergleich</h2>' : ''}${zeilen.slice(1).map((z) => zeile(z, 1)).join('')}<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
 }
 
 /** Jede Eingabe von Hand geht vor: laufendes Foto abbrechen, Hinweis weg. */

@@ -33,6 +33,30 @@ function ohneSpiel(haende, platz, ich = ohneSolo) {
   return { ...ausgang(e, platz), selbst: s.sicht(platz).spieler === platz };
 }
 
+/**
+ * Nur die Ansagerunde: Komme ich mit diesem Spiel ans Spiel? Die anderen sagen an wie immer und kennen nur ihr Blatt.
+ * 'ich' = ja, 'vorher' = vor mir hat schon jemand gleich hoch oder höher angesagt, 'nachher' = danach überboten.
+ * Ohne spiel sage ich weiter: 'vorher' / 'nachher' = wer dann spielt, sitzt vor oder nach mir, 'ramsch' = keiner spielt.
+ */
+export function ansagerunde(haende, platz, spiel = null) {
+  const s = new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN });
+  let gesagt = false;
+  while (s.sicht(platz).phase === 'ansage') {
+    const p = s.amZug;
+    const o = s.optionen();
+    let a = p === platz ? o.find((x) => x.art === 'weiter') : normal(s.sicht(p), o);
+    const meins = p === platz && spiel && o.find((x) => x.spiel && x.spiel.art === spiel.art && x.spiel.farbe === spiel.farbe && !x.spiel.zusatz);
+    if (meins) { a = meins; gesagt = true; }
+    s.zug(p, a);
+  }
+  const { spieler } = s.sicht(platz);
+  if (spieler === null) return 'ramsch';
+  if (spieler === platz) return 'ich';
+  if (spiel) return gesagt ? 'nachher' : 'vorher';
+  return spieler < platz ? 'vorher' : 'nachher';
+}
+const leereWege = () => ({ ich: 0, vorher: 0, nachher: 0, ramsch: 0 });
+
 /** Das beste Spiel dieser Art für ein Blatt (beim Solo also die beste Farbe). */
 export function bestesSpiel(hand, art) {
   return ansagbar(hand, regelnMit()).filter((s) => s.art === art && !s.zusatz)
@@ -121,6 +145,12 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
   const ruf = ohneAnsage(hand);
   const gerufen = leer();                 // eigenes Sauspiel gegen "weiter", nur Runden, in denen ich es bekomme
   const fremd = { n: 0, cent: 0 };        // Runden, in denen ein anderer spielt, obwohl ich rufen wollte
+  let runden = 0;
+  let ohneSumme = 0;
+  const wege = spiele.map(leereWege);     // je Solospiel: Wie ging die Ansagerunde aus?
+  const wegeRuf = leereWege();
+  const wegeWeiter = leereWege();
+  const teile = (w) => Object.fromEntries(Object.entries(w).map(([k, x]) => [k, x / runden]));
   return {
     runde() {
       const rest = [...fremde];
@@ -130,24 +160,34 @@ export function blattPruefer(hand, { sitz = 0, start = 1 } = {}) {
       }
       const haende = [0, 1, 2, 3].map((p) => (p === sitz ? [...hand] : rest.splice(0, 8)));
       const ohne = ohneSpiel(haende, sitz);
+      runden++;
+      ohneSumme += ohne.cent;
+      wegeWeiter[ansagerunde(haende, sitz)]++;
+      if (ruf) wegeRuf[ansagerunde(haende, sitz, ruf)]++;
       if (ohne.selbst) {
         zaehleAusgang(sauspiel, ohne);
         zaehle(gerufen, ohne, ohneSpiel(haende, sitz, nurWeiter).cent);
       } else if (ruf) { fremd.n++; fremd.cent += ohne.cent; }
       spiele.forEach((s, i) => {
+        const weg = ansagerunde(haende, sitz, s);
+        wege[i][weg]++;
+        if (weg !== 'ich') return;               // ein anderer spielt: Meine Ansage ändert dann fast nichts
         const mit = mitSpiel(haende, sitz, s);
         zaehle(summen[i], mit, ohne.cent);
         zaehleAusgang(ausgaenge[i], mit);
       });
     },
-    ergebnis: () => spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]), ausgang: anteile(ausgaenge[i]) })),
+    /** Je Solospiel nur die Runden, in denen ich es bekomme (n). weg = Anteile der Ansagerunde über alle Runden. */
+    ergebnis: () => spiele.map((spiel, i) => ({ spiel, ...mittel(summen[i]), ausgang: anteile(ausgaenge[i]), weg: teile(wege[i]) })),
+    /** Alle Runden ohne eigenes Solo: Cent im Schnitt und wer spielt, wenn ich weiter sage. */
+    gesamt: () => ({ n: runden, ohne: ohneSumme / runden, weg: teile(wegeWeiter) }),
     /** Ausgänge des eigenen Sauspiels, nur Runden ohne Überbieten; null, wenn es nie dazu kam. */
     sauspiel: () => anteile(sauspiel),
     /**
      * Rufen oder weiter? cent = mein Sauspiel, ohne = "weiter" in denselben Runden, vorteil und fehler wie bei mittel().
      * fremd = Anteil der Runden, in denen ein anderer spielt, und was sie im Schnitt bringen. null, wenn ich nie rufe.
      */
-    rufen: () => (gerufen.n ? { ruf, ...mittel(gerufen), fremd: { anteil: fremd.n / (fremd.n + gerufen.n), cent: fremd.n ? fremd.cent / fremd.n : 0 } } : null),
+    rufen: () => (gerufen.n ? { ruf, ...mittel(gerufen), weg: teile(wegeRuf), fremd: { anteil: fremd.n / (fremd.n + gerufen.n), cent: fremd.n ? fremd.cent / fremd.n : 0 } } : null),
   };
 }
 
