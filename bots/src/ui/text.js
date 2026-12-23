@@ -1,6 +1,7 @@
 // Namen und Sätze für die Oberfläche.
 import { FARBEN } from '../karten.js';
 import { truempfe } from '../regeln.js';
+import { freund } from '../bots/regel.js';
 
 export const FN = { E: 'Eichel', G: 'Gras', H: 'Herz', S: 'Schellen' };
 export const WN = { O: 'Ober', U: 'Unter', A: 'Sau', Z: 'Zehn', K: 'König', 9: 'Neun', 8: 'Acht', 7: 'Sieben' };
@@ -28,6 +29,37 @@ export function ordneHand(hand, spiel) {
   const reihe = ['A', 'Z', 'K', 'O', 'U', '9', '8', '7'];
   const rang = (k) => (tr.includes(k) ? tr.indexOf(k) : 100 + FARBEN.indexOf(k[0]) * 10 + reihe.indexOf(k[1]));
   return [...hand].sort((a, b) => rang(a) - rang(b));
+}
+
+/**
+ * Wer gehört zu mir? Je Platz true, false oder null (noch offen).
+ * Nutzt nur die eigene Sicht: Vor der Rufsau steht hier also nur, was ich selbst schon wissen kann.
+ */
+export function seiten(sicht) {
+  const { platz, spiel } = sicht;
+  if (!spiel) return [null, null, null, null];
+  const s = [0, 1, 2, 3].map((p) => freund(sicht, p));
+  if (spiel.art === 'sau') {
+    // Zwei gegen zwei: Ist der Partner oder sind beide Gegner klar, steht auch der Rest fest.
+    if (s.some((x, p) => x && p !== platz)) return s.map((x) => x ?? false);
+    if (s.filter((x) => x === false).length === 2) return s.map((x) => x ?? true);
+  }
+  return s;
+}
+
+/** Die Mannschaften in einem Satz, aus der Sicht von Platz 0. */
+export function teamText(sicht) {
+  const { spiel, spieler, partei } = sicht;
+  if (spiel.art === 'ramsch') return 'Jeder gegen jeden: wenig Augen gewinnen';
+  const s = seiten(sicht);
+  const namen = (x) => und(SPIELER.filter((_, p) => s[p] === x));
+  if (!s.includes(null)) {
+    if (spiel.art !== 'kreuz' && spiel.art !== 'sau') return spieler === 0 ? 'Du allein gegen alle' : `${SPIELER[spieler]} allein gegen euch drei`;
+    const heimlich = spiel.art === 'sau' && !partei && sicht.binPartei && spieler !== 0;
+    return `${heimlich ? 'Heimlich: du' : 'Du'} und ${namen(true).replace('Du und ', '')} gegen ${namen(false)}`;
+  }
+  const sau = `wer die ${FN[spiel.farbe]}-Sau hat`;
+  return spieler === 0 ? `Du und ${sau}` : `Du gegen ${SPIELER[spieler]} und ${sau}`;
 }
 
 const und = (l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} und ${l.at(-1)}`);

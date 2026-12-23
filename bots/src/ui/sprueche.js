@@ -50,10 +50,10 @@ function beimAusspielen({ spiel, spieler, partei, stich }) {
   const p = stich.von;
   const trumpf = truempfe(spiel).includes(stich.karten[0]);
   if (p === spieler) {
-    if (trumpf) return [{ art: 'trumpf', chance: 0.25, sprecher: BOTS }];
-    return [{ art: p === 0 ? 'dorfDu' : 'dorf', chance: 0.7, sprecher: ohne(p), ueber: p }];
+    if (trumpf) return [{ art: 'trumpf', chance: 0.1, sprecher: BOTS }];
+    return [{ art: p === 0 ? 'dorfDu' : 'dorf', chance: 0.5, sprecher: ohne(p), ueber: p }];
   }
-  return trumpf && spiel.art === 'sau' && !partei ? [{ art: 'fremdTrumpf', chance: 0.4, sprecher: ohne(p) }] : [];
+  return trumpf && spiel.art === 'sau' && !partei ? [{ art: 'fremdTrumpf', chance: 0.2, sprecher: ohne(p) }] : [];
 }
 
 function nachStich({ spiel, stiche }) {
@@ -64,12 +64,12 @@ function nachStich({ spiel, stiche }) {
   const siegerkarte = s.karten[(s.gewinner - s.von + 4) % 4];
   const l = [];
   const dazu = (art, chance, sprecher = BOTS) => l.push({ art, chance, sprecher });
-  if (spiel.art === 'sau' && s.karten.includes(`${spiel.farbe}A`)) dazu('rufsau', 0.7);
-  if (s.karten[0][1] === 'A' && !tr.includes(s.karten[0]) && tr.includes(siegerkarte)) dazu('gestochen', 0.8);
-  if (spiel.art === 'ramsch') { if (summe >= 12) dazu('ramschStich', 0.6, ohne(s.gewinner)); return l; }
-  if (summe >= 25) dazu('fett', 0.7);
-  if (siegerkarte === tr[0]) dazu('alter', 0.35);
-  if (summe === 0) dazu('leer', 0.6);
+  if (spiel.art === 'sau' && s.karten.includes(`${spiel.farbe}A`)) dazu('rufsau', 0.35);
+  if (s.karten[0][1] === 'A' && !tr.includes(s.karten[0]) && tr.includes(siegerkarte)) dazu('gestochen', 0.4);
+  if (spiel.art === 'ramsch') { if (summe >= 12) dazu('ramschStich', 0.3, ohne(s.gewinner)); return l; }
+  if (summe >= 25) dazu('fett', 0.3);
+  if (siegerkarte === tr[0]) dazu('alter', 0.12);
+  if (summe === 0) dazu('leer', 0.3);
   return l;
 }
 
@@ -78,7 +78,7 @@ function nachSpiel({ spiel, ergebnis: e }) {
   const sieger = BOTS.filter((p) => e.gewinner.includes(p));
   const sprecher = sieger.length ? sieger : BOTS;
   const l = [];
-  const dazu = (art, wer = sprecher) => l.push({ art, chance: 1, sprecher: wer });
+  const dazu = (art, wer = sprecher) => l.push({ art, chance: ['gewonnen', 'verloren'].includes(art) ? 0.25 : 0.7, sprecher: wer });
   if (spiel.zusatz === 'sie') dazu('sie', BOTS);
   else if (spiel.art === 'ramsch') dazu(e.durchmarsch ? 'durchmarsch' : 'ramsch', e.durchmarsch ? BOTS : sprecher);
   else {

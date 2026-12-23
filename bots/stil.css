@@ -95,9 +95,9 @@ h1{font-size:clamp(36px,10vw,50px);line-height:1}h2{font-size:27px}
 #tuch>*{max-width:560px;margin-inline:auto}
 .platz{padding:3px 2px 4px;background:none;font-size:14px;line-height:1.15;text-shadow:0 1px 2px #0008}
 .platz b{font-size:16px}.kopf{display:block;width:44px;height:44px;margin:0 auto 1px;border-radius:50%;box-shadow:0 0 0 2px #fbf3df,0 2px 5px #0007}
-.platz.spielt{background:none;color:#fff}.platz.spielt .kopf{box-shadow:0 0 0 3px var(--gold),0 2px 5px #0007}.platz small,.platz.spielt small{font-size:13px;color:#e4f0e2}.platz.spielt small{color:#ffd873;font-weight:700}
+
 .platz.am{outline:0}.platz.am b{background:#fbf3df;color:#2a1c12;text-shadow:none;border-radius:7px}
-.st{position:absolute;left:50%;top:29px;margin-left:12px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:#fbf3df;color:#2a1c12;font-size:14px;font-weight:700;line-height:21px;text-shadow:none;box-shadow:0 1px 3px #0008}
+.st{position:absolute;left:50%;top:0;margin-left:12px;min-width:21px;height:21px;padding:0 4px;border-radius:11px;background:#fbf3df;color:#2a1c12;font-size:14px;font-weight:700;line-height:21px;text-shadow:none;box-shadow:0 1px 3px #0008}
 .p1,.p3{top:102px}
 .l0{transform:rotate(2deg)}.l1{transform:rotate(-5deg)}.l2{transform:rotate(-2deg)}.l3{transform:rotate(4deg)}
 .lage .karte{filter:drop-shadow(0 3px 4px #0007)}
@@ -126,3 +126,11 @@ h1{font-size:clamp(36px,10vw,50px);line-height:1}h2{font-size:27px}
 .z dl div{display:block}dt{font-size:14px;color:var(--mut);line-height:1.2;white-space:nowrap}dt::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--f);margin-right:4px}dd{margin:0;font-size:21px;font-weight:700;line-height:1.2;font-variant-numeric:lining-nums tabular-nums}
 #tafel dt{color:#dfe4dc}#tafel dd{font-size:25px}
 .seg button[aria-pressed=true]{background:var(--top)}
+/* Mannschaften: blauer Ring = mit dir, roter = gegen dich, gestrichelt = noch offen */
+.platz small{font-size:13px;color:#e4f0e2}
+.mit .kopf{box-shadow:0 0 0 4px #7db9f5,0 2px 5px #0007}.gegen .kopf{box-shadow:0 0 0 4px #ef6a5e,0 2px 5px #0007}.offen .kopf{box-shadow:none;outline:3px dashed #fbf3df;outline-offset:1px}
+.platz.mit small{color:#b5daff;font-weight:700}.platz.gegen small{color:#ffb3aa;font-weight:700}
+.sp{position:absolute;left:50%;top:34px;transform:translateX(-50%);background:var(--gold);color:#2a1c12;font-size:13px;font-weight:700;line-height:15px;padding:0 6px 1px;border-radius:8px;text-shadow:none;box-shadow:0 1px 3px #0008}
+.frei{height:106px;display:grid;place-items:center;text-align:center;border:2px dashed #ffd873;border-radius:7px;color:#ffd873;font-weight:700;font-size:15px;line-height:1.1;z-index:0;transform:none}
+#meldung{align-content:center;gap:1px;line-height:1.25}#meldung .team{font-size:16px;color:#e4f0e2}
+.nurvor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

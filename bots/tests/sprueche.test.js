@@ -37,7 +37,7 @@ test('Sprüche: nach dem Spiel', () => {
   assert.equal(arten(fertig({ betraege: [-100, 300, -100, -100] }))[0], 'teuer');
   assert.deepEqual(arten(fertig({ gewinner: [0], betraege: [90, -30, -30, -30] })), ['verloren']);
   assert.deepEqual(anlaesse({ ergebnis: { neuGeben: true } }), []);
-  for (let i = 0; i < 20; i++) assert.equal(spruch(fertig({ stufen: 2 }), { zufall: zufall(i) }).platz, 1);
+  for (let i = 0; i < 20; i++) assert.ok([1, undefined].includes(spruch(fertig({ stufen: 2 }), { zufall: zufall(i) })?.platz));
 });
 
 test('Sprüche: Handkarten und geheime Partei kommen nie an', () => {
@@ -75,5 +75,5 @@ test('Sprüche: 200 Spiele ohne Fehler, weder stumm noch geschwätzig', () => {
     }
     p.naechstes();
   }
-  assert.ok(gesagt / 200 > 1.5 && gesagt / 200 < 7, `${gesagt / 200} je Spiel`);
+  assert.ok(gesagt / 200 > 0.7 && gesagt / 200 < 2.5, `${gesagt / 200} je Spiel`);
 });
