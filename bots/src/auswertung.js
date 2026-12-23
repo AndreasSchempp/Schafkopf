@@ -2,7 +2,7 @@
 // einmal ohne (der Bot darf dann nur Sauspiel oder weiter). Der Unterschied zeigt, was das Solo wirklich bringt.
 // Ausgespielt wird von Regel-Bots, die wie immer nur ihre eigene Sicht bekommen.
 import { DECK, geben, zufall } from './karten.js';
-import { ansagbar } from './regeln.js';
+import { ansagbar, gruppe } from './regeln.js';
 import { regelnMit } from './konfig.js';
 import { Spiel, spieleDurch } from './spiel.js';
 import { REGEL_SPIELWEISE, regelBot } from './bots/regel.js';
@@ -127,6 +127,13 @@ export function ohneAnsage(hand) {
   return ohneSolo({ phase: 'ansage', hand }, optionen).spiel ?? null;
 }
 
+/** Die beste Sau zum Rufen, auch wenn der Bot mit diesem Blatt lieber weiter sagt; null, wenn keine rufbar ist. */
+export function besterRuf(hand) {
+  const wert = (s) => blattpunkte(hand, s) - 0.01 * hand.filter((k) => gruppe(k, s) === s.farbe).length;
+  return ohneAnsage(hand) ?? ansagbar(hand, regelnMit()).filter((s) => s.art === 'sau' && !s.zusatz).reduce((a, b) => (a && wert(a) >= wert(b) ? a : b), null);
+}
+const ruft = (ruf) => (s, o) => (s.phase === 'ansage' ? o.find((x) => x.spiel?.art === 'sau' && x.spiel.farbe === ruf.farbe && !x.spiel.zusatz) ?? o.find((x) => x.art === 'weiter') : normal(s, o));
+
 /**
  * Prüft ein Blatt Runde für Runde. Die 24 fremden Karten werden jedes Mal neu verteilt: Es zählt nur,
  * was man am Tisch auch wissen kann. kurz = aussichtslose Solospiele (unter 10 % nach 100 Runden) nicht weiter ausspielen.
@@ -143,7 +150,8 @@ export function blattPruefer(hand, { sitz = 0, start = 1, kurz = false } = {}) {
   const summen = spiele.map(leer);
   const ausgaenge = spiele.map(leereAusgaenge);
   const sauspiel = leereAusgaenge();
-  const ruf = ohneAnsage(hand);
+  const ruf = besterRuf(hand);
+  const freiwillig = !!ohneAnsage(hand);  // Der Bot würde selbst rufen, sonst wird das Sauspiel nur zum Vergleich gespielt
   const gerufen = leer();                 // eigenes Sauspiel gegen "weiter", nur Runden, in denen ich es bekomme
   const fremd = { n: 0, cent: 0 };        // Runden, in denen ein anderer spielt, obwohl ich rufen wollte
   let runden = 0;
@@ -165,10 +173,13 @@ export function blattPruefer(hand, { sitz = 0, start = 1, kurz = false } = {}) {
       ohneSumme += ohne.cent;
       wegeWeiter[ansagerunde(haende, sitz)]++;
       if (ruf) wegeRuf[ansagerunde(haende, sitz, ruf)]++;
-      if (ohne.selbst) {
-        zaehleAusgang(sauspiel, ohne);
-        zaehle(gerufen, ohne, ohneSpiel(haende, sitz, nurWeiter).cent);
-      } else if (ruf) { fremd.n++; fremd.cent += ohne.cent; }
+      if (ruf && !(kurz && !freiwillig && gerufen.n >= 100 && gerufen.gewonnen < 0.1 * gerufen.n)) {
+        const mit = freiwillig ? ohne : ohneSpiel(haende, sitz, ruft(ruf));
+        if (mit.selbst) {
+          zaehleAusgang(sauspiel, mit);
+          zaehle(gerufen, mit, freiwillig ? ohneSpiel(haende, sitz, nurWeiter).cent : ohne.cent);
+        } else { fremd.n++; fremd.cent += mit.cent; }
+      }
       spiele.forEach((s, i) => {
         const weg = ansagerunde(haende, sitz, s);
         wege[i][weg]++;
@@ -187,9 +198,10 @@ export function blattPruefer(hand, { sitz = 0, start = 1, kurz = false } = {}) {
     sauspiel: () => anteile(sauspiel),
     /**
      * Rufen oder weiter? cent = mein Sauspiel, ohne = "weiter" in denselben Runden, vorteil und fehler wie bei mittel().
-     * fremd = Anteil der Runden, in denen ein anderer spielt, und was sie im Schnitt bringen. null, wenn ich nie rufe.
+     * fremd = Anteil der Runden, in denen ein anderer spielt, und was sie im Schnitt bringen. null, wenn ich nie dazu komme.
+     * freiwillig = Der Bot würde mit diesem Blatt selbst rufen.
      */
-    rufen: () => (gerufen.n ? { ruf, ...mittel(gerufen), weg: teile(wegeRuf), fremd: { anteil: fremd.n / (fremd.n + gerufen.n), cent: fremd.n ? fremd.cent / fremd.n : 0 } } : null),
+    rufen: () => (gerufen.n ? { ruf, freiwillig, ...mittel(gerufen), weg: teile(wegeRuf), fremd: { anteil: fremd.n / (fremd.n + gerufen.n), cent: fremd.n ? fremd.cent / fremd.n : 0 } } : null),
   };
 }
 

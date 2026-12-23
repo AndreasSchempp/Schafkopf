@@ -6,11 +6,11 @@ import { blattpunkte } from './blatt.js';
 
 /**
  * Einstellungen eines Bots. Schwellen sind Blattpunkte (siehe blatt.js): kleiner = spielt öfter.
- * Die Werte sind mit Tausenden Spielen gemessen, nicht geraten.
+ * Die Werte sind mit Tausenden Spielen gemessen, nicht geraten. Nur Klopfen und Stoß sind absichtlich strenger, damit sie etwas Besonderes bleiben.
  */
 export const REGEL_SPIELWEISE = {
   mut: 0,                                                   // wird von allen Schwellen abgezogen
-  schwellen: { sau: 6.5, geier: 9, wenz: 9, fwenz: 11.5, solo: 11, tout: 16, klopfen: 5, stoss: 8, retour: 12 },
+  schwellen: { sau: 6.5, geier: 9, wenz: 9, fwenz: 11.5, solo: 11, tout: 16, klopfen: 7, stoss: 9.5, retour: 12 },   // Klopfen ab 5 brächte 1 Cent je Spiel mehr, aber dann klopft in 3 von 4 Spielen jemand
   schmieren: true,                                          // dem Partner Augen geben
   suchen: true,                                             // als Gegner die Rufsau suchen
 };

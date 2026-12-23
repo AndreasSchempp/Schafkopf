@@ -70,7 +70,6 @@ test('Ausgänge: Acht höchste Trümpfe machen den Gegner immer schwarz, ein Nic
   const solo = (hand) => blattPruefen(w(hand), { runden: 30 }).find((x) => x.spiel.art === 'solo').ausgang;
   assert.equal(solo('EO GO HO SO EU GU HU EA').sieg[2], 1);
   assert.ok(solo('E7 E8 G7 G8 S7 S8 H7 H8').niederlage[2] > 0.5);
-  assert.equal(blattPruefer(w('E7 E8 G7 G8 S7 S8 H7 H8')).sauspiel(), null);
 });
 
 test('Rufen gegen weiter: Runden mit fremdem Spiel zählen extra', () => {
@@ -118,4 +117,26 @@ test('Ans Spiel kommen: Die Position zählt', () => {
   assert.equal(weg[0].vorher, 0);
   assert.equal(weg[3].nachher, 0);                                    // Geber: Wer vorher passt, ist raus
   assert.ok(weg[0].ich > weg[1].ich && weg[1].ich > weg[2].ich && weg[2].ich > weg[3].ich);
+});
+
+test('Auch ein Blatt zum Passen zeigt, was ein Sauspiel brächte', () => {
+  const p = blattPruefer(w('SO GU H9 H8 EZ E7 G9 SZ'), { sitz: 0 });
+  for (let i = 0; i < 300; i++) p.runde();
+  const r = p.rufen();
+  assert.equal(r.freiwillig, false);
+  assert.ok(r.n > 50 && r.quote > 0.05 && r.quote < 0.6 && Number.isFinite(r.vorteil));
+  assert.equal(blattPruefer(w('EO GO HO SO EU GU HU SU')).rufen(), null);      // nichts rufbar
+});
+
+test('Klopfen und Stoß bleiben selten', () => {
+  const bot = regelBot(); const z = { klopfen: 0, stoss: 0 }; const n = 1500;
+  for (let i = 0; i < n; i++) {
+    const s = new Spiel({ start: 70000 + i, geber: i % 4 });
+    while (!s.fertig) { const p = s.amZug; s.zug(p, bot(s.sicht(p), s.optionen())); }
+    const x = s.sicht(0);
+    if (x.klopfer !== null) z.klopfen++;
+    if (x.stoss !== null) z.stoss++;
+  }
+  assert.ok(z.klopfen / n > 0.05 && z.klopfen / n < 0.22, `geklopft ${z.klopfen}`);
+  assert.ok(z.stoss / n > 0.005 && z.stoss / n < 0.07, `Stoß ${z.stoss}`);
 });

@@ -1,10 +1,10 @@
 // Eine Rechnung für einen Platz. Läuft auf zwei Arten:
 // als Hintergrundprozess (Worker), einer je Platz und alle gleichzeitig, oder direkt in der Seite, wenn das nicht geht.
-import { blattPruefer, ohneAnsage } from '../auswertung.js';
+import { besterRuf, blattPruefer } from '../auswertung.js';
 
 export function rechnung(hand, sitz, runden) {
   const p = blattPruefer(hand, { sitz, start: 1, kurz: true });
-  const ruf = ohneAnsage(hand);
+  const ruf = besterRuf(hand);
   let n = 0;
   return {
     /** Spielt etwa ms Millisekunden lang. true, wenn alle Runden gespielt sind. */

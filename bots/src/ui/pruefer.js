@@ -140,20 +140,22 @@ function urteil({ e, ruf, n, sauspiel, rufen, gesamt }) {
     // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
     return { sie: true, wort: 'Sie', titel: 'Du hast einen Sie!', warum: 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.', top: { weg: { ich: 1 }, quote: 1, cent: gesamt.ohne } };
   }
+  // Ruft der Bot von sich aus, gilt das, solange es nicht messbar schlechter ist. Sonst muss Rufen messbar besser sein.
+  const passen = !ruf || !rufen || (rufen.freiwillig ? rufen.n >= 60 && rufen.vorteil < -2 * rufen.fehler : rufen.n < 60 || rufen.vorteil <= 2 * rufen.fehler);
   const beste = e.reduce((x, y) => (y.vorteil > x.vorteil ? y : x));
+  const vorteil = beste.vorteil - (!passen && !rufen.freiwillig ? rufen.vorteil : 0);    // gegen das, was ich sonst täte
   const grenze = 2 * beste.fehler;
-  const passen = !ruf || !rufen || (rufen.n >= 60 && rufen.vorteil < -2 * rufen.fehler);    // Rufen ist messbar schlechter
   const name = spielName(beste.spiel);
   const den = beste.spiel.art === 'solo' ? 'das' : 'den';
   let rat = passen ? 'weiter' : 'sau';             // welche Zeile empfohlen wird
   let titel = passen ? 'Sag lieber weiter' : `Ruf die ${FN[ruf.farbe]}-Sau`;
-  let warum = passen && ruf && rufen ? 'Eine Sau zu rufen bringt mit diesem Blatt weniger als zuschauen.' : '';
+  let warum = '';
   let knapp = false;
-  if (beste.vorteil > grenze) {
+  if (vorteil > grenze) {
     rat = beste.spiel.art;
     titel = `Spiel ${den} ${name}`;
     warum = '';
-  } else if (beste.vorteil >= -grenze) {
+  } else if (vorteil >= -grenze) {
     rat = beste.spiel.art;
     knapp = true;
     titel = `Knapp: ${name} oder ${passen ? 'weiter' : 'Sauspiel'}`;
@@ -169,32 +171,38 @@ function urteil({ e, ruf, n, sauspiel, rufen, gesamt }) {
   return { titel, warum, zeilen, top: zeilen[0], wort: `${wort}${knapp ? '?' : ''}`, farbe };
 }
 
-/** Groß: Empfehlung und zwei Zahlen. Klein darunter: Cent. Alles andere steckt zugeklappt in den Fächern. */
+/**
+ * Groß: Empfehlung und zwei Zahlen. Auch bei "weiter" stehen dort Zahlen, nämlich die vom besten eigenen Spiel.
+ * Darunter offen, was fast immer interessiert; zugeklappt, was nur manchmal hilft.
+ */
 function male({ n, rufen, gesamt }, { sie, titel, warum, zeilen, top }) {
+  const eigene = sie ? [] : zeilen.filter((z) => z.weg);
+  const spiel = top.weg ? top : eigene.reduce((a, b) => (b.cent > a.cent ? b : a));
+  const cent = (x) => `${sg(x)} Cent`;
   $('urteil').textContent = titel;
-  $('warum').textContent = warum;
-  $('kern').hidden = !top.weg;
-  $('kern').innerHTML = top.weg ? [['kommst du ans Spiel', top.weg.ich], ['gewinnst du dann', top.quote]].map(([name, x]) => `<div><dd>${prozent(x)}</dd><dt>${name}</dt></div>`).join('') : '';
+  $('warum').textContent = top.weg ? warum : `Dein bestes eigenes Spiel: ${spiel.kurz}`;
+  $('kern').innerHTML = [['kommst du ans Spiel', spiel.weg.ich], ['gewinnst du dann', spiel.quote]].map(([name, x]) => `<div><dd>${prozent(x)}</dd><dt>${name}</dt></div>`).join('');
+  const zuschauen = sie ? null : zeilen.find((z) => z.art === 'weiter');
+  $('schnitt').innerHTML = `Im Schnitt <b>${cent(spiel.cent)}</b>${sie ? '' : `, mit „Weiter“ <b>${cent(zuschauen.cent)}</b>`}`;
   $('grob').hidden = n >= RUNDEN;
-  for (const i of ['f-weg', 'f-aus', 'f-andere']) $(i).hidden = !!sie;
-  if (sie) { $('schnitt').textContent = `Das bringt ${Math.round(top.cent)} Cent.`; return; }
+  for (const i of ['f-aus', 'f-dann', 'f-andere', 'f-weg', 'f-nicht']) $(i).hidden = !!sie;
+  if (sie) return;
 
-  const weiter = zeilen.find((z) => z.art === 'weiter');
-  const andere = zeilen.filter((z) => z !== top);
-  const sinnlos = andere.filter((z) => z.weg && z.cent <= weiter.cent);    // bringt weniger als zuschauen
-  const sinnvoll = andere.filter((z) => !sinnlos.includes(z));
-  const cent = Math.round(top.cent);
-  $('schnitt').textContent = top.weg ? `Im Schnitt ${sg(cent)} Cent, wenn du spielst.`
-    : `Zuschauen ${cent < 0 ? `kostet im Schnitt ${-cent} Cent` : `bringt im Schnitt ${cent} Cent`}.${sinnvoll.length ? '' : ' Jedes eigene Spiel ist schlechter.'}`;
-
-  $('f-weg').firstElementChild.textContent = top.weg ? 'Wer kommt dir in die Quere?' : 'Wer spielt dann?';
-  const fremd = top.art === 'sau' && rufen.fremd.anteil >= 0.005 ? `<p class="mut">Spielt ein anderer, bringt dir die Runde im Schnitt ${sg(rufen.fremd.cent)} Cent.</p>` : '';
-  const selten = n >= RUNDEN && top.n < 400 ? `<p class="mut">Du kommst selten ans Spiel. Nur ${top.n} der ${RUNDEN} Runden zählen, die Zahlen sind also grob.</p>` : '';
-  $('weg').innerHTML = top.weg ? `${wegBild(top.weg)}${fremd}${selten}` : weiterBild(gesamt.weg);
-  $('f-aus').hidden = !top.weg;
-  $('aus').innerHTML = top.weg ? ausgangBild(top.a) : '';
-  const tabelle = (l) => `<table><thead><tr><th>Spiel</th><th>ans Spiel</th><th>gewonnen</th><th>Cent</th></tr></thead><tbody>${l.map((z) => `<tr><td>${z.kurz}</td><td>${z.weg ? prozent(z.weg.ich) : '–'}</td><td>${z.weg ? prozent(z.quote) : '–'}</td><td>${sg(z.cent)}</td></tr>`).join('')}</tbody></table>`;
-  $('andere').innerHTML = `${sinnvoll.length ? tabelle(sinnvoll) : ''}${sinnlos.length ? `<div class="sinnlos"><p>Lohnt sich nicht:</p>${tabelle(sinnlos)}</div>` : ''}`;
+  const sinnlos = zeilen.filter((z) => z !== top && z.weg && z.cent <= zuschauen.cent);    // bringt weniger als zuschauen
+  const sinnvoll = zeilen.filter((z) => !sinnlos.includes(z));
+  $('f-aus').firstElementChild.textContent = top.weg ? 'So geht es aus' : 'So ginge es aus';
+  const wenige = n >= RUNDEN && spiel.n < 400 ? `<p class="mut">Grobe Zahlen: Sie stammen nur aus ${spiel.n} Runden.</p>` : '';
+  $('aus').innerHTML = ausgangBild(spiel.a) + wenige;
+  $('f-dann').hidden = !!top.weg;
+  $('dann').innerHTML = weiterBild(gesamt.weg);
+  $('f-weg').hidden = !top.weg;
+  const fremd = top.art === 'sau' && rufen.fremd.anteil >= 0.005 ? `<p class="mut">Spielt ein anderer, bringt dir die Runde im Schnitt ${cent(rufen.fremd.cent)}.</p>` : '';
+  $('weg').innerHTML = top.weg ? `${wegBild(top.weg)}${fremd}` : '';
+  const tabelle = (l) => `<table><thead><tr><th>Spiel</th><th>ans Spiel</th><th>gewonnen</th><th>Cent</th></tr></thead><tbody>${l.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${z.kurz}</td><td>${z.weg ? prozent(z.weg.ich) : '–'}</td><td>${z.weg ? prozent(z.quote) : '–'}</td><td>${sg(z.cent)}</td></tr>`).join('')}</tbody></table>`;
+  $('f-andere').hidden = sinnvoll.length < 2;
+  $('andere').innerHTML = tabelle(sinnvoll);
+  $('f-nicht').hidden = !sinnlos.length;
+  $('nicht').innerHTML = tabelle(sinnlos);
 }
 
 /** Jede Eingabe von Hand geht vor: laufendes Foto abbrechen, Hinweis weg. */
