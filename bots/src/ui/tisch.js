@@ -2,7 +2,7 @@
 import { FARBEN } from '../karten.js';
 import { Partie } from '../partie.js';
 import { karte } from './kartenbild.js';
-import { KOEPFE } from './koepfe.js';
+import { szene } from './szene.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
 import { FN, SPIELER, ergebnisText, kartenName, ordneHand, seiten, sg, spielName, teams } from './text.js';
@@ -24,7 +24,8 @@ let ruhe = 0;           // Karten, bis wieder jemand reden darf
 let halt = null;        // eben fertiger Stich, der noch kurz liegen bleibt
 let gewaehlt = null;    // angetippte Karte (nur bei 2x tippen)
 let zweimal = false;    // Karte legen: 1x tippen (Standard) oder 2x tippen
-try { zweimal = localStorage.getItem(TIPPEN) === '2'; } catch { /* ohne Speicher gilt der Standard */ }
+let stumm = false;      // Sprüche ausgeschaltet
+try { zweimal = localStorage.getItem(TIPPEN) === '2'; stumm = localStorage.getItem('sk-stumm') === '1'; } catch { /* ohne Speicher gilt der Standard */ }
 let ansage = { art: null, tout: false };
 let sichtTeil = '';     // im Ergebnis aufgeklappt: '' | 'zettel' | 'stiche'
 let neuGefragt = false;
@@ -78,7 +79,7 @@ function merkeTeams(vorher) {
   if (!seiten(vorher).includes(null) || jetzt.includes(null)) return;
   const partner = [0, 1, 2, 3].find((p) => p !== sicht.spieler && jetzt[p] === jetzt[sicht.spieler]);
   const [a, b] = [sicht.spieler, partner].sort();
-  kunde = { text: a === 0 ? `Aufgedeckt: Du und ${SPIELER[b]} gehört zusammen!` : `Aufgedeckt: ${SPIELER[a]} und ${SPIELER[b]} gehören zusammen!`, rest: 3 };
+  kunde = { text: a === 0 ? `${SPIELER[b]} spielt mit dir!` : `${SPIELER[a]} und ${SPIELER[b]} spielen zusammen!`, rest: 3 };
   pause = tempo().lesen;
 }
 
@@ -86,7 +87,7 @@ function merkeTeams(vorher) {
 function rede() {
   if (blase && --blase.rest <= 0) blase = null;
   const { sicht } = partie.stand();
-  if (--ruhe > 0 && !sicht.ergebnis) return;
+  if (stumm || (--ruhe > 0 && !sicht.ergebnis)) return;
   const neu = spruch(sicht, { schon });
   if (neu) { blase = { ...neu, rest: 4 }; pause = tempo().lesen; ruhe = RUHE; }
 }
@@ -121,12 +122,14 @@ function zeige() {
   const s = partie.stand();
   const fertig = s.fertig && !halt;
   zeigeFilz(s);
-  $('tuch').hidden = fertig;
+  $('raum').hidden = fertig;
   $('fertig').hidden = !fertig;
-  $('faecher').hidden = fertig;
-  $('wie').hidden = fertig || ['klopfen', 'ansage'].includes(s.sicht.phase);
+  if (fertig) $('menue').hidden = true;
+  $('stand').innerHTML = SPIELER.map((n, p) => `<span>${n}<b>${sg(s.saldo[p])}</b></span>`).join('');
+  $('sprueche').innerHTML = `Sprüche: <b>${stumm ? 'aus' : 'an'}</b>`;
   $('tippen').innerHTML = `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`;
   $('tempo').innerHTML = `Tempo: <b>${tempoName()}</b>`;
+  $('aktion').dataset.phase = s.sicht.phase;
   $('aktion').innerHTML = s.dran && !halt ? aktionen(s) : '';
   if (fertig) { zeigeErgebnis(s); return; }
   $('meldung').innerHTML = meldung(s);
@@ -139,49 +142,42 @@ function zeigeFilz(s) {
   const voll = stich.karten.length === 4;
   const am = halt || s.fertig ? null : s.dran ? 0 : sicht.phase === 'karte' ? (stich.von + stich.karten.length) % 4 : null;
   const team = seiten(sicht);
-  const farbe = (p) => (!sicht.spiel || sicht.spiel.art === 'ramsch' ? '' : { true: ' mit', false: ' gegen', null: ' offen' }[team[p]]);
-  const frei = s.dran && !halt && !!sicht.spiel;      // Platzhalter für meine Karte
-  const saldo = halt && s.fertig ? s.saldo.map((x, i) => x - sicht.ergebnis.betraege[i]) : s.saldo;
-  $('filz').parentElement.classList.toggle('stich', !!halt);
-  $('filz').className = ['klopfen', 'ansage'].includes(sicht.phase) ? 'filz flach' : 'filz';
+  const farbe = (p) => (!sicht.spiel || sicht.spiel.art === 'ramsch' || team[p] === null ? '' : team[p] ? ' mit' : ' gegen');
+  $('raum').classList.toggle('stich', !!halt);
   $('filz').innerHTML = SPIELER.map((n, p) => {
-    const rolle = sicht.spiel ? (p === 0 || sicht.spiel.art === 'ramsch' ? '' : { true: 'mit dir', false: 'gegen dich', null: 'noch offen' }[team[p]])
-      : sicht.klopfer === p ? 'klopft' : p === s.geber ? 'Geber' : p === sicht.vorhand ? 'Vorhand' : '';
-    const st = sicht.stiche.filter((x) => x.gewinner === p).length;
-    return `<div class="platz p${p}${farbe(p)}${am === p ? ' am' : ''}"><span class="kw">${KOEPFE[p]}${sicht.spieler === p ? '<span class="sp">spielt</span>' : ''}${st ? `<span class="st" role="img" aria-label="${st} ${st === 1 ? 'Stich' : 'Stiche'}">${st}</span>` : ''}</span><span class="pt"><b>${n}</b>${sg(saldo[p])} Cent${rolle ? `<small>${rolle}</small>` : ''}</span></div>`;
+    if (p === 0) return '';
+    const rolle = sicht.spiel ? (sicht.spieler === p ? 'spielt' : '') : sicht.klopfer === p ? 'klopft' : p === s.geber ? 'gibt' : '';
+    return `<div class="name n${p}${farbe(p)}${am === p ? ' am' : ''}">${n}${rolle ? `<small>${rolle}</small>` : ''}</div>`;
   }).join('')
-    + (frei ? `<div class="lage l0 frei" aria-hidden="true">${gewaehlt ? 'Nochmal tippen' : 'Du bist dran'}</div>` : '')
     + stich.karten.map((k, i) => {
       const p = (stich.von + i) % 4;
-      return `<div class="lage l${p}${farbe(p)}${voll && stich.gewinner === p ? ' gewinnt' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>`;
+      return `<div class="lage l${p}${voll && stich.gewinner === p ? ' gewinnt' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>`;
     }).join('')
-    + Object.entries(sagt).filter(([p]) => !(frei && p === '0')).map(([p, t]) => `<div class="sagt l${p}" style="z-index:3;--p:${p}">${t}</div>`).join('')
-    + (blase && !s.sicht.ergebnis?.neuGeben ? `<div class="spruch s${blase.platz}"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : '')
-    + `<div id="nr">Spiel ${s.nr}</div>`;
+    + Object.entries(sagt).filter(([p]) => p !== '0' && Number(p) !== blase?.platz).map(([p, t]) => `<div class="blase b${p}">${t}</div>`).join('')
+    + (blase && !sicht.ergebnis?.neuGeben ? `<div class="blase b${blase.platz}">${blase.text}</div>` : '');
 }
 
 function meldung(s) {
   const { sicht } = s;
   const t = teams(sicht);
-  const team = t ? `<span class="teams"><span class="wir">${t.wir}</span>gegen<span class="die">${t.die}</span></span>${t.notiz ? `<small>${t.notiz}</small>` : ''}`
-    : sicht.spiel ? '<span>Jeder gegen jeden: wenig Augen gewinnen</span>' : '';
+  const team = t ? `<span class="teams"><span class="wir">${t.wir}</span> gegen <span class="die">${t.die}</span></span>`
+    : sicht.spiel ? '<span>Jeder gegen jeden</span>' : '';
   const dran = !s.dran ? '' : gewaehlt ? `Nochmal tippen legt ${kartenName(gewaehlt)}.` : 'Du bist dran.';
   if (kunde) return `<b class="kunde">${kunde.text}</b>${team}<span class="nurvor"> ${dran}</span>`;
-  if (halt) return `<b>${SPIELER[halt.gewinner]} ${halt.gewinner === 0 ? 'machst' : 'macht'} den Stich</b>${team}`;
-  if (sicht.phase === 'klopfen') return s.dran ? 'Du siehst erst vier Karten. Klopfen verdoppelt, aber dann musst du spielen, wenn alle passen.' : 'Wer klopft?';
+  if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen dann alle, musst du spielen.' : 'Wer klopft?';
   if (sicht.phase === 'ansage') {
     if (!s.dran) return 'Die anderen überlegen …';
-    return s.optionen.some((o) => o.art === 'weiter') ? 'Was spielst du?' : 'Du hast geklopft und alle haben gepasst: Du musst spielen.';
+    return s.optionen.some((o) => o.art === 'weiter') ? 'Was spielst du?' : 'Du hast geklopft: Jetzt musst du spielen.';
   }
   const zusatz = [sicht.klopfer !== null && 'geklopft', sicht.stoss !== null && 'Stoß', sicht.retour !== null && 'Retour'].filter(Boolean);
   return `<b>${spielName(sicht.spiel)}${zusatz.length ? ` (${zusatz.join(', ')})` : ''}</b>${team}<span class="nurvor"> ${dran}</span>`;
 }
 
 function zeigeHand(s) {
-  $('faecher').innerHTML = ordneHand(s.sicht.hand, s.sicht.spiel).map((k) => {
+  $('faecher').innerHTML = ordneHand(s.sicht.hand, s.sicht.spiel).map((k, i, alle) => {
     const darf = s.karten.includes(k) && !halt;
     const matt = s.dran && !halt && s.karten.length && !darf;
-    return `<button id="h-${k}" data-k="${k}" class="${matt ? 'nein' : ''}${gewaehlt === k ? ' hoch' : ''}" aria-label="${kartenName(k)}${matt ? ', nicht erlaubt' : ''}" aria-pressed="${gewaehlt === k}">${karte(k)}</button>`;
+    return `<button id="h-${k}" data-k="${k}" class="${matt ? 'nein' : ''}${gewaehlt === k ? ' hoch' : ''}" style="--d:${i - (alle.length - 1) / 2}" aria-label="${kartenName(k)}${matt ? ', nicht erlaubt' : ''}" aria-pressed="${gewaehlt === k}">${karte(k)}</button>`;
   }).join('');
 }
 
@@ -203,7 +199,7 @@ function aktionen(s) {
     const tout = passend.some((x) => x.zusatz === 'tout');
     if (!normal) ansage.tout = true;
     const jetzt = passend.filter((x) => (x.zusatz === 'tout') === ansage.tout);
-    if (tout) h += `<div class="zeile">${knopf('tout', 'Als Tout: alle Stiche, zählt doppelt', { an: ansage.tout, aus: !normal })}</div>`;
+    if (tout) h += `<div class="zeile">${knopf('tout', 'Als Tout (alle Stiche, doppelt)', { an: ansage.tout, aus: !normal })}</div>`;
     h += `<div class="zeile${jetzt[0].farbe ? ' farben' : ''}">${jetzt[0].farbe
       ? FARBEN.filter((f) => jetzt.some((x) => x.farbe === f)).map((f) => knopf(`farbe-${f}`, `<svg aria-hidden="true"><use href="#z${f}"/></svg>${FN[f]}`, { klasse: 'farbe' })).join('')
       : knopf('ansagen', `${spielName(jetzt[0])} ansagen`, { haupt: true })}</div>`;
@@ -238,6 +234,14 @@ $('faecher').onclick = (ev) => {
   $(`h-${k}`).focus({ preventScroll: true });
 };
 
+$('szene').innerHTML = szene();
+$('zahnrad').onclick = () => { $('menue').hidden = !$('menue').hidden; $('zahnrad').setAttribute('aria-expanded', !$('menue').hidden); };
+$('sprueche').onclick = () => {
+  stumm = !stumm;
+  blase = null;
+  try { localStorage.setItem('sk-stumm', stumm ? '1' : '0'); } catch { /* gilt dann nur bis zum Schließen */ }
+  zeige();
+};
 $('tempo').onclick = () => { naechstesTempo(); zeige(); };
 
 $('tippen').onclick = () => {

@@ -1,90 +1,105 @@
-// Sucht in Bot-Spielen nach Endspielen mit genau einer richtigen Karte und schreibt sie nach src/raetsel-daten.js.
-// Aufruf: node raetsel-bauen.js [Sekunden]. Achtung: Neue Rätsel bekommen neue Nummern, der Fortschritt am Handy passt dann nicht mehr.
+// Sucht Blätter für ganze Rätselspiele (acht Karten) und schreibt sie nach src/raetsel-daten.js.
+// Aufruf: node raetsel-bauen.js [Sekunden]. Sucht auf mehreren Prozessorkernen zugleich. Achtung: Neue Rätsel bekommen dieselben Nummern, der Fortschritt am Handy passt dann nicht mehr.
 import { writeFileSync } from 'node:fs';
-import { augen, geben, zufall } from './src/karten.js';
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { geben, zufall } from './src/karten.js';
 import { regelBot } from './src/bots/regel.js';
 import { blattpunkte } from './src/bots/blatt.js';
 import { bestesSpiel, ohneAnsage } from './src/auswertung.js';
 import { Spiel } from './src/spiel.js';
-import { amZug, lege, loeser, zuEnde } from './src/loeser.js';
+import { amZug, erlaubt, lege, loeser, zuEnde } from './src/loeser.js';
 
-const SEKUNDEN = Number(process.argv[2] ?? 50);
-const STUFEN = [{ name: 'leicht', karten: 3, knackpunkte: 1 }, { name: 'mittel', karten: 4, knackpunkte: 1 }, { name: 'schwer', karten: 5, knackpunkte: 2 }];
-// Je Stufe 20: Wer bin ich und was wird gespielt?
-const PLAN = { 'solo/spieler': 5, 'solo/gegner': 3, 'wenz/spieler': 3, 'wenz/gegner': 1, 'geier/spieler': 2, 'geier/gegner': 1, 'sau/spieler': 3, 'sau/gegner': 2 };
+const SEKUNDEN = Number(process.argv[2] ?? 60);
+const RECHENZEIT = 160;                 // Millisekunden je Schritt; das Handy braucht ein Mehrfaches
+// Knackpunkt = eigener Zug, bei dem mindestens die Hälfte der erlaubten Karten das Ziel verschenkt
+const STUFEN = [{ name: 'leicht', von: 1, bis: 2 }, { name: 'mittel', von: 3, bis: 4 }, { name: 'schwer', von: 5, bis: 8 }];
+const PLAN = { 'solo/spieler': 4, 'solo/gegner': 3, 'wenz/spieler': 2, 'wenz/gegner': 1, 'geier/spieler': 2, 'geier/gegner': 1, 'sau/spieler': 4, 'sau/gegner': 3 };
 const bot = regelBot();
 const gefunden = STUFEN.map(() => Object.fromEntries(Object.keys(PLAN).map((k) => [k, []])));
 const ende = Date.now() + SEKUNDEN * 1000;
-const voll = (i) => Object.entries(PLAN).every(([k, n]) => gefunden[i][k].length >= n);
 
-function pruefe(lage, ziel, sicht, optionen, stufe) {
+/** Zahl der Knackpunkte auf dem Lösungsweg; 0 = als Rätsel ungeeignet (nicht zu schaffen, zu leicht oder zu langsam zu rechnen). */
+function pruefe(lage, ziel) {
   const l = loeser(lage);
-  const z = l.zuege(lage);
-  if (z.length < Math.min(3, STUFEN[stufe].karten)) return null;
-  if (z[0].wert < ziel || z[1].wert >= ziel) return null;                 // genau eine Karte führt zum Ziel
-  const falle = bot(sicht, optionen).karte !== z[0].karte;                // der Bot tappt hinein: nicht offensichtlich
-  if (!falle && stufe > 0) return null;
+  let langsam = 0;
+  const messe = (f) => { const t = performance.now(); const x = f(); langsam = Math.max(langsam, performance.now() - t); return x; };
+  if (!messe(() => l.schafft(lage, ziel))) return 0;
+  const richtig = (x) => erlaubt(x).filter((k) => langsam <= RECHENZEIT && messe(() => l.schafft(lege(x, k), ziel)));
+  if (langsam > RECHENZEIT) return 0;
   let knack = 0;
-  for (let x = lage; !zuEnde(x);) {                                       // Wie oft muss man unterwegs genau treffen?
+  for (let x = lage; !zuEnde(x);) {
+    if (langsam > RECHENZEIT) return 0;
     if (amZug(x) === 0) {
-      const m = l.zuege(x);
-      if (m.length > 1 && m[1].wert < ziel) knack++;
-      x = lege(x, m[0].karte);
-    } else x = lege(x, l.antwort(x, ziel));
+      if (richtig(x).length * 2 <= erlaubt(x).length) knack++;
+      const k = messe(() => l.zuege(x))[0].karte;
+      x = lege(x, k);
+    } else { const y = x; x = lege(y, messe(() => l.antwort(y, ziel))); }
+    if (langsam > RECHENZEIT) return 0;
   }
-  return knack >= STUFEN[stufe].knackpunkte ? { falle, knack } : null;
+  for (const k of erlaubt(lage)) {                                      // auch nach falschen Karten muss es flott gehen
+    const x = lege(lage, k);
+    if (langsam > RECHENZEIT) return 0;
+    if (amZug(x) !== 0) messe(() => l.antwort(x, ziel));
+  }
+  return langsam > RECHENZEIT ? 0 : knack;
 }
 
 let gesehen = 0;
-for (let start = 1; Date.now() < ende && !STUFEN.every((_, i) => voll(i)); start++) {
+const reste = () => STUFEN.some((_, i) => Object.entries(PLAN).some(([k, n]) => gefunden[i][k].length < n));
+const kerne = isMainThread ? 0 : workerData.kerne;
+if (!isMainThread) for (let start = 100000 + workerData.nr; Date.now() < ende && reste(); start += kerne) {
   const haende = geben(zufall(start));
-  const dreher = start % 4;                                               // wer spielt?
-  const hand = haende[dreher];
+  const dreher = start % 4;
   const art = ['solo', 'wenz', 'geier', 'sau'][Math.floor(start / 4) % 4];
+  const hand = haende[dreher];
   const spiel = art === 'sau' ? ohneAnsage(hand) : bestesSpiel(hand, art);
   if (!spiel || (art !== 'sau' && blattpunkte(hand, spiel) < { solo: 10, wenz: 7.5, geier: 7.5 }[art])) continue;
+  const partei = [dreher];
+  if (art === 'sau') partei.push(haende.findIndex((h) => h.includes(`${spiel.farbe}A`)));
   const tisch = new Spiel({ haende, geber: 3, regeln: { klopfen: { an: false } } });
-  while (!tisch.fertig) {
+  const gelegt = [];
+  while (gelegt.length < 4 && !tisch.fertig) {
     const p = tisch.amZug;
     const s = tisch.sicht(p);
     const opt = tisch.optionen();
     if (s.phase === 'ansage') { tisch.zug(p, p === dreher ? { art: 'spiel', spiel } : opt.find((o) => o.art === 'weiter')); continue; }
     if (s.phase === 'stoss') { tisch.zug(p, { art: 'weiter' }); continue; }
-    const n = s.hand.length;
-    const stufe = STUFEN.findIndex((x) => x.karten === n);
-    const partei = s.partei;
-    if (stufe >= 0 && partei && opt.length > 1) {
-      const wirAbs = partei.includes(p) ? partei : [0, 1, 2, 3].filter((x) => !partei.includes(x));
-      const topf = `${art}/${partei.includes(p) ? 'spieler' : 'gegner'}`;
-      if (gefunden[stufe][topf].length < PLAN[topf]) {
-        const weg = new Set([...s.stiche.flatMap((x) => x.karten), ...s.stich.karten]);
-        const dreh = (x) => (x - p + 4) % 4;
-        const lage = {
-          spiel: { art: spiel.art, farbe: spiel.farbe, zusatz: '' },
-          haende: [0, 1, 2, 3].map((i) => haende[(p + i) % 4].filter((k) => !weg.has(k))),
-          stich: { von: dreh(s.stich.von), karten: [...s.stich.karten] },
-          wir: wirAbs.map(dreh).sort(),
-          punkte: s.stiche.filter((x) => wirAbs.includes(x.gewinner)).reduce((a, x) => a + augen(x.karten), 0),
-        };
-        const ziel = partei.includes(p) ? 61 : 60;
-        gesehen++;
-        const g = pruefe(lage, ziel, s, opt, stufe);
-        if (g) {
-          gefunden[stufe][topf].push({ ...lage, ziel, spieler: dreh(dreher) });
-          break;                                                          // höchstens ein Rätsel je Spiel
-        }
-      }
+    const wirAbs = partei.includes(p) ? partei : [0, 1, 2, 3].filter((x) => !partei.includes(x));
+    const topf = `${art}/${partei.includes(p) ? 'spieler' : 'gegner'}`;
+    const k = bot(s, opt).karte;
+    if (opt.length > 2 && STUFEN.some((_, i) => gefunden[i][topf].length < PLAN[topf])) {
+      const dreh = (x) => (x - p + 4) % 4;
+      const lage = {
+        spiel: { art: spiel.art, farbe: spiel.farbe, zusatz: '' },
+        haende: [0, 1, 2, 3].map((i) => haende[(p + i) % 4].filter((x) => !gelegt.includes(x))),
+        stich: { von: dreh(0), karten: [...gelegt] }, wir: wirAbs.map(dreh).sort(), punkte: 0,
+      };
+      const ziel = partei.includes(p) ? 61 : 60;
+      gesehen++;
+      const knack = pruefe(lage, ziel);
+      const stufe = STUFEN.findIndex((x) => knack >= x.von && knack <= x.bis);
+      if (stufe >= 0 && gefunden[stufe][topf].length < PLAN[topf]) { gefunden[stufe][topf].push({ ...lage, ziel, spieler: dreh(dreher) }); break; }
     }
-    tisch.zug(p, bot(s, opt));
+    gelegt.push(k);
+    tisch.zug(p, { art: 'karte', karte: k });
   }
 }
 
-const aus = STUFEN.flatMap(({ name }, i) => {
-  const toepfe = Object.values(gefunden[i]).map((t) => [...t]);
-  const gemischt = [];
-  while (toepfe.some((t) => t.length)) for (const t of toepfe) if (t.length) gemischt.push(t.shift());
-  console.log(name, gemischt.length, Object.entries(gefunden[i]).map(([k, t]) => `${k} ${t.length}`).join(', '));
-  return gemischt.map((r, j) => ({ id: `${name}-${j + 1}`, stufe: name, ...r }));
-});
-console.log(`${gesehen} Lagen geprüft`);
-writeFileSync(new URL('./src/raetsel-daten.js', import.meta.url), `// Erzeugt von raetsel-bauen.js, nicht von Hand ändern. Platz 0 bist du.\nexport const RAETSEL = [\n${aus.map((r) => `  ${JSON.stringify(r)},`).join('\n')}\n];\n`);
+if (!isMainThread) parentPort.postMessage({ gefunden, gesehen });
+else {
+  const n = availableParallelism();
+  const teile = await Promise.all(Array.from({ length: n }, (_, nr) => new Promise((ok, nein) => {
+    const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2), workerData: { nr, kerne: n } });
+    w.on('message', ok); w.on('error', nein);
+  })));
+  const aus = STUFEN.flatMap(({ name }, i) => {
+    const toepfe = Object.entries(PLAN).map(([k, soll]) => teile.flatMap((t) => t.gefunden[i][k]).slice(0, soll));
+    console.log(name, toepfe.flat().length, Object.keys(PLAN).map((k, j) => `${k} ${toepfe[j].length}`).join(', '));
+    const gemischt = [];
+    while (toepfe.some((t) => t.length)) for (const t of toepfe) if (t.length) gemischt.push(t.shift());
+    return gemischt.map((r, j) => ({ id: `ganz-${name}-${j + 1}`, stufe: name, ...r }));
+  });
+  console.log(`${teile.reduce((a, t) => a + t.gesehen, 0)} Lagen geprüft`);
+  writeFileSync(new URL('./src/raetsel-daten.js', import.meta.url), `// Erzeugt von raetsel-bauen.js, nicht von Hand ändern. Platz 0 bist du.\nimport { ENDSPIELE } from './raetsel-endspiele.js';\n\nexport const RAETSEL = [\n${aus.map((r) => `  ${JSON.stringify(r)},`).join('\n')}\n  ...ENDSPIELE,\n];\n`);
+}

@@ -2,25 +2,29 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Schafkopf mit Bots</title>
-<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu 60 Rätsel mit offenen Karten, bei denen genau eine Karte zum Ziel führt, und ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Wirtshaustisch mit grünem Tuch und Holz, gezeichnetes bayerisches Blatt.">
+<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu Schafkopfrätsel mit offenen Karten, ganze Spiele in drei Stufen und kurze Endspiele, und ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Gezeichnete Wirtsstube mit drei Mitspielern am Holztisch, bayerisches Blatt.">
 <link rel="stylesheet" href="stil.css">
 <link rel="stylesheet" href="tisch.css">
 </head><body>
 <div id="symbole"></div>
 <div id="spielen">
-<div id="tuch">
-<div id="filz"></div>
+<div id="raum" class="raum">
+<div id="szene"></div>
+<button id="zahnrad" class="rund" aria-label="Einstellungen und Punktestand" aria-expanded="false" aria-controls="menue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></svg></button>
+<div id="menue" hidden><div id="stand"></div><button id="tippen"></button><button id="tempo"></button><button id="sprueche"></button></div>
+<div id="filz" class="filz"></div>
+<div id="aktion" class="aktion"></div>
 <div id="meldung" class="meldung" aria-live="polite">Karten werden gemischt …</div>
+<div id="faecher" class="faecher" aria-label="Deine Karten"></div>
 </div>
 <div id="fertig" class="fertig" hidden></div>
-<div id="aktion" class="aktion"></div>
-<div id="faecher" class="faecher" aria-label="Deine Karten"></div>
-<div id="wie" class="wie"><button id="tippen"></button><button id="tempo"></button></div>
 </div>
 <div id="raetsel" hidden>
-<div class="seg" id="rstufe" role="group" aria-label="Schwierigkeit"></div>
-<div id="rspiel">
-<div><div id="rfilz" class="filz"></div></div>
+<div id="rstart"></div>
+<div id="rspiel" hidden>
+<div class="rkopf"><button id="r-start">‹ Übersicht</button><span id="rnr"></span></div>
+<div id="rhaende" class="rhaende"></div>
+<div id="rstich" class="rstich"></div>
 <div id="rmeldung" class="meldung" aria-live="polite"></div>
 <div id="raktion" class="aktion"></div>
 <div id="rhand" class="faecher" aria-label="Deine Karten"></div>

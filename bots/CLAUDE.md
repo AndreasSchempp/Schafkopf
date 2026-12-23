@@ -30,7 +30,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 5. **Handy-Seite** (`index.html`), in vier Schritten, nach jedem auf das Okay warten:
    a. **Blatt-Prüfer** – fertig, auch mit Foto (`src/ui/foto.js`)
    b. **Gegen drei Bots spielen** – umgesetzt, wartet auf Okay; der Mensch bekommt wie die Bots nur `sicht`
-   c. **Rätsel** – umgesetzt, wartet auf Okay; Endspiele mit offenen Karten und genau einer richtigen Karte
+   c. **Rätsel** – umgesetzt, wartet auf Okay; Startseite, ganze Spiele mit acht offenen Karten in drei Stufen, dazu 60 kurze Endspiele
    d. Regeln und Spielweisen einstellen
 
 Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
@@ -65,10 +65,10 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
 | `src/ui/text.js`: `seiten`, `teams` | Wer spielt mit wem, nur aus der eigenen Sicht |
-| `src/ui/koepfe.js`, `schrift/` | Porträts der Mitspieler, mitgelieferte Schriften (gehen auch ohne Netz) |
-| `src/loeser.js` | Rechnet Endspiele mit offenen Karten vollständig durch (nur für Rätsel) |
-| `raetsel-bauen.js`, `src/raetsel-daten.js` | Sucht Rätsel in Bot-Spielen; die 60 fertigen Rätsel. Neu bauen ändert die Nummern und damit den Fortschritt der Nutzer |
-| `src/ui/raetsel.js`, `src/ui/tempo.js`, `tisch.css` | Reiter Rätsel, gemeinsames Tempo, runder Tisch |
+| `src/ui/szene.js`, `schrift/` | Wirtsstube mit den drei Mitspielern (wird nur einmal gezeichnet), mitgelieferte Schriften (gehen auch ohne Netz) |
+| `src/loeser.js` | Rechnet Spiele mit offenen Karten vollständig durch, bis acht Karten je Hand (nur für Rätsel) |
+| `raetsel-bauen.js`, `src/raetsel-daten.js`, `src/raetsel-endspiele.js` | Sucht Rätsel in Bot-Spielen; ganze Spiele; kurze Endspiele. Neu bauen ändert die Nummern und damit den Fortschritt der Nutzer |
+| `src/ui/raetsel.js`, `src/ui/tempo.js`, `tisch.css` | Reiter Rätsel, gemeinsames Tempo, Aussehen von Tisch und Rätseln |
 | `src/ui/sprueche.js` | Stammtisch-Sprüche der Bots, reagieren nur auf offen Sichtbares |
 | `src/ui/tisch.js`, `pruefer.js`, `seite.js`, `text.js` | Spieltisch, Blatt-Prüfer, Reiter, Namen und Sätze |
 | `index.html`, `stil.css` | Handy-Seite; läuft im Browser direkt mit `src/`, ohne Build. Prüfen bei 360 px Breite, hell und dunkel |
