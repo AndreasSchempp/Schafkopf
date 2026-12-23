@@ -22,15 +22,16 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 ## Etappen
 
 1. **Regelwerk mit Tests** – fertig
-2. **Zufalls-Bot** – umgesetzt, wartet auf Okay; würfelt unter den erlaubten Aktionen, dient als Vergleich
-3. Regel-Bot: spielt nach Faustregeln; Spielweise über Einstellungen je Bot (z. B. Mut beim Ansagen, Klopfen, Stoßen)
+2. **Zufalls-Bot** – fertig; würfelt unter den erlaubten Aktionen, dient als Vergleich
+3. **Regel-Bot** – umgesetzt, wartet auf Okay; spielt nach Faustregeln, Spielweise je Bot einstellbar (`REGEL_SPIELWEISE`, `CHARAKTERE`)
 4. Solo-Auswertung: viele Spiele simulieren und zeigen, welche Soli sich lohnen
 5. Handy-Seite: spielen, zuschauen, Regeln und Spielweisen einstellen
 
 ## Konfigurierbar
 
 Hausregeln stehen nur in `src/konfig.js` (`STANDARD_REGELN`); Abweichungen je Spiel: `new Spiel({ regeln: { tarife: { solo: 50 } } })`.
-Regelwerte nie im übrigen Code fest eintragen. Spielweisen (ab Etappe 3) sind davon getrennt und gehören zum einzelnen Bot.
+Regelwerte nie im übrigen Code fest eintragen. Spielweisen sind davon getrennt und gehören zum einzelnen Bot: `regelBot({ spielweise: { mut: 1, schwellen: { solo: 12 } } })`.
+Neue Faustregeln und Schwellen immer mit `vergleich` messen (gegen die bisherige Fassung, mehrere Tausend Spiele), nicht schätzen.
 
 ## Dateien
 
@@ -42,7 +43,9 @@ Regelwerte nie im übrigen Code fest eintragen. Spielweisen (ab Etappe 3) sind d
 | `src/abrechnung.js` | Laufende, Gewinner, Geld |
 | `src/spiel.js` | Der Tisch: Ablauf, `sicht`, `optionen`, `zug` |
 | `src/bots/zufall.js` | Zufalls-Bot mit Spielweise (Wahrscheinlichkeiten) |
-| `src/turnier.js` | Viele Spiele mit vier Bots, Saldo je Bot |
+| `src/bots/blatt.js` | Blattpunkte: Wie gut ist meine Hand für ein Spiel? |
+| `src/bots/regel.js` | Regel-Bot mit Spielweise und Charakteren |
+| `src/turnier.js` | Viele Spiele mit vier Bots; `vergleich` misst Sorte A gegen B fair |
 | `zeigen.js` | Ein Spiel als Text (`npm run zeigen 7`) und Turnier (`npm run turnier`) |
 
 Karten: `EO` = Eichel-Ober, `GA` = Gras-Sau, `HZ` = Herz-Zehn. Plätze 0–3 im Code = Platz 1–4 am Tisch.

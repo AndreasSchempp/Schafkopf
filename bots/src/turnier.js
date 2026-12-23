@@ -16,3 +16,20 @@ export function turnier(bots, { spiele = 1000, start = 1, regeln = {} } = {}) {
   }
   return { spiele, saldo, arten };
 }
+
+/**
+ * Fairer Vergleich zweier Botsorten: Jedes Blatt wird zweimal gespielt, dabei tauschen A und B die Plätze.
+ * machA(i) und machB(i) bauen je einen Bot. Liefert Cent je Spiel und Bot für A (B hat das Gegenteil).
+ */
+export function vergleich(machA, machB, { spiele = 1000, start = 1, regeln = {} } = {}) {
+  const bots = [machA(0), machB(1), machA(2), machB(3)];
+  const andersrum = [bots[1], bots[0], bots[3], bots[2]];
+  let summe = 0;
+  for (let i = 0; i < spiele; i++) {
+    const tisch = () => new Spiel({ start: start + i, geber: i % 4, regeln });
+    const eins = spieleDurch(tisch(), bots).betraege;
+    const zwei = spieleDurch(tisch(), andersrum).betraege;
+    summe += eins[0] + eins[2] + zwei[1] + zwei[3];
+  }
+  return summe / (4 * spiele);
+}

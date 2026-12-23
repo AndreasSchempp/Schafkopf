@@ -5,8 +5,16 @@ import { FARBEN } from './karten.js';
 
 export const OBER_UNTER = ['O', 'U'].flatMap((w) => FARBEN.map((f) => f + w));
 
-/** Alle Trümpfe eines Spiels, stärkster zuerst. */
-export function truempfe({ art, farbe, zusatz = '' }) {
+const gemerkt = new Map();
+
+/** Alle Trümpfe eines Spiels, stärkster zuerst. Wird sehr oft gebraucht, darum einmal berechnet und gemerkt. */
+export function truempfe(spiel) {
+  const name = `${spiel.art}/${spiel.farbe ?? ''}/${spiel.zusatz ?? ''}`;
+  if (!gemerkt.has(name)) gemerkt.set(name, Object.freeze(berechneTruempfe(spiel)));
+  return gemerkt.get(name);
+}
+
+function berechneTruempfe({ art, farbe, zusatz = '' }) {
   if (zusatz === 'sie') return [...OBER_UNTER];
   if (art === 'geier') return FARBEN.map((f) => f + 'O');
   const unter = FARBEN.map((f) => f + 'U');
