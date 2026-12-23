@@ -83,6 +83,9 @@ h1{font-size:clamp(36px,10vw,50px);line-height:1}h2{font-size:27px}
 #tafel .s2{--f:#3f86dc}#tafel .s1{--f:#7db3f2}#tafel .s0{--f:#cfe3fb}#tafel .v{--f:#ec7f76}
 .aus i{background:var(--f)}dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}
 .z dl div{display:block}dt{font-size:14px;color:var(--mut);line-height:1.2;white-space:nowrap}dt::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--f);margin-right:4px}dd{margin:0;font-size:21px;font-weight:700;line-height:1.2;font-variant-numeric:lining-nums tabular-nums}
+#kern{grid-template-columns:1fr 1fr auto;gap:0;margin:12px 0 14px}#kern div{padding-left:12px;border-left:1px solid #ffffff30}#kern div:first-child{padding-left:0;border:0}
+#tafel #kern dd{font-size:clamp(25px,7.6vw,34px);line-height:1.1;white-space:nowrap}#kern dt::before{display:none}#kern div:first-child dd{color:#ffd873}#warum:empty{display:none}
+#vergleich table{font-size:16px;margin-bottom:8px}#vergleich td{padding:11px 3px;white-space:nowrap}#vergleich .rat td{font-weight:700;background:var(--chip)}#vergleich .rat td:first-child{padding-left:8px;border-radius:8px 0 0 8px}#vergleich .rat td:last-child{padding-right:8px;border-radius:0 8px 8px 0}
 h3{font:700 17px/1.3 Lauf,system-ui,sans-serif;margin:14px 0 0}.drei{grid-template-columns:repeat(3,1fr)}.w0{--f:var(--gold)}.w1{--f:#a9b5ae}.w2{--f:#6f7f77}
 #tafel dt{color:#dfe4dc}#tafel dd{font-size:25px}
 .seg button[aria-pressed=true]{background:var(--top)}

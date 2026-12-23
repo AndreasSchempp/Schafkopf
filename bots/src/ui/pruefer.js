@@ -57,9 +57,9 @@ function rechne(nr) {
   };
   $('urteil').textContent = 'Die Bots spielen …';
   $('warum').textContent = '';
-  $('zeilen').innerHTML = '';
-  $('bestes').innerHTML = '';
+  for (const i of ['kern', 'vergleich', 'zeilen', 'bestes']) $(i).innerHTML = '';
   $('lauf').value = 0;
+  $('mehr').hidden = true;
   setTimeout(schritt, 30);
 }
 
@@ -88,7 +88,7 @@ function wegBild(w) {
   const teile = [['du spielst', w.ich, 'w0'], ['vorher belegt', w.vorher, 'w1'], ['überboten', w.nachher, 'w2']];
   const platz = sitz === 0 ? 'Du sagst als Erster an, nach dir kommen noch drei.' : `${VOR[sitz]}${NACH[sitz] ? `, ${NACH[sitz]}` : ', nach dir kommt keiner'}.`;
   return `<h3>So oft kommst du ans Spiel</h3><div class="aus" aria-hidden="true">${teile.map(([, x, c]) => (x > 0 ? `<i class="${c}" style="flex-grow:${x}"></i>` : '')).join('')}</div>
-<dl class="drei">${teile.map(([name, x, c]) => `<div class="${c}"><dt>${name}</dt><dd>${prozent(x)}</dd></div>`).join('')}</dl><p class="mut">${platz}</p><h3>Wenn du spielst</h3>`;
+<dl class="drei">${teile.map(([name, x, c]) => `<div class="${c}"><dt>${name}</dt><dd>${prozent(x)}</dd></div>`).join('')}</dl><p class="mut">${platz}</p>`;
 }
 function wegText(w) {
   const warum = [w.vorher >= 0.005 && `vorher belegt ${prozent(w.vorher)}`, w.nachher >= 0.005 && `überboten ${prozent(w.nachher)}`].filter(Boolean).join(', ');
@@ -101,40 +101,55 @@ function weiterText(w) {
 
 function male(e, ruf, n, sauspiel, rufen, gesamt) {
   $('lauf').value = n;
-  if (!e.length) return;                           // noch kein Solospiel ausprobiert
-  const sicherName = ruf ? `Sauspiel auf die ${FN[ruf.farbe]}-Sau` : 'Weiter';
+  if (n < 60 || !e.length) return;                 // vorher wackeln die Zahlen zu stark
   const alleOU = hand.every((k) => 'OU'.includes(k[1]));
-  const beste = e.reduce((a, b) => (b.vorteil > a.vorteil ? b : a));
-  if (n >= 60) {
-    const grenze = 2 * beste.fehler;
-    if (alleOU) {
-      $('urteil').textContent = 'Du hast einen Sie!';
-      $('warum').textContent = 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.';
-    } else if (beste.vorteil > grenze) {
-      $('urteil').textContent = `Spiel ${beste.spiel.art === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}`;
-      $('warum').textContent = `Er bringt im Schnitt ${Math.round(beste.vorteil)} Cent mehr als ${ruf ? 'ein Sauspiel' : 'weiter zu sagen'}.`.replace(/^Er/, beste.spiel.art === 'solo' ? 'Es' : 'Er');
-    } else if (beste.vorteil < -grenze) {
-      const passen = ruf && rufen && rufen.n >= 60 && rufen.vorteil < -2 * rufen.fehler;    // Rufen ist messbar schlechter
-      $('urteil').textContent = ruf && !passen ? `Ruf die ${FN[ruf.farbe]}-Sau` : 'Sag lieber weiter';
-      $('warum').textContent = `${passen ? 'Rufen bringt mit diesem Blatt weniger als zuschauen. ' : ''}Vom Alleinspiel lieber die Finger lassen, auch vom ${spielName(beste.spiel)}.`;
-    } else {
-      $('urteil').textContent = `Knappe Sache: ${spielName(beste.spiel)} oder ${ruf ? 'Sauspiel' : 'weiter'}`;
-      $('warum').textContent = 'Der Unterschied ist zu klein für ein klares Urteil. Hier zählt dein Gefühl für die Mitspieler.';
-    }
+  if (alleOU) {
+    // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
+    $('urteil').textContent = 'Du hast einen Sie!';
+    $('warum').textContent = 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.';
+    $('kern').innerHTML = kern([['ans Spiel', '100 %'], ['gewonnen', '100 %'], ['Cent im Schnitt', sg(gesamt.ohne)]]);
+    $('mehr').hidden = true;
+    return;
   }
-  // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
-  const zeilen = alleOU ? [{ name: 'Sie', cent: gesamt.ohne, text: 'Unverlierbar, wird nicht ausgespielt.', a: null }] : [
-    ...e.map((x) => ({ name: spielName(x.spiel), cent: x.cent, weg: x.weg, text: `Gewinnt ${prozent(x.quote)}. ${zaehlung(x.spiel)}.`, a: x.ausgang })),
-    ...(ruf && rufen ? [
-      { name: sicherName, cent: rufen.cent, a: sauspiel, weg: rufen.weg, text: `Gewinnt ${prozent(rufen.quote)}.${rufen.fremd.anteil >= 0.005 ? ` Spielt ein anderer, bringt dir die Runde im Schnitt ${sg(rufen.fremd.cent)} Cent.` : ''}${n >= RUNDEN && rufen.n < 150 ? ` Nur ${rufen.n} der ${RUNDEN} Runden zählen hier, die Zahlen sind also grob.` : ''}` },
-      { name: 'Weiter', cent: rufen.ohne, a: null, text: 'Dann ruft meist ein anderer, oder es gibt Ramsch.' },
-    ] : [{ name: sicherName, cent: gesamt.ohne, a: null, text: ruf ? 'Bisher war jedes Mal ein anderer schneller oder höher.' : weiterText(gesamt.weg) }]),
-  ].sort((a, b) => b.cent - a.cent);
-  const zeile = (z, i) => `<div class="z"><div class="zk"><b>${z.name}</b><strong class="${z.cent < 0 ? 'minus' : 'plus'}">${sg(z.cent)} Cent</strong></div>
-${z.weg && i === 0 ? wegBild(z.weg) : ''}<p>${z.text}${z.weg && i !== 0 ? ` ${wegText(z.weg)}` : ''}</p>${ausgangBild(z.a)}</div>`;
-  $('bestes').innerHTML = zeile(zeilen[0], 0);
-  $('zeilen').innerHTML = `${zeilen.length > 1 ? '<h2>Zum Vergleich</h2>' : ''}${zeilen.slice(1).map((z) => zeile(z, 1)).join('')}<p class="mut">${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt` : `${RUNDEN} Runden gespielt, Unterschiede auf etwa ±${Math.max(1, Math.round(2 * beste.fehler))} Cent genau`}</p>`;
+  $('mehr').hidden = false;
+  const beste = e.reduce((x, y) => (y.vorteil > x.vorteil ? y : x));
+  const grenze = 2 * beste.fehler;
+  const passen = !ruf || !rufen || (rufen.n >= 60 && rufen.vorteil < -2 * rufen.fehler);    // Rufen ist messbar schlechter
+  let rat = passen ? 'weiter' : 'sau';             // welche Zeile empfohlen wird
+  if (beste.vorteil > grenze) {
+    rat = beste.spiel.art;
+    $('urteil').textContent = `Spiel ${rat === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}`;
+    $('warum').textContent = `${rat === 'solo' ? 'Es' : 'Er'} bringt im Schnitt ${Math.round(beste.vorteil)} Cent mehr als ${ruf ? 'ein Sauspiel' : 'weiter zu sagen'}.`;
+  } else if (beste.vorteil < -grenze) {
+    $('urteil').textContent = passen ? 'Sag lieber weiter' : `Ruf die ${FN[ruf.farbe]}-Sau`;
+    $('warum').textContent = passen && rufen ? 'Eine Sau zu rufen bringt mit diesem Blatt weniger als zuschauen.' : '';
+  } else {
+    rat = beste.spiel.art;
+    $('urteil').textContent = `Knapp: ${spielName(beste.spiel)} oder ${passen ? 'weiter' : 'Sauspiel'}`;
+    $('warum').textContent = `Hier zählt dein Gefühl für die Mitspieler. Die Zahlen gelten für ${beste.spiel.art === 'solo' ? 'das' : 'den'} ${spielName(beste.spiel)}.`;
+  }
+
+  const zeilen = [
+    ...e.map((x) => ({ art: x.spiel.art, name: spielName(x.spiel), kurz: x.spiel.art === 'solo' ? spielName(x.spiel) : '', cent: x.cent, quote: x.quote, weg: x.weg, a: x.ausgang, text: `${zaehlung(x.spiel)}.` })),
+    ...(ruf && rufen ? [{ art: 'sau', name: `Sauspiel auf die ${FN[ruf.farbe]}-Sau`, kurz: `${FN[ruf.farbe]}-Sau`, cent: rufen.cent, quote: rufen.quote, weg: rufen.weg, a: sauspiel, text: `${rufen.fremd.anteil >= 0.005 ? `Spielt ein anderer, bringt dir die Runde im Schnitt ${cents(rufen.fremd.cent)}.` : ''}` }] : []),
+    { art: 'weiter', name: 'Weiter', cent: ruf && rufen ? rufen.ohne : gesamt.ohne, text: weiterText(gesamt.weg) },
+  ].sort((x, y) => (y.art === rat) - (x.art === rat) || y.cent - x.cent);
+  const [top, ...rest] = zeilen;
+
+  $('kern').innerHTML = kern(top.weg
+    ? [['ans Spiel', prozent(top.weg.ich)], ['gewonnen', prozent(top.quote)], ['Cent im Schnitt', sg(top.cent), top.cent]]
+    : [['spielt vor dir', prozent(gesamt.weg.vorher)], ['spielt nach dir', prozent(gesamt.weg.nachher)], ['Cent im Schnitt', sg(top.cent), top.cent]]);
+  const gezaehlt = top.art === 'sau' ? rufen.n : top.weg ? beste.n : n;
+  $('bestes').innerHTML = top.weg
+    ? `${wegBild(top.weg)}<h3>So geht es aus, wenn du spielst</h3>${ausgangBild(top.a)}${top.art === 'sau' && top.text ? `<p class="mut">${top.text}</p>` : ''}${n >= RUNDEN && gezaehlt < 150 ? `<p class="mut">Du kommst selten ans Spiel. Nur ${gezaehlt} der ${RUNDEN} Runden zählen hier, die Zahlen sind also grob.</p>` : ''}`
+    : `<p class="mut">In ${prozent(gesamt.weg.ramsch)} der Runden spielt keiner, dann gibt es Ramsch.</p>`;
+  $('vergleich').innerHTML = `<table><thead><tr><th>Spiel</th><th>ans Spiel</th><th>gewonnen</th><th>Schnitt</th></tr></thead><tbody>${zeilen.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${z.kurz || z.name}</td><td>${z.weg ? prozent(z.weg.ich) : '–'}</td><td>${z.weg ? prozent(z.quote) : '–'}</td><td class="${z.cent < 0 ? 'minus' : ''}">${cents(z.cent)}</td></tr>`).join('')}</tbody></table>
+<p class="mut">„Gewonnen“ und „Schnitt“ zählen nur Runden, in denen du ans Spiel kommst. ${n < RUNDEN ? `${n} von ${RUNDEN} Runden gespielt.` : `${RUNDEN} Runden gespielt.`}</p>`;
+  $('zeilen').innerHTML = rest.map((z) => `<div class="z"><div class="zk"><b>${z.name}</b></div><p>${z.text}${z.weg ? ` ${wegText(z.weg)}` : ''}</p>${ausgangBild(z.a)}</div>`).join('');
 }
+const cents = (x) => `${sg(x)} Cent`;
+/** Die drei Zahlen neben der Empfehlung. */
+const kern = (l) => l.map(([name, wert, cent = 0]) => `<div><dd class="${cent < 0 ? 'minus' : ''}">${wert}</dd><dt>${name}</dt></div>`).join('');
 
 /** Jede Eingabe von Hand geht vor: laufendes Foto abbrechen, Hinweis weg. */
 function vonHand() { lesen?.abort(); lesen = null; notiz = ''; }
