@@ -7,13 +7,14 @@ import { auswerten } from './abrechnung.js';
 const WEITER = { art: 'weiter' };
 const reihum = (start) => [0, 1, 2, 3].map((i) => (start + i) % 4);
 
-/** Tief kopieren und einfrieren: Wer eine Sicht bekommt, kann damit nichts am Tisch verändern. */
+/**
+ * Tief kopieren und einfrieren: Wer eine Sicht bekommt, kann damit nichts am Tisch verändern.
+ * Eingefrorenes entsteht im Tisch nur hier und wird darum ohne neue Kopie weitergegeben (spart viel Zeit).
+ */
 function fest(x) {
-  const einfrieren = (o) => {
-    if (o && typeof o === 'object') { Object.values(o).forEach(einfrieren); Object.freeze(o); }
-    return o;
-  };
-  return einfrieren(structuredClone(x));
+  if (x === null || typeof x !== 'object' || Object.isFrozen(x)) return x;
+  if (Array.isArray(x)) return Object.freeze(x.map(fest));
+  return Object.freeze(Object.fromEntries(Object.entries(x).map(([k, v]) => [k, fest(v)])));
 }
 
 const gleich = (a, b) => a?.art === b.art && a.karte === b.karte
@@ -31,7 +32,7 @@ export class Spiel {
 
   /** optionen: { geber, start (Startzahl), regeln (Änderungen), ueberKreuz, haende (feste Karten für Tests) } */
   constructor({ geber = 3, start = 1, regeln = {}, ueberKreuz = false, haende = null } = {}) {
-    this.#regeln = regelnMit(regeln);
+    this.#regeln = fest(regelnMit(regeln));
     if (!reihum(0).includes(geber)) throw new Error('geber muss 0 bis 3 sein');
     if (haende && (haende.length !== 4 || haende.some((h) => h.length !== 8)
       || [...haende.flat()].sort().join() !== [...DECK].sort().join())) throw new Error('haende: 4 mal 8 verschiedene Karten nötig');
@@ -176,7 +177,7 @@ export class Spiel {
     this.#stich.karten.push(karte);
     if (this.#stich.karten.length < 4) { this.#vorKarte(); return; }
     const gewinner = (this.#stich.von + stichGewinner(this.#stich.karten, s)) % 4;
-    this.#stiche.push({ ...this.#stich, gewinner });
+    this.#stiche.push(fest({ ...this.#stich, gewinner }));
     if (this.#stiche.length === 8) this.#abrechnen();
     else this.#neuerStich(gewinner);
   }

@@ -21,8 +21,8 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 
 ## Etappen
 
-1. **Regelwerk mit Tests** – umgesetzt, wartet auf Okay
-2. Zufalls-Bot: wählt eine zufällige erlaubte Aktion, dient als Vergleich
+1. **Regelwerk mit Tests** – fertig
+2. **Zufalls-Bot** – umgesetzt, wartet auf Okay; würfelt unter den erlaubten Aktionen, dient als Vergleich
 3. Regel-Bot: spielt nach Faustregeln; Spielweise über Einstellungen je Bot (z. B. Mut beim Ansagen, Klopfen, Stoßen)
 4. Solo-Auswertung: viele Spiele simulieren und zeigen, welche Soli sich lohnen
 5. Handy-Seite: spielen, zuschauen, Regeln und Spielweisen einstellen
@@ -41,10 +41,13 @@ Regelwerte nie im übrigen Code fest eintragen. Spielweisen (ab Etappe 3) sind d
 | `src/regeln.js` | Trümpfe, Bedienen, Stich, Rufen, Rangfolge |
 | `src/abrechnung.js` | Laufende, Gewinner, Geld |
 | `src/spiel.js` | Der Tisch: Ablauf, `sicht`, `optionen`, `zug` |
+| `src/bots/zufall.js` | Zufalls-Bot mit Spielweise (Wahrscheinlichkeiten) |
+| `src/turnier.js` | Viele Spiele mit vier Bots, Saldo je Bot |
+| `zeigen.js` | Ein Spiel als Text (`npm run zeigen 7`) und Turnier (`npm run turnier`) |
 
 Karten: `EO` = Eichel-Ober, `GA` = Gras-Sau, `HZ` = Herz-Zehn. Plätze 0–3 im Code = Platz 1–4 am Tisch.
 
-## Spielregeln (von Andi bestätigt, falls nicht anders vermerkt)
+## Spielregeln (von Andi bestätigt)
 
 **Tarife in Cent:** Sauspiel, Ramsch, Über Kreuz 10; Solo, Wenz, Geier 30; Schneider, Schwarz (2 Stufen) und Laufende je 10.
 Laufende zahlen ab dem 3. (Sauspiel, Solo, Über Kreuz) bzw. ab dem 2. (Wenz, Geier). Farbwenz ist aus.
@@ -68,7 +71,7 @@ Jungfrau je ×2. Durchmarsch (alle Stiche) gewinnt doppelt.
 **Über Kreuz:** nur auf Vereinbarung (`ueberKreuz: true`), Platz 1+3 gegen 2+4, Herz ist Trumpf, kein Klopfen.
 Mehr Augen gewinnt; bei 60:60 entscheidet dieselbe Reihenfolge wie beim Ramsch-Gleichstand.
 
-**Übliche Regeln, von mir angenommen (nicht ausdrücklich bestätigt)**
+**Übliche Regeln (Vorschlag von Claude, von Andi bestätigt)**
 - Spielerseite gewinnt ab 61. Schneiderfrei: Spielerseite ab 31, Gegner ab 30, bei Über Kreuz beide Paare ab 30 Augen.
 - Beim Bieten sind Spielart und Tout öffentlich, die Farbe erst, wenn feststeht, wer spielt.
 - Ein Sie wird sofort abgerechnet und nicht ausgespielt, daher auch kein Stoß.
