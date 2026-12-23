@@ -7,13 +7,16 @@ import { FN, SPIELER, ergebnisText, kartenName, ordneHand, sg, spielName } from 
 const $ = (i) => document.getElementById(i);
 const TEMPO = { bot: 750, stich: 1700 };
 const SPEICHER = 'sk-partie';
+const TIPPEN = 'sk-tippen';
 
 let partie = lade();
 let offen = false;
 let uhr = null;
 let sagt = {};          // Sprechblasen: Platz -> Text
 let halt = null;        // eben fertiger Stich, der noch kurz liegen bleibt
-let gewaehlt = null;    // angetippte Karte
+let gewaehlt = null;    // angetippte Karte (nur bei 2x tippen)
+let zweimal = false;    // Karte legen: 1x tippen (Standard) oder 2x tippen
+try { zweimal = localStorage.getItem(TIPPEN) === '2'; } catch { /* ohne Speicher gilt der Standard */ }
 let ansage = { art: null, tout: false };
 let sichtTeil = '';     // im Ergebnis aufgeklappt: '' | 'zettel' | 'stiche'
 let neuGefragt = false;
@@ -81,6 +84,8 @@ function zeige() {
   $('filz').hidden = fertig;
   $('fertig').hidden = !fertig;
   $('faecher').hidden = fertig;
+  $('tippen').hidden = fertig || ['klopfen', 'ansage'].includes(s.sicht.phase);
+  $('tippen').innerHTML = `Karte legen: <b>${zweimal ? '2x' : '1x'} tippen</b> <u>ändern</u>`;
   $('meldung').hidden = fertig;
   $('aktion').innerHTML = s.dran && !halt ? aktionen(s) : '';
   if (fertig) { zeigeErgebnis(s); return; }
@@ -178,10 +183,17 @@ $('filz').onclick = () => { if (halt) { halt = null; weiter(); } };       // Sti
 $('faecher').onclick = (ev) => {
   const k = ev.target.closest('[data-k]')?.dataset.k;
   if (!k || halt || !partie.dran || !partie.stand().karten.includes(k)) return;
-  if (gewaehlt === k) { handle({ art: 'karte', karte: k }); return; }
+  if (!zweimal || gewaehlt === k) { handle({ art: 'karte', karte: k }); return; }
   gewaehlt = k;
   zeige();
   $(`h-${k}`).focus({ preventScroll: true });
+};
+
+$('tippen').onclick = () => {
+  zweimal = !zweimal;
+  gewaehlt = null;
+  try { localStorage.setItem(TIPPEN, zweimal ? '2' : '1'); } catch { /* gilt dann nur bis zum Schließen */ }
+  zeige();
 };
 
 $('aktion').onclick = (ev) => {
