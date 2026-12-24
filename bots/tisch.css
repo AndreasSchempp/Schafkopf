@@ -1,7 +1,7 @@
 /* Wirtsstube: ein ruhiges Bild, darauf nur das Nötigste. Gemeinsam für "Spielen" und "Rätsel". */
 #spielen,#raetsel{background:#2a1509;color:#fff;min-height:calc(100dvh - 56px)}
 #spielen{display:flex;flex-direction:column}
-.raum{position:relative;flex:1;width:100%;min-height:calc(100dvh - 56px);display:flex;flex-direction:column;overflow:hidden}
+.raum{position:relative;flex:1;width:100%;min-height:calc(100dvh - 56px);display:flex;flex-direction:column;overflow:clip}
 .szene{position:absolute;top:0;left:calc(50% - 800px);width:1600px;height:1100px;max-width:none;will-change:transform}   /* fester Maßstab: Namen und Blasen sitzen immer richtig */
 .filz{position:relative;flex:1;min-height:404px;width:100%;max-width:360px;margin-inline:auto}
 
@@ -29,7 +29,7 @@
 .b2{left:180px;top:6px;transform:translateX(-50%);max-width:136px}.b2::after{left:calc(50% - 6px)}
 .b0{left:180px;bottom:4px;transform:translateX(-50%)}
 
-.meldung{position:relative;z-index:5;min-height:36px;display:grid;place-items:center;align-content:center;text-align:center;font-size:16px;line-height:1.25;padding:0 10px;text-shadow:0 1px 3px #000c}
+.meldung{position:relative;z-index:5;min-height:36px;width:fit-content;margin-inline:auto;display:grid;place-items:center;align-content:center;text-align:center;font-size:16px;line-height:1.25;padding:3px 16px 4px;border-radius:18px;background:#1c100ab8}
 .meldung b{font-size:17px}.kunde,.mal{color:#ffd873}
 .nurvor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
@@ -50,28 +50,40 @@
 #menue{position:absolute;z-index:7;top:48px;left:8px;width:230px;background:#1c100af2;border-radius:14px;padding:10px 14px;box-shadow:0 6px 18px #000a}
 #menue button{display:block;width:100%;min-height:44px;border:0;border-top:1px solid #ffffff22;background:none;text-align:left;padding:0}
 #stand{display:grid;gap:3px;padding-bottom:9px}#stand span{display:flex;justify-content:space-between}#stand b{font-variant-numeric:tabular-nums lining-nums}
-#spielen>.fertig{width:calc(100% - 16px);max-width:560px;margin:10px auto}
-.fertig .spruch{position:relative;width:fit-content;margin:0 0 16px;background:var(--chip);border-radius:12px;padding:5px 10px 7px;font-weight:700;line-height:1.2}.fertig .spruch small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
 
-/* Endstand: Augen je Seite, darunter der Rechenweg */
-.endstand{display:grid;gap:8px;margin:0 0 12px}.endstand div{position:relative;display:flex;justify-content:space-between;align-items:center;padding:7px 12px 13px;border-radius:10px;background:var(--chip);border-left:6px solid #b23a31;font-size:17px;line-height:1.2;overflow:hidden}.endstand .wir{border-color:#2468ad}
-.endstand b{font-size:28px;line-height:1;font-variant-numeric:lining-nums tabular-nums}.endstand .sieg span{font-weight:700}.endstand .sieg span::after{content:" ✓"}
-.endstand i{position:absolute;left:0;bottom:0;height:6px;width:var(--a);background:#b23a31}.endstand .wir i{background:#2468ad}
+/* Blatt prüfen beim Ansagen: Tafel über der Stube, Knöpfe und Hand bleiben frei */
+#check{position:absolute;z-index:6;top:50px;left:50%;transform:translateX(-50%);width:min(100% - 16px,400px);min-height:0;display:block;padding:10px 14px 12px;box-shadow:0 6px 18px #000a}#check[hidden]{display:none}
+#check p{padding-right:44px}#check h2{margin:4px 40px 0 0;font:700 27px/1.1 Titel,Georgia,serif;text-wrap:balance}#check .klein{font-size:14px;color:#c6cdc6;padding:0;margin-top:5px}
+#checkzu{position:absolute;top:0;right:0;width:46px;height:46px;border:0;background:none;color:#f7f4ea;font-size:20px}
+#check dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0 2px}#check dl div{display:block}#check dd{margin:0;font-size:29px;line-height:1.05;font-weight:400;white-space:nowrap}#check dt{font-size:15px;color:#dfe4dc}#check dt::before{display:none}
+#check table{margin:6px 0 0;font-size:16px;width:100%}#check td{padding:4px 0;border-color:#ffffff24;white-space:nowrap}#check td:nth-child(2){font-size:14px;color:#c6cdc6}#check progress{height:8px;border-radius:4px;overflow:hidden;background:#ffffff24;margin:12px 0 4px}#check progress::-webkit-progress-bar{background:#ffffff24}#check progress::-webkit-progress-value{background:var(--gold)}
+.aktion .gleich{flex-wrap:nowrap;gap:6px}.aktion .gleich button{flex:1 1 auto;padding:0 6px;white-space:nowrap}.aktion .frage{background:#2e3735;color:#f7f4ea}
+
+/* Ergebnis: Der Zettel liegt vor der Stube, die Mitspieler schauen drüber */
+#spielen.ende{position:relative;display:flow-root}.ende .raum{position:absolute;inset:0;min-height:0}.ende .raum>:not(#szene){display:none}
+#spielen>.fertig{position:relative;z-index:2;width:calc(100% - 20px);max-width:460px;margin:206px auto 14px;padding:16px 18px 8px;border-radius:16px}
+.fertig h2{font-size:33px;line-height:1.05}.fertig h2.plus{color:var(--pos)}.fertig h2.minus{color:var(--neg)}
+.e1,.e2,.e3{bottom:calc(100% + 118px)}.e1{left:0;max-width:122px}.e1::after{left:40px}.e3{right:0;max-width:122px}.e3::after{right:40px}.e2{left:50%;transform:translateX(-50%);bottom:calc(100% + 158px)}.e2::after{left:calc(50% - 6px)}
+/* Augen wie auf einer Waage: Blau von links, Rot von rechts */
+.waage{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:0 0 13px;line-height:1.2}.waage div{display:flex;flex-direction:column;justify-content:flex-end}.waage div+div{text-align:right}.waage b{font-size:36px;line-height:1;font-variant-numeric:lining-nums tabular-nums;color:var(--pos)}.waage div+div b{color:var(--neg)}.waage .sieg span{font-weight:700}
+.waage i{grid-column:1/-1;height:14px;border-radius:7px;background:linear-gradient(90deg,#2468ad var(--a),var(--bg) var(--a) calc(var(--a) + 3px),#b23a31 calc(var(--a) + 3px))}
+.endstand{display:grid;gap:5px;margin:0 0 13px}.endstand div{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center}.endstand b{text-align:right;font-size:20px;line-height:1.2}.endstand i{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--c,#2468ad) var(--a),var(--chip) var(--a))}.endstand div:not(.sieg){--c:#b23a31;font-weight:700}
 .fertig .weg{display:flex;flex-wrap:wrap;gap:2px 9px;margin-bottom:14px;font-variant-numeric:lining-nums}
 
 /* Rätsel: Startseite */
-#raetsel{background:linear-gradient(#5a3620,#2a1509);padding:0 max(2vw,10px)}#raetsel>*{width:100%;max-width:460px;margin-inline:auto}
-#rstart{padding:16px 0 24px}#rstart p{margin:0 0 14px}#rstart h2{font-size:25px;margin:22px 0 0}#rstart h2+p{margin:0 0 8px;color:#e6d3bb;font-size:16px}
-.haupt.breit{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:linear-gradient(#ffd873,#e9b233);color:#2a1c12;font-weight:700;font-size:18px}
-.nummern{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}.nummern button{min-height:46px;border:0;border-radius:10px;background:#fbf3df;color:#2a1c12;font-weight:700;font-variant-numeric:lining-nums tabular-nums}
-.nummern .ok{background:#2f6b48;color:#fff}.nummern .ok::after{content:" ✓"}
+#raetsel{display:flow-root;background:var(--platte);padding:0 max(2vw,10px)}#raetsel>*{width:100%;max-width:460px;margin-inline:auto}
+#rstart{padding-bottom:18px}#rstart header{background:none;padding:18px 4px 26px;text-shadow:0 1px 3px #0009}#rstart header .haupt{text-shadow:none}#rstart header::after{inset-inline:-20vw}#rstart header p{margin:0 0 14px}
+#rstart section{background:var(--bg);color:var(--ink);border-radius:14px;padding:12px 14px 16px;margin-top:14px;box-shadow:0 3px 10px #0006}#rstart h2{font-size:25px;margin:0;display:flex;justify-content:space-between;align-items:baseline}#rstart h2 small{font:400 15px Lauf,sans-serif;color:var(--mut)}#rstart h2+p{margin:0 0 10px;color:var(--mut);font-size:15px;line-height:1.3}
+/* Jede Nummer ein Bierdeckel, gelöste in Weiß-Blau */
+.nummern{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.nummern button{aspect-ratio:1;max-width:64px;width:100%;justify-self:center;padding:0;border:0;border-radius:50%;background:radial-gradient(closest-side,#e9d8b4 76%,#b8935c 77% 81%,#e9d8b4 82%);color:#4a2f1c;font-weight:700;font-size:18px;box-shadow:0 3px 0 #8d6d42}.nummern button:active{transform:translateY(2px)}
+.nummern .ok{color:#fff;background:radial-gradient(closest-side,#2468ad 74%,#0000 75%),repeating-conic-gradient(#fff 0 12deg,#2468ad 12deg 24deg);box-shadow:0 3px 0 #123c68}
 /* Rätsel: Spiel mit offenen Karten */
 #rspiel{display:flex;flex-direction:column;min-height:calc(100dvh - 56px)}
-.rkopf{display:flex;align-items:center;gap:8px;min-height:46px}.rkopf button{min-height:44px;border:0;background:none;padding:0 8px 0 0;font-weight:700}.rkopf span{margin-left:auto}
-.rhaende{display:grid;gap:5px}.rhaende>div{display:grid;grid-template-columns:62px 1fr;align-items:center;min-height:50px}.rhaende b{line-height:1.1}.rhaende small{display:block;font-size:14px;font-weight:400;color:#ffd98a}
-.rhaende .mit>b{color:#a9d2ff}.rhaende .gegen>b{color:#ffb3a8}
+.rkopf,.rstich{text-shadow:0 1px 2px #000c}.rkopf{display:flex;align-items:center;gap:8px;min-height:46px}.rkopf button{min-height:44px;border:0;background:none;padding:0 8px 0 0;font-weight:700}.rkopf span{margin-left:auto}
+.rhaende{display:grid;gap:5px}.rhaende>div{display:grid;grid-template-columns:62px 1fr;align-items:center;min-height:50px}.rhaende b{line-height:1.1}.rhaende small{display:block;font-size:14px;font-weight:700;text-align:center;width:58px;padding-top:4px;text-shadow:0 1px 2px #000c}.rhaende small:empty{display:none}
+.rhaende u{display:block;width:58px;text-align:center;text-decoration:none;border-radius:50%;padding:5px 0 6px;font-size:15px;background:#b23a31;box-shadow:0 2px 0 #691c17}.rhaende .mit u{background:#2468ad;box-shadow:0 2px 0 #123c68}
 .mini{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:290px}.mini span,.mk{background:#fffaf0;border-radius:4px}.mini svg,.mk svg{display:block;width:100%}
-.rstich{flex:1;display:grid;grid-template-columns:repeat(4,58px);gap:10px;justify-content:center;align-content:center;min-height:126px}.rstich div{text-align:center;font-size:15px;line-height:1.2}.rstich .leer{height:93px;border:1px dashed #ffffff40;border-radius:7px}.rstich .gewinnt{color:#ffd873;font-weight:700}
+.rstich{flex:1;display:grid;grid-template-columns:repeat(4,58px);gap:10px;justify-content:center;align-content:center;min-height:126px}.rstich div{text-align:center;font-size:15px;line-height:1.2}.rstich .leer{height:93px;border:1.5px dashed #ffffff80;border-radius:7px;background:#1c100a22}.rstich .gewinnt{color:#ffd873;font-weight:700}
 #raetsel .meldung{min-height:62px}#raktion{margin:4px 0 0}
 #raetsel>.fertig{margin-block:10px}
 .wahl{margin-bottom:22px}.wahl div{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line)}.wahl .mk{width:32px}

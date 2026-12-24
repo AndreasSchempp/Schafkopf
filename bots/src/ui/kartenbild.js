@@ -86,7 +86,7 @@ const kurz = (w) => (w === 'Z' ? '10' : w);
 /** Eine große Karte als SVG-Text. */
 export function karte(k) {
   const [f, w] = k;
-  const ecke = `<text x="${w === 'Z' ? 16 : 17}" y="32" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="${w === 'Z' ? 28 : 35}" font-weight="700" fill="${TINTE[f]}" stroke="#fffaf0" stroke-width="5" paint-order="stroke" stroke-linejoin="round"${w === 'Z' ? ' letter-spacing="-2"' : ''}>${kurz(w)}</text>${zeichen(f, 17, 51, 27)}`;
+  const ecke = `<text x="${w === 'Z' ? 16 : 17}" y="32" text-anchor="middle" font-family="Lauf,Arial,sans-serif" font-size="${w === 'Z' ? 33 : 39}" font-weight="700" fill="${TINTE[f]}" stroke="#fffaf0" stroke-width="5" paint-order="stroke" stroke-linejoin="round"${w === 'Z' ? ' letter-spacing="-2"' : ''}>${kurz(w)}</text>${zeichen(f, 17, 51, 27)}`;
   // Bilder stehen auf dem Kopf genauso da, Zahlkarten und Sau brauchen unten keinen zweiten Wert.
   const unten = 'KOU'.includes(w) ? `<g transform="rotate(180 50 80)">${ecke}</g>` : '';
   return `<svg class="karte" viewBox="0 0 100 160" font-family="Georgia,'Times New Roman',serif" aria-hidden="true"><rect x=".75" y=".75" width="98.500" height="158.500" rx="8" fill="#fffaf0" stroke="#b9ab88" stroke-width="1.500"/>${motiv(f, w)}${ecke}${unten}</svg>`;
@@ -95,5 +95,5 @@ export function karte(k) {
 /** Kleine Karte für die Auswahl: nur Wert und Farbzeichen, dafür gut lesbar. */
 export function kleineKarte(k) {
   const [f, w] = k;
-  return `<svg viewBox="0 0 40 52" font-family="Georgia,'Times New Roman',serif" aria-hidden="true"><text x="20" y="22" text-anchor="middle" font-size="20" font-weight="700" fill="${TINTE[f]}">${kurz(w)}</text>${zeichen(f, 20, 37, 21)}</svg>`;
+  return `<svg viewBox="0 0 40 52" font-family="Lauf,Arial,sans-serif" aria-hidden="true"><text x="20" y="22" text-anchor="middle" font-size="24" font-weight="700" fill="${TINTE[f]}">${kurz(w)}</text>${zeichen(f, 20, 37, 21)}</svg>`;
 }

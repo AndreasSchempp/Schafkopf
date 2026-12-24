@@ -124,3 +124,5 @@ export function rechenweg(sicht) {
   if (Math.abs(e.betraege[0]) === 3 * e.wert) mal('allein gegen drei', 3);
   return z;
 }
+
+export const prozent = (x) => `${(100 * x).toFixed(1).replace('.', ',')} %`;

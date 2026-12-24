@@ -134,7 +134,7 @@ function zeige() {
   const stich = halt ?? lage.stich;
   const am = halt || fertig ? null : amZug(lage);
   $('rnr').innerHTML = `${stufe().name} ${stufe().alle.indexOf(r) + 1}${merk.ok[r.id] ? ' ✓' : ''}`;
-  $('rhaende').innerHTML = [1, 2, 3].map((p) => `<div class="${r.wir.includes(p) ? 'mit' : 'gegen'}"><b>${SPIELER[p]}<small>${r.spieler === p ? 'spielt' : r.wir.includes(p) ? 'mit dir' : ''}</small></b><div class="mini">${ordneHand(lage.haende[p], r.spiel).map((k) => `<span role="img" aria-label="${kartenName(k)}">${kleineKarte(k)}</span>`).join('')}</div></div>`).join('');
+  $('rhaende').innerHTML = [1, 2, 3].map((p) => `<div class="${r.wir.includes(p) ? 'mit' : 'gegen'}"><b><u>${SPIELER[p]}</u><small>${r.spieler === p ? 'spielt' : r.wir.includes(p) ? 'mit dir' : ''}</small></b><div class="mini">${ordneHand(lage.haende[p], r.spiel).map((k) => `<span role="img" aria-label="${kartenName(k)}">${kleineKarte(k)}</span>`).join('')}</div></div>`).join('');
   $('rstich').innerHTML = [0, 1, 2, 3].map((i) => {
     const p = (stich.von + i) % 4;
     const k = stich.karten[i];
@@ -158,11 +158,11 @@ function zeige() {
 function zeigeStart() {
   const n = naechstes();
   const st = STUFEN.find((s) => s.id === n.stufe);
-  $('rstart').innerHTML = `<h1>Schafkopfrätsel</h1>
+  $('rstart').innerHTML = `<header><h1>Schafkopfrätsel</h1>
 <p>Alle Karten liegen offen. Überleg dir, wie du auf deine Augen kommst, und spiel es dann zu Ende. Die anderen machen keinen Fehler.</p>
-<button id="r-los" class="haupt breit">${merk.letztes ? 'Weiter mit' : 'Los geht’s:'} ${st.name} ${st.alle.indexOf(n) + 1}</button>
-${STUFEN.map((s) => `<h2>${s.name}</h2><p>${s.text} ${s.alle.filter((x) => merk.ok[x.id]).length} von ${s.alle.length} gelöst.</p>
-<div class="nummern">${s.alle.map((x, i) => `<button data-r="${x.id}" class="${merk.ok[x.id] ? 'ok' : ''}" aria-label="${s.name} ${i + 1}${merk.ok[x.id] ? ', gelöst' : ''}">${i + 1}</button>`).join('')}</div>`).join('')}`;
+<button id="r-los" class="haupt breit">${merk.letztes ? 'Weiter mit' : 'Los geht’s:'} ${st.name} ${st.alle.indexOf(n) + 1}</button></header>
+${STUFEN.map((s) => `<section><h2>${s.name}<small>${s.alle.filter((x) => merk.ok[x.id]).length} von ${s.alle.length} gelöst</small></h2><p>${s.text}</p>
+<div class="nummern">${s.alle.map((x, i) => `<button data-r="${x.id}" class="${merk.ok[x.id] ? 'ok' : ''}" aria-label="${s.name} ${i + 1}${merk.ok[x.id] ? ', gelöst' : ''}">${i + 1}</button>`).join('')}</div></section>`).join('')}`;
 }
 
 function ergebnis() {

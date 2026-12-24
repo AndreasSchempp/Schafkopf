@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Schafkopf mit Bots</title>
-<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu Schafkopfrätsel mit offenen Karten, ganze Spiele in drei Stufen und kurze Endspiele, und ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Gezeichnete Wirtsstube mit drei Mitspielern am runden Holztisch, farbige Bierdeckel zeigen, wer zusammenspielt, bayerisches Blatt.">
+<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu Schafkopfrätsel mit offenen Karten, ganze Spiele in drei Stufen und kurze Endspiele, und ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Beim Ansagen lässt sich das eigene Blatt direkt am Tisch prüfen. Gezeichnete Wirtsstube mit drei Mitspielern am runden Holztisch, farbige Bierdeckel zeigen, wer zusammenspielt, bayerisches Blatt.">
 <link rel="stylesheet" href="stil.css">
 <link rel="stylesheet" href="tisch.css">
 </head><body>
@@ -14,6 +14,7 @@
 <div id="menue" hidden><div id="stand"></div><button id="tippen"></button><button id="tempo"></button><button id="sprueche"></button><button id="look"></button><button id="menuezu">‹ Zurück zum Spiel</button></div>
 <button id="zurueck" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.500 10H14a5.500 5.500 0 0 1 0 11h-3"/></svg>Zurück</button>
 <div id="filz" class="filz"></div>
+<div id="check" class="tafel" aria-live="polite" hidden></div>
 <div id="aktion" class="aktion"></div>
 <div id="meldung" class="meldung" aria-live="polite">Karten werden gemischt …</div>
 <div id="faecher" class="faecher" aria-label="Deine Karten"></div>
@@ -43,7 +44,7 @@
 <main>
 <section id="wahl" hidden></section>
 <section id="ergebnis" hidden>
-<button id="start">Berechnen</button>
+<div id="start" class="tafel"><p>Die Bots spielen dein Blatt tausendfach durch und sagen dir für jeden Platz, was sich lohnt.</p><button id="los" class="haupt breit">Berechnen</button></div>
 <div id="rechnet" class="tafel" hidden><p>Die Bots spielen dein Blatt durch …</p><progress id="lauf" max="8000" value="0" aria-label="Gespielte Runden"></progress><button id="frueher" class="leise">Jetzt schon zeigen</button></div>
 <div id="antwort" hidden>
 <p class="frage">Wo sitzt du?</p>
@@ -60,6 +61,7 @@
 </main>
 <footer><details><summary>So wird gerechnet</summary>
 <p>Die 24 fremden Karten werden für jeden der vier Plätze bis zu 2000 Mal neu verteilt. Jedes Mal spielen vier Regel-Bots dein Blatt als Solo, Wenz, Geier und ohne Solo. Die Cent sind der Durchschnitt je Spiel nach euren Tarifen, ohne Klopfen.</p>
+<p>Beim Spielen fragst du mit „Wie gut ist mein Blatt?“. Dort zählen nur Kartenverteilungen, bei denen die anderen genau so angesagt hätten wie gehört. Die Cent sind der Schnitt über alle Runden, auch wenn dich noch jemand überbietet, und mit Klopfen, falls geklopft wurde.</p>
 <p>Zuerst wird jede Ansagerunde gespielt, von Vorhand bis Geber. „Vorher belegt“ heißt: Vor dir hat schon jemand gleich hoch oder höher angesagt. „Überboten“ heißt: Nach deiner Ansage geht noch jemand höher. Cent und Gewinnquote zählen nur die Runden, in denen du das Spiel bekommst. „Lohnt sich nicht“ heißt: Es bringt weniger, als weiter zu sagen. Wie oft die anderen ansagen, richtet sich nach den Bots. Eure Runde kann mutiger oder vorsichtiger sein.</p>
 <p>„Schneider“ und „schwarz“ zählen getrennt: Schneider heißt, der Gegner hat noch Stiche gemacht. Zusammen mit „einfach“ und „verloren“ ergibt das 100 %, bis auf Rundung.</p>
 <p>Beim Solo prüft der Bot nur die Farbe, die er für die beste hält. Gute Spieler holen aus knappen Blättern mehr heraus. Beim Sauspiel wird die Sau genommen, die am besten zum Blatt passt, auch wenn ein Bot damit weiter sagen würde. Manchmal lohnt sich Rufen trotz Minus, weil Zuschauen noch mehr kostet. Gerechnet wird auf deinem Gerät. Bei 2000 Runden schwanken die Prozente noch um etwa zwei Punkte. Spiele, die kaum je gewinnen, rechnet die Seite nur kurz.</p>

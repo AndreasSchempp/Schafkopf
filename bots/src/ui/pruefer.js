@@ -1,9 +1,9 @@
 // Reiter "Blatt prüfen": acht Karten antippen und sehen, was sich lohnt.
 import { DECK, FARBEN, geben, zufall } from '../karten.js';
-import { rechnung } from './rechnung.js';
+import { rechneLos } from './rechnung.js';
 import { karte, kleineKarte } from './kartenbild.js';
 import { fehlerText, fotoLeser } from './foto.js';
-import { FN, REIHE, kartenName, ordneHand, sg, spielName } from './text.js';
+import { FN, REIHE, kartenName, ordneHand, prozent, sg, spielName } from './text.js';
 
 const $ = (i) => document.getElementById(i);
 const RUNDEN = 2000;
@@ -54,41 +54,13 @@ const fertig = () => staende.every((s) => s?.n >= RUNDEN);
 function starte() {
   halt();
   staende = [null, null, null, null];
-  const meins = [...hand];
-  let aktiv = true;
-  const helfer = [];
   const melde = (stand) => {
-    if (!aktiv) return;
     staende[stand.sitz] = stand;
     if (fertig()) halt();
     maleAlles();
   };
-  /** Ohne Hintergrundprozess: in kleinen Häppchen in der Seite rechnen, damit sie bedienbar bleibt. */
-  const inDerSeite = (platz) => {
-    const r = rechnung(meins, platz, RUNDEN);
-    let gemeldet = 0;
-    const weiter = () => {
-      if (!aktiv) return;
-      const ende = r.schritt(12);
-      if (ende || performance.now() - gemeldet > 400) { gemeldet = performance.now(); melde(r.stand()); }
-      if (!ende) setTimeout(weiter);
-    };
-    setTimeout(weiter);
-  };
-  stoppen = () => { aktiv = false; helfer.forEach((h) => h.terminate()); };
-  for (const platz of [0, 1, 2, 3]) {
-    let ersatz = false;
-    const ausweichen = () => { if (!ersatz && aktiv && !staende[platz]) { ersatz = true; h?.terminate(); inDerSeite(platz); } };
-    let h = null;
-    try {
-      h = new Worker(new URL('./rechnung.js', import.meta.url), { type: 'module' });
-      helfer.push(h);
-      h.onmessage = (ev) => melde(ev.data);
-      h.onerror = ausweichen;
-      h.postMessage({ hand: meins, sitz: platz, runden: RUNDEN });
-      setTimeout(ausweichen, 5000);                // meldet sich nicht: lieber selbst rechnen
-    } catch { ausweichen(); }
-  }
+  const alle = [0, 1, 2, 3].map((platz) => rechneLos({ hand: [...hand], sitz: platz, runden: RUNDEN }, melde));
+  stoppen = () => alle.forEach((f) => f());
   maleAlles();
 }
 
@@ -117,7 +89,6 @@ function maleAlles() {
   male(staende[sitz], urteile[sitz]);
 }
 
-const prozent = (x) => `${(100 * x).toFixed(1).replace('.', ',')} %`;
 /** Balken und Zahlen: wie oft einfach gewonnen, mit Schneider, schwarz oder verloren. */
 function ausgangBild(a) {
   if (!a || a.n < 10) return '';
@@ -224,7 +195,7 @@ $('sitz').onclick = (ev) => {
   const s = ev.target.closest('[data-s]')?.dataset.s;
   if (s) { sitz = Number(s); merke(); maleAlles(); }
 };
-$('start').onclick = starte;
+$('los').onclick = starte;
 $('genauer').onclick = starte;
 $('frueher').onclick = () => { halt(); maleAlles(); };
 $('leer').onclick = () => { vonHand(); unsicher = []; hand = []; zeige(); };

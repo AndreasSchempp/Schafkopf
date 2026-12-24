@@ -5,9 +5,10 @@ import { abgleich, setze } from './abgleich.js';
 import { karte } from './kartenbild.js';
 import { szene } from './szene.js';
 import { lookName, naechsterLook } from './looks.js';
+import { rechneLos } from './rechnung.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
-import { FN, SPIELER, endstand, ergebnisText, kartenName, ordneHand, rechenweg, seiten, sg, spielName, teams } from './text.js';
+import { FN, SPIELER, endstand, ergebnisText, kartenName, ordneHand, prozent, rechenweg, seiten, sg, spielName, teams } from './text.js';
 
 const $ = (i) => document.getElementById(i);
 const RUHE = 6;                                 // so viele Karten lang redet danach niemand
@@ -32,6 +33,8 @@ try { zweimal = localStorage.getItem(TIPPEN) === '2'; stumm = localStorage.getIt
 let ansage = { art: null, tout: false };
 let sichtTeil = '';     // im Ergebnis aufgeklappt: '' | 'zettel' | 'stiche'
 let neuGefragt = false;
+const CHECK_RUNDEN = 600;
+let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
 
 // Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
 function frisch() { return new Partie({ start: Math.floor(Math.random() * 2 ** 32) }); }
@@ -43,7 +46,7 @@ function sichere() {
 }
 
 export function oeffne() { offen = true; weiter(); }
-export function schliesse() { offen = false; clearTimeout(uhr); }
+export function schliesse() { offen = false; clearTimeout(uhr); checkZu(); }
 
 /* ---------- Ablauf ---------- */
 
@@ -108,6 +111,7 @@ function handle(aktion) {
   const davor = partie.stand().sicht;
   const vorher = davor.stiche.length;
   gewaehlt = null;
+  checkZu();
   ansage = { art: null, tout: false };
   partie.zug(aktion).forEach(melde);
   const stossVonBot = Object.values(sagt).some((t) => t === 'Stoß!' || t === 'Retour!');
@@ -130,8 +134,48 @@ function zurueck() {
   scrollTo(0, 0);
 }
 function aufraeumen() {
+  checkZu();
   sagt = {}; blase = null; kunde = null; pause = 0; ruhe = 0; halt = null; gewaehlt = null; sichtTeil = ''; neuGefragt = false;
   ansage = { art: null, tout: false };
+}
+
+/* ---------- Blatt prüfen beim Ansagen ---------- */
+
+/** Rechnet nur mit deiner eigenen Sicht: dein Blatt, dein Platz und was schon angesagt wurde. */
+function checkAuf() {
+  checkZu();
+  const { platz, hand, vorhand, klopfer, ansagen, regeln } = partie.stand().sicht;
+  check = { stand: null, halt: null };
+  const meiner = check;
+  check.halt = rechneLos({ sicht: { platz, hand, vorhand, klopfer, ansagen, regeln }, runden: CHECK_RUNDEN }, (stand) => {
+    if (check !== meiner) return;
+    check.stand = stand;
+    if (stand.fertig) check.halt();
+    zeigeCheck();
+  });
+  zeige();
+}
+function checkZu() { check?.halt?.(); check = null; $('check').hidden = true; }
+
+function zeigeCheck() {
+  $('check').hidden = !check;
+  if (!check) return;
+  const zu = '<button id="checkzu" aria-label="Schließen">✕</button>';
+  const st = check.stand;
+  if (!st?.fertig) {
+    setze($('check'), `${zu}<p>Die Bots spielen dein Blatt durch …</p><progress id="checklauf" max="${CHECK_RUNDEN}" value="0" aria-label="Gespielte Runden"></progress>`);
+    $('checklauf').value = st?.n ?? 0;
+    return;
+  }
+  const kurz = ({ aktion: { spiel } }) => (!spiel ? 'Weiter' : spiel.zusatz === 'sie' ? 'Sie' : spiel.art === 'sau' ? `${FN[spiel.farbe]}-Sau` : spielName(spiel));
+  const da = st.zeilen.filter((z) => !z.weg);
+  const [top] = da;
+  const knapp = da.find((z) => z.knapp);
+  const titel = knapp ? `Knapp: ${kurz(top)} oder ${kurz(knapp)}` : !top.aktion.spiel ? 'Sag lieber weiter' : top.aktion.spiel.art === 'sau' ? `Ruf die ${kurz(top)}` : `Spiel ${kurz(top)}`;
+  const spiel = da.find((z) => z.aktion.spiel);             // auch bei "weiter" die Zahlen vom besten eigenen Spiel zeigen
+  const schlecht = st.zeilen.filter((z) => z.weg).map(kurz);
+  setze($('check'), `${zu}<h2>${titel}</h2>${spiel?.ich ? `<dl><div><dd>${prozent(spiel.ich)}</dd><dt>kommst du ans Spiel</dt></div><div><dd>${prozent(spiel.quote)}</dd><dt>gewinnst du dann</dt></div></dl>${top.aktion.spiel ? '' : `<p class="klein">Zahlen für: ${kurz(spiel)}</p>`}` : ''}
+<table><tbody>${da.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${kurz(z)}</td><td>${z.aktion.spiel && z !== spiel && z.quote !== null ? `gewinnt ${prozent(z.quote)}` : ''}</td><td>${sg(z.cent)} Cent</td></tr>`).join('')}</tbody></table>${schlecht.length ? `<p class="klein">Lohnt sich nicht: ${schlecht.join(', ')}</p>` : ''}${st.streng ? '' : '<p class="klein">Nur grob: So eine Ansage kommt selten vor.</p>'}`);
 }
 
 /* ---------- Anzeige ---------- */
@@ -140,8 +184,8 @@ function zeige() {
   const s = partie.stand();
   const fertig = s.fertig && !halt;
   zeigeFilz(s);
-  if (fertig && !$('raum').hidden) scrollTo(0, 0);      // Das Ergebnis immer von oben zeigen
-  $('raum').hidden = fertig;
+  if (fertig && $('fertig').hidden) scrollTo(0, 0);      // Das Ergebnis immer von oben zeigen
+  $('spielen').classList.toggle('ende', fertig);           // Die Stube bleibt stehen, davor liegt der Zettel
   $('fertig').hidden = !fertig;
   if (fertig) $('menue').hidden = true;
   $('zurueck').hidden = !partie.kannZurueck;
@@ -154,6 +198,7 @@ function zeige() {
   setze($('aktion'), s.dran && !halt ? aktionen(s) : '');
   if (fertig) { zeigeErgebnis(s); return; }
   setze($('meldung'), meldung(s));
+  zeigeCheck();
   zeigeHand(s);
 }
 
@@ -226,7 +271,11 @@ function aktionen(s) {
   if (phase !== 'ansage') return '';
   const spiele = s.optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const arten = ['sau', 'wenz', 'geier', 'fwenz', 'solo'].filter((a) => spiele.some((x) => x.art === a && x.zusatz !== 'sie'));
-  if (!ansage.art) return `<div class="zeile">${arten.map((a) => knopf(`art-${a}`, spielName({ art: a }), {})).join('')}${spiele.some((x) => x.zusatz === 'sie') ? knopf('sie', 'Sie', { haupt: true }) : ''}${s.optionen.some((o) => o.art === 'weiter') ? knopf('weiter', 'Weiter', { haupt: true }) : ''}</div>`;
+  if (!ansage.art) {
+    const sie = spiele.some((x) => x.zusatz === 'sie');
+    const unten = (check ? '' : knopf('pruefen', 'Wie gut ist mein Blatt?', { klasse: 'frage' })) + (s.optionen.some((o) => o.art === 'weiter') ? knopf('weiter', 'Weiter', { haupt: true }) : '');
+    return `<div class="zeile gleich">${arten.map((a) => knopf(`art-${a}`, spielName({ art: a }))).join('')}${sie ? knopf('sie', 'Sie', { haupt: true }) : ''}</div>${unten ? `<div class="zeile gleich">${unten}</div>` : ''}`;
+  }
   // Zweiter Schritt: nur noch das gewählte Spiel, mit einem Weg zurück
   const passend = spiele.filter((x) => x.art === ansage.art && x.zusatz !== 'sie');
   const normal = passend.some((x) => !x.zusatz);
@@ -243,16 +292,20 @@ function zeigeErgebnis(s) {
   const t = ergebnisText(s.sicht);
   const stand = endstand(s.sicht);
   const weg = rechenweg(s.sicht);
-  let h = `<h2>${t.titel}</h2><p>${t.text}</p>${stand.length ? `<div class="endstand">${stand.map((z) => `<div class="${z.wir ? 'wir' : 'die'}${z.sieg ? ' sieg' : ''}"><span>${z.name}</span><b>${z.augen}</b><i style="--a:${z.augen / 1.2}%"></i></div>`).join('')}</div>` : ''}
-${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i ? '+' : ''} <b>${z.wert}</b> ${z.name}</span>`).join('')}<span>= <b>${Math.abs(s.sicht.ergebnis.betraege[0])} Cent</b></span></p>` : ''}${blase ? `<div class="spruch"><small>${SPIELER[blase.platz]}</small>${blase.text}</div>` : ''}<div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
-<div class="akt" style="margin-block:8px 14px"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-kreuz">Über Kreuz</button></div>`;
+  const [a, b] = stand;
+  const augen = stand.length === 2
+    ? `<div class="waage"><div class="${a.sieg ? 'sieg' : ''}"><span>${a.name}</span><b>${a.augen}</b></div><div class="${b.sieg ? 'sieg' : ''}"><span>${b.name}</span><b>${b.augen}</b></div><i style="--a:${a.augen / 1.2}%"></i></div>`
+    : stand.length ? `<div class="endstand">${stand.map((z) => `<div class="${z.wir ? 'wir' : ''}${z.sieg ? ' sieg' : ''}"><span>${z.name}</span><i style="--a:${z.augen / 1.2}%"></i><b>${z.augen}</b></div>`).join('')}</div>` : '';
+  let h = `${blase ? `<div class="blase e${blase.platz}">${blase.text}</div>` : ''}<h2 class="${s.sicht.ergebnis.betraege[0] > 0 ? 'plus' : s.sicht.ergebnis.betraege[0] < 0 ? 'minus' : ''}">${t.titel}</h2><p>${t.text}</p>${augen}
+${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i ? '+' : ''} <b>${z.wert}</b> ${z.name}</span>`).join('')}<span>= <b>${Math.abs(s.sicht.ergebnis.betraege[0])} Cent</b></span></p>` : ''}<div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
+<div class="akt zweite"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-kreuz">Über Kreuz</button></div>`;
   if (sichtTeil === 'stiche') {
     h += `<div class="stiche">${s.sicht.stiche.map((x) => `<div>${x.karten.map((k, i) => `<span class="${(x.von + i) % 4 === x.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${SPIELER[x.von]} ${x.von === 0 ? 'spielst' : 'spielt'} aus, Stich: ${SPIELER[x.gewinner]}</span></div>`).join('') || '<p>Dieses Spiel wurde nicht ausgespielt.</p>'}</div>`;
   }
   const letzte = s.zettel.slice(-8).reverse();
   h += `<table><thead><tr><th>Spiel</th>${SPIELER.map((n) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${letzte.map((z) => `<tr><td>${z.nr}. ${z.art ? spielName({ ...z, farbe: '' }) : 'Neu geben'}</td>${z.betraege.map((b) => `<td>${sg(b)}</td>`).join('')}</tr>`).join('')}</tbody>
 <tfoot><tr><td>Stand</td>${s.saldo.map((b) => `<td>${sg(b)}</td>`).join('')}</tr></tfoot></table>${s.zettel.length > 8 ? '<p class="mut">Gezeigt sind die letzten acht Spiele.</p>' : ''}
-<div class="akt" style="margin-top:14px">${partie.kannZurueck ? '<button id="f-zurueck">‹ Zug zurück</button>' : ''}<button id="f-neu">${neuGefragt ? 'Wirklich alles auf null?' : 'Neuer Abend'}</button></div>`;
+<div class="akt still">${partie.kannZurueck ? '<button id="f-zurueck">‹ Zug zurück</button>' : ''}<button id="f-neu">${neuGefragt ? 'Wirklich alles auf null?' : 'Neuer Abend'}</button></div>`;
   $('fertig').innerHTML = h;
 }
 
@@ -274,6 +327,7 @@ const menue = (auf) => { $('menue').hidden = !auf; $('zahnrad').setAttribute('ar
 $('zahnrad').onclick = () => menue($('menue').hidden);
 $('menuezu').onclick = () => menue(false);
 $('zurueck').onclick = zurueck;
+$('check').onclick = (ev) => { if (ev.target.closest('#checkzu')) { checkZu(); zeige(); } };
 $('sprueche').onclick = () => {
   stumm = !stumm;
   blase = null;
@@ -296,6 +350,7 @@ $('aktion').onclick = (ev) => {
   const spiele = partie.stand().optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const suche = (farbe) => spiele.find((x) => x.art === ansage.art && x.farbe === farbe && x.zusatz === (ansage.tout ? 'tout' : ''));
   if (a.startsWith('art-')) { ansage = { art: a.slice(4), tout: false }; zeige(); }
+  else if (a === 'pruefen') checkAuf();
   else if (a === 'auswahl') { ansage = { art: null, tout: false }; zeige(); }
   else if (a === 'tout') { ansage.tout = !ansage.tout; zeige(); }
   else if (a === 'sie') handle({ art: 'spiel', spiel: spiele.find((x) => x.zusatz === 'sie') });
