@@ -1,6 +1,6 @@
-// Sucht verdeckte Rätsel ("Welche Karte legst du?") in Bot-Spielen und bewertet jede erlaubte Karte.
-// Aufruf: node raetsel-verdeckt-bauen.js [Sekunden] [Ausgabedatei]. Aus den Funden sind die Rätsel in
-// src/raetsel-verdeckt.js von Hand ausgewählt und erklärt.
+// Sucht Rätsel aus der ersten Runde in Bot-Spielen: Was ansagen, welche Karte legen? Bewertet jede Möglichkeit.
+// Aufruf: node raetsel-suchen.js [Sekunden] [Ausgabedatei]. Aus den Funden sind die Rätsel in
+// src/raetsel-daten.js von Hand ausgewählt und erklärt.
 //
 // So wird bewertet: Die fremden Karten werden immer neu verteilt. Es zählen nur Verteilungen, die zu allem passen, was
 // Platz 0 gehört und gesehen hat (Ansagen, gefallene Karten, wer nicht bedienen konnte). In jeder Verteilung wird jede
@@ -12,7 +12,9 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DECK, augen, zufall } from './src/karten.js';
 import { gruppe } from './src/regeln.js';
-import { regelBot } from './src/bots/regel.js';
+import { blattpunkte } from './src/bots/blatt.js';
+import { REGEL_SPIELWEISE, regelBot } from './src/bots/regel.js';
+import { chancen } from './src/chancen.js';
 import { Spiel } from './src/spiel.js';
 import { lege, loeser } from './src/loeser.js';
 
@@ -130,78 +132,119 @@ export function urteil(w) {
   return { gut, abstand: naechste ? l[0][1].sieg - naechste[1].sieg : 0, best: l[0][1].sieg };
 }
 
+/** Aus der gespeicherten Form { karte: quote } die Form, die urteil() will. */
+export const alsWerte = (wahl) => Object.fromEntries(Object.entries(wahl).map(([k, sieg]) => [k, { sieg }]));
+
 /**
- * Macht aus einem Fund ein Rätsel: alles so gedreht, dass du Platz 0 bist, und die Karten frisch über n Verteilungen
- * gezählt (mit neuen Zufallszahlen, damit kein Glückstreffer der Suche übrig bleibt). Die gespeicherten Blätter sind
- * nicht die echten, sondern ein Beispiel, in dem die richtige Karte gewinnt und die beste falsche verliert.
+ * Macht aus einem Fund ein Rätsel: alles so gedreht, dass du Platz 0 bist, und frisch gezählt (mit neuen Zufallszahlen,
+ * damit kein Glückstreffer der Suche übrig bleibt). Die gespeicherten Blätter sind nicht die echten, sondern ein
+ * Beispiel, in dem die richtige Wahl gewinnt und bei Karten die beste falsche verliert.
  */
 export function alsRaetsel(f, n = 2000) {
+  const dreh = (q) => (q - f.platz + 4) % 4;
+  const fertig = (haende, wahl, u) => ({
+    kapitel: f.kapitel, geber: dreh(f.geber), haende: [0, 1, 2, 3].map((i) => haende[(f.platz + i) % 4]), zuege: f.zuege.map(([p, x]) => [dreh(p), x]), runden: n, wahl, gut: u.gut, abstand: u.abstand,
+  });
+  if (f.kapitel === 'ansage') {
+    const wahl = bewerteAnsage({ platz: f.platz, hand: f.hand, vorhand: (f.geber + 1) % 4, klopfer: null, ansagen: f.ansagen, regeln: REGELN }, n, 77);
+    return wahl && fertig(f.haende, wahl, urteilAnsage(wahl));
+  }
   const karten = Object.keys(f.w);
   const w = bewerte(f, karten, n, 0, 77);
-  const { gut, abstand } = urteil(w);
-  const falsch = karten.filter((k) => !gut.includes(k)).sort((x, y) => w[y].sieg - w[x].sieg)[0];
+  const u = urteil(w);
+  const falsch = karten.filter((k) => !u.gut.includes(k)).sort((x, y) => w[y].sieg - w[x].sieg)[0];
   const zieh = verteiler(f, 78);
-  let haende = null;
-  for (let i = 0; i < 300 && !haende; i++) {
+  for (let i = 0; i < 400; i++) {
     const h = zieh();
-    if (gut.every((k) => probe(h, f.geber, f.zuege, f.platz, k).sieg) && !probe(h, f.geber, f.zuege, f.platz, falsch).sieg) haende = h;
+    if (u.gut.every((k) => probe(h, f.geber, f.zuege, f.platz, k).sieg) && !probe(h, f.geber, f.zuege, f.platz, falsch).sieg) return fertig(h, Object.fromEntries(karten.map((k) => [k, w[k].sieg])), u);
   }
-  if (!haende) return null;
-  const dreh = (q) => (q - f.platz + 4) % 4;
-  return {
-    stufe: gut.includes(f.bot) ? (abstand >= 0.18 ? 'leicht' : 'mittel') : 'schwer', geber: dreh(f.geber),
-    haende: [0, 1, 2, 3].map((i) => haende[(f.platz + i) % 4]), zuege: f.zuege.map(([p, x]) => [dreh(p), x]),
-    runden: n, wahl: Object.fromEntries(karten.map((k) => [k, w[k].sieg])), gut, abstand, stiche: Object.fromEntries(karten.map((k) => [k, w[k].stich])),
-    perfekt: Object.fromEntries(karten.map((k) => [k, f.w[k].perfekt])), bot: f.bot,
-  };
+  return null;
+}
+
+/** Erster Stich: jede Entscheidung mit mindestens drei erlaubten Karten prüfen, höchstens ein Fund je Spiel. */
+function sucheKarten(start, funde) {
+  const s = new Spiel({ start, geber: start % 4, regeln: REGELN });
+  const zuege = [];
+  let gesehen = 0;
+  while (!s.fertig) {
+    const p = s.amZug;
+    const x = s.sicht(p);
+    if (x.stiche.length || (x.phase === 'karte' && x.spieler === null)) break;
+    const o = s.optionen();
+    const a = bot(x, o);
+    // Sauspiele sind häufig: seltener nehmen, damit alle Spielarten vorkommen
+    if (x.phase === 'karte' && o.length >= 3 && (x.spiel.art !== 'sau' || (start + zuege.length) % 3 === 0)) {
+      const lage = { geber: start % 4, zuege: structuredClone(zuege), platz: p, hand: [...x.hand], spiel: x.spiel };
+      const karten = o.map((y) => y.karte);
+      gesehen++;
+      const brauchbar = (w, luecke) => { if (!w) return false; const u = urteil(w); return u.abstand >= luecke && u.best >= 0.2 && u.best <= 0.98 && u.gut.length * 2 <= karten.length; };
+      if (brauchbar(bewerte(lage, karten, 40), 0.1) && brauchbar(bewerte(lage, karten, 200, 0, 2), 0.08)) {
+        const w = bewerte(lage, karten, 500, 30, 3);
+        if (brauchbar(w, 0.075)) {
+          const { gut, abstand, best } = urteil(w);
+          const off = (l) => Math.max(...l.map((k) => w[k].perfekt));
+          if (off(gut) >= off(karten.filter((k) => !gut.includes(k)))) {
+            funde.push({ kapitel: x.binPartei ? 'spielen' : 'dagegen', start, ...lage, spieler: x.spieler, bot: a.karte, w, gut, abstand, best, stich: x.stich });
+            return gesehen;
+          }
+        }
+      }
+    }
+    zuege.push([p, structuredClone(a)]);
+    s.zug(p, a);
+  }
+  return gesehen;
+}
+
+export const spielKennung = (a) => (a.art === 'weiter' ? 'weiter' : a.spiel.art + a.spiel.farbe);
+/** Ansage bewerten: { kennung: { cent, quote, ich } }, gezählt wie beim Knopf "Wie gut ist mein Blatt?". */
+export function bewerteAnsage(sicht, runden, start = 1) {
+  const c = chancen(sicht, { start, gruendlich: true });
+  for (let i = 0; c.stand().n < runden; i++) { if (i > runden * 60) return null; c.runde(); }
+  const st = c.stand();
+  return st.streng ? Object.fromEntries(st.zeilen.map((z) => [spielKennung(z.aktion), { cent: z.cent, quote: z.quote, ich: z.ich }])) : null;
+}
+/** Richtig ist, was höchstens einen Cent hinter der besten Ansage liegt. */
+export function urteilAnsage(w) {
+  const l = Object.entries(w).sort((a, b) => b[1].cent - a[1].cent);
+  const gut = l.filter(([, x]) => x.cent >= l[0][1].cent - 1).map(([k]) => k);
+  return { gut, abstand: l[gut.length] ? l[0][1].cent - l[gut.length][1].cent : 0 };
+}
+function sucheAnsagen(start, funde) {
+  const s = new Spiel({ start, geber: start % 4, regeln: REGELN });
+  const zuege = [];
+  let gesehen = 0;
+  while (s.sicht(0).phase === 'ansage') {
+    const p = s.amZug;
+    const x = s.sicht(p);
+    const o = s.optionen();
+    const a = bot(x, o);
+    // Nur Blätter, bei denen man überlegen muss: mindestens ein Spiel ist nah an der Schwelle oder darüber
+    const nah = o.filter((y) => y.spiel && !y.spiel.zusatz && blattpunkte(x.hand, y.spiel) >= REGEL_SPIELWEISE.schwellen[y.spiel.art] - 1.5);
+    if (o.length > 2 && nah.length && (nah.some((y) => y.spiel.art !== 'sau') || start % 5 === 0)) {
+      gesehen++;
+      const sicht = { platz: p, hand: x.hand, vorhand: x.vorhand, klopfer: null, ansagen: x.ansagen, regeln: REGELN };
+      const w = bewerteAnsage(sicht, 150) && bewerteAnsage(sicht, 600, 2);
+      if (w && urteilAnsage(w).abstand >= 2.5) {
+        funde.push({ kapitel: 'ansage', start, geber: start % 4, zuege: structuredClone(zuege), platz: p, hand: [...x.hand], ansagen: x.ansagen, bot: spielKennung(a), w, ...urteilAnsage(w), haende: [0, 1, 2, 3].map((q) => [...s.sicht(q).hand]) });
+        return gesehen;
+      }
+    }
+    zuege.push([p, structuredClone(a)]);
+    s.zug(p, a);
+  }
+  return gesehen;
 }
 
 function suche(nr, kerne, ende) {
   const funde = [];
   let gesehen = 0;
-  for (let start = 3000000 + nr; Date.now() < ende; start += kerne) {
-    const s = new Spiel({ start, geber: start % 4, regeln: REGELN });
-    const haende = [null, null, null, null];
-    const zuege = [];
-    let genommen = false;
-    while (!s.fertig && !genommen) {
-      const p = s.amZug;
-      const x = s.sicht(p);
-      const o = s.optionen();
-      if (x.phase === 'ansage') haende[p] ??= [...x.hand];
-      const a = o.length === 1 ? o[0] : bot(x, o);
-      // Sauspiele sind häufig: seltener nehmen, damit alle Spielarten vorkommen
-      if (x.phase === 'karte' && x.spieler !== null && o.length >= 3 && x.hand.length >= 4 && (start * 7 + zuege.length * 13) % (x.spiel.art === 'sau' ? 9 : 4) === 0) {
-        const lage = { geber: start % 4, zuege: structuredClone(zuege), platz: p, hand: [...x.hand], spiel: x.spiel };
-        const karten = o.map((y) => y.karte);
-        gesehen++;
-        const brauchbar = (w, luecke) => { if (!w) return false; const u = urteil(w); return u.abstand >= luecke && u.best >= 0.3 && u.best <= 0.98 && u.gut.length * 2 <= karten.length; };
-        if (brauchbar(bewerte(lage, karten, 40), 0.1) && brauchbar(bewerte(lage, karten, 200, 0, 2), 0.09)) {
-          const w = bewerte(lage, karten, 500, x.hand.length > 6 ? 40 : 100, 3);
-          if (brauchbar(w, 0.08)) {
-            const { gut, abstand, best } = urteil(w);
-            const off = Math.max(...karten.map((k) => w[k].perfekt));
-            const falsch = Math.max(...karten.filter((k) => !gut.includes(k)).map((k) => w[k].perfekt));
-            if (gut.some((k) => w[k].perfekt === off) && off - falsch >= 0.04) {
-              funde.push({ start, ...lage, vorhand: (start + 1) % 4, spieler: x.spieler, bot: a.karte, w, gut, abstand, best, stiche: x.stiche, stich: x.stich });
-              genommen = true;
-            }
-          }
-        }
-      }
-      zuege.push([p, structuredClone(a)]);
-      s.zug(p, a);
-    }
-    if (genommen) {                                   // die echten Blätter für die Auflösung
-      const voll = new Spiel({ start, geber: start % 4, regeln: REGELN });
-      funde.at(-1).haende = [0, 1, 2, 3].map((p) => [...voll.sicht(p).hand]);
-    }
-  }
+  for (let start = 7000000 + nr; Date.now() < ende; start += kerne) gesehen += (nr % 4 === 3 ? sucheAnsagen : sucheKarten)(start, funde);
   return { funde, gesehen };
 }
 
 if (!isMainThread) parentPort.postMessage(suche(workerData.nr, workerData.kerne, workerData.ende));
-else if (process.argv[1]?.endsWith('raetsel-verdeckt-bauen.js')) {
+else if (process.argv[1]?.endsWith('raetsel-suchen.js')) {
   const n = availableParallelism();
   const ende = Date.now() + Number(process.argv[2] ?? 60) * 1000;
   const teile = await Promise.all(Array.from({ length: n }, (_, nr) => new Promise((ok, nein) => {

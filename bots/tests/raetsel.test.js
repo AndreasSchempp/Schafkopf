@@ -1,133 +1,72 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
 import { RAETSEL } from '../src/raetsel-daten.js';
-import { ENDSPIELE } from '../src/raetsel-endspiele.js';
-import { DECK, augen, geben, zufall } from '../src/karten.js';
-import { erlaubteKarten } from '../src/regeln.js';
-import { regelnMit } from '../src/konfig.js';
-import { amZug, erlaubt, lege, loeser, loesungsweg, zuEnde } from '../src/loeser.js';
+import { DECK } from '../src/karten.js';
+import { aufgabeText } from '../src/ui/aufgabe.js';
+import { ansageName, ansagen, auswertung, filz, hand, stelle } from '../src/ui/verdeckt.js';
+import { kartenName } from '../src/ui/text.js';
+import { alsWerte, bewerte, bewerteAnsage, urteil, urteilAnsage, verteiler } from '../raetsel-suchen.js';
 
-const SPIELE = [{ art: 'solo', farbe: 'G' }, { art: 'wenz', farbe: '' }, { art: 'geier', farbe: '' }, { art: 'sau', farbe: 'E' }].map((s) => ({ ...s, zusatz: '' }));
+const ANSAGE = RAETSEL.filter((r) => r.kapitel === 'ansage');
+const KARTE = RAETSEL.filter((r) => r.kapitel !== 'ansage');
+const lageVon = (r) => { const x = stelle(r); return { geber: r.geber, zuege: r.zuege, platz: 0, hand: [...x.hand], spiel: x.spiel }; };
 
-/** Absichtlich simpel und langsam: der Vergleich für den schnellen Löser. */
-function langsam(lage) {
-  if (zuEnde(lage)) return lage.punkte;
-  const w = erlaubt(lage).map((k) => langsam(lege(lage, k)));
-  return lage.wir.includes(amZug(lage)) ? Math.max(...w) : Math.min(...w);
-}
-
-test('Löser: stimmt mit stumpfem Durchprobieren überein, auch mitten im Stich', () => {
-  for (let i = 0; i < 60; i++) {
-    const rnd = zufall(i);
-    let lage = {
-      spiel: SPIELE[i % 4], haende: geben(rnd).map((h) => h.slice(0, 3)), stich: { von: i % 4, karten: [] },
-      wir: [[0], [0, 2], [1, 2, 3], [0, 1]][Math.floor(i / 4) % 4], punkte: 20,
-    };
-    for (let j = 0; j < i % 4; j++) { const o = erlaubt(lage); lage = lege(lage, o[Math.floor(rnd() * o.length)]); }
-    assert.equal(loeser(lage).wert(lage), langsam(lage), `Lage ${i}`);
-  }
-});
-
-test('Löser: gebundene Rufsau und Davonlaufen wie beim stumpfen Durchprobieren', () => {
-  const spiel = { art: 'sau', farbe: 'E', zusatz: '' };
-  const farbe = ['EZ', 'EK', 'E9', 'E8', 'E7'];
-  for (let i = 0; i < 60; i++) {
-    const rnd = zufall(1000 + i);
-    const rest = geben(rnd).flat().filter((k) => k[0] !== 'E' || 'OU'.includes(k[1]));
-    const eigene = i % 2 ? ['EA', ...farbe.slice(0, 3)] : ['EA', farbe[i % 5], rest.pop(), rest.pop()];   // ungerade: darf davonlaufen
-    const haende = [eigene, rest.splice(0, 4), rest.splice(0, 4), rest.splice(0, 4)];
-    const uebrig = farbe.filter((k) => !eigene.includes(k));
-    haende[1][0] = uebrig[0]; haende[2][0] = uebrig[1];
-    const lage = { spiel, haende, stich: { von: i % 4, karten: [] }, wir: [[0], [0, 2], [1, 3]][i % 3], punkte: 0 };
-    assert.equal(loeser(lage).wert(lage), langsam(lage), `Lage ${i}`);
-  }
-});
-
-test('Löser: erlaubte Karten wie am echten Tisch, wenn die Rufsau weg ist', () => {
-  for (let i = 0; i < 200; i++) {
-    const h = geben(zufall(i)).map((x) => x.filter((k) => k !== 'EA'));
-    const lage = { spiel: SPIELE[i % 4], haende: h, stich: { von: 3, karten: [h[3][0]] }, wir: [0], punkte: 0 };
-    assert.deepEqual(erlaubt(lage), erlaubteKarten(h[0], [h[3][0]], lage.spiel, regelnMit()));
-  }
-});
-
-const GANZE = RAETSEL.filter((r) => r.stufe !== 'endspiel');
-
-test('Rätsel: ganze Spiele mit acht Karten, dazu 60 Endspiele, saubere Karten, du bist dran', () => {
+test('Rätsel: drei Kapitel, eindeutige Kennungen, alles spielt in der ersten Runde', () => {
   assert.equal(new Set(RAETSEL.map((r) => r.id)).size, RAETSEL.length);
-  assert.equal(ENDSPIELE.length, 60);
-  assert.equal(GANZE.length + 60, RAETSEL.length);
-  for (const stufe of ['leicht', 'mittel', 'schwer']) assert.ok(GANZE.filter((r) => r.stufe === stufe).length >= 5, stufe);
+  for (const k of ['ansage', 'spielen', 'dagegen']) assert.ok(RAETSEL.filter((r) => r.kapitel === k).length >= 10, k);
   for (const r of RAETSEL) {
-    const n = r.haende[0].length;
-    if (r.stufe === 'endspiel') assert.ok(n >= 3 && n <= 5); else assert.ok(n === 8 && r.punkte === 0, r.id);
-    assert.equal(amZug(r), 0);
-    const alle = [...r.haende.flat(), ...r.stich.karten];
-    assert.ok(alle.length === n * 4 && new Set(alle).size === n * 4 && alle.every((k) => DECK.includes(k)), r.id);
-    assert.ok(r.punkte + augen(alle) <= 120);
-    if (r.spiel.art === 'sau' && n < 8) assert.ok(!alle.includes(`${r.spiel.farbe}A`), 'Rufsau ist schon gefallen');
-    if (r.spiel.art === 'sau' && n === 8) assert.ok(!r.haende[r.spieler].includes(`${r.spiel.farbe}A`), 'Wer ruft, hat die Sau nicht selbst');
-    assert.equal(r.ziel, r.wir.includes(r.spieler) ? 61 : 60);
+    const x = stelle(r);
+    assert.deepEqual([...r.haende.flat()].sort(), [...DECK].sort(), r.id);
+    assert.ok(x.hand.length === 8 && !x.sicht.stiche.length && r.merke.length > 40, r.id);
+    assert.equal(x.sicht.phase, r.kapitel === 'ansage' ? 'ansage' : 'karte', r.id);
+    if (r.kapitel !== 'ansage') assert.equal(r.kapitel === 'spielen', x.sicht.binPartei, r.id);
   }
 });
 
-/** Geht den Lösungsweg und sammelt die eigenen Züge, bei denen mindestens eine Karte das Ziel verschenkt. */
-function heikel(r, l) {
-  const orte = [];
-  let x = r;
-  while (!zuEnde(x)) {
-    if (amZug(x) !== 0) { x = lege(x, l.antwort(x, r.ziel)); continue; }
-    const y = x;
-    const falsch = erlaubt(y).filter((k) => !l.schafft(lege(y, k), r.ziel));
-    if (falsch.length) orte.push({ lage: y, falsch: falsch[0], anteil: falsch.length / erlaubt(y).length });
-    x = lege(y, l.zuege(y)[0].karte);
-  }
-  return { orte, punkte: x.punkte };
-}
-
-test('Ganze Spiele: Ziel ist erreichbar, und die Stufe passt zur Zahl der entscheidenden Stellen', () => {
-  for (const r of GANZE) {
-    const { orte, punkte } = heikel(r, loeser(r));
-    assert.ok(punkte >= r.ziel, r.id);
-    const n = orte.filter((o) => o.anteil >= 0.5).length;
-    const [von, bis] = { leicht: [1, 2], mittel: [3, 4], schwer: [5, 8] }[r.stufe];
-    assert.ok(n >= von && n <= bis, `${r.id}: ${n}`);
+test('Rätsel: Richtig ist nur, was klar vorn liegt', () => {
+  for (const r of RAETSEL) {
+    const u = r.kapitel === 'ansage' ? urteilAnsage(r.wahl) : urteil(alsWerte(r.wahl));
+    assert.deepEqual([...u.gut].sort(), [...r.gut].sort(), r.id);
+    assert.ok(u.abstand >= (r.kapitel === 'ansage' ? 2 : 0.06), `${r.id} ${u.abstand}`);
+    assert.ok(r.gut.length < Object.keys(r.wahl).length, r.id);
   }
 });
 
-test('Ganze Spiele: Nach dem ersten Fehler reicht es nie mehr', () => {
-  for (const r of GANZE) {
-    const l = loeser(r);
-    const { lage, falsch } = heikel(r, l).orte[0];
-    let x = lege(lage, falsch);
-    while (!zuEnde(x)) x = lege(x, amZug(x) === 0 ? l.zuege(x)[0].karte : l.antwort(x, r.ziel));
-    assert.ok(x.punkte < r.ziel, r.id);
+test('Rätsel: Die Seite verrät vor der Antwort nichts, was man am Tisch nicht wüsste', () => {
+  const alles = (x) => { const t = aufgabeText(x); return [filz(x), hand(x), ansagen(x), t.lage.join(' '), t.aufgabe, t.so].join(' '); };
+  for (const r of RAETSEL) {
+    const x = stelle(r);
+    const text = alles(x);
+    assert.ok(!/undefined|NaN|null/.test(text), r.id);
+    const bekannt = [...x.hand, ...x.stich.karten, ...(x.spiel ? [`${x.spiel.farbe}A`] : ['EA', 'GA', 'SA'])];   // Rufbare und gerufene Sauen dürfen genannt werden
+    for (const k of DECK.filter((c) => !bekannt.includes(c))) assert.ok(!text.includes(kartenName(k)), `${r.id}: ${k}`);
+    // Mit anders verteilten fremden Karten muss genau dasselbe dastehen
+    if (r.kapitel !== 'ansage') assert.equal(alles(stelle({ ...r, haende: verteiler(lageVon(r), 5)() })), text, r.id);
   }
 });
 
-test('Endspiele: jedes hat genau eine richtige Karte, und der Lösungsweg erreicht das Ziel', () => {
-  for (const r of ENDSPIELE) {
-    const l = loeser(r);
-    const z = l.zuege(r);
-    assert.equal(z.filter((x) => x.wert >= r.ziel).length, 1, r.id);
-    const w = loesungsweg(r, r.ziel, l);
-    assert.ok(w.punkte >= r.ziel && w.punkte === z[0].wert, r.id);
+test('Rätsel: Nachzählen mit anderen Zufallszahlen bestätigt die Karten', () => {
+  for (const r of KARTE.filter((_, i) => i % 6 === 0)) {
+    const w = bewerte(lageVon(r), Object.keys(r.wahl), 150, 0, 4711);
+    for (const [k, q] of Object.entries(r.wahl)) assert.ok(Math.abs(w[k].sieg - q) < 0.17, `${r.id} ${k}: ${q} und ${w[k].sieg}`);
   }
 });
 
-test('Endspiele: Nach einer falschen Karte bestrafen die anderen den Fehler immer', () => {
-  for (const r of ENDSPIELE) {
-    const l = loeser(r);
-    for (const { karte, wert } of l.zuege(r).slice(1)) {
-      let x = lege(r, karte);
-      while (!zuEnde(x)) x = lege(x, amZug(x) === 0 ? l.zuege(x)[0].karte : l.antwort(x, r.ziel));
-      assert.ok(x.punkte < r.ziel && x.punkte === wert, `${r.id} ${karte}`);
+test('Rätsel: Nachzählen mit anderen Zufallszahlen bestätigt die Ansagen', () => {
+  for (const r of ANSAGE.filter((_, i) => i % 6 === 0)) {
+    const w = bewerteAnsage(stelle(r).sicht, 150, 4711);
+    for (const [k, { quote }] of Object.entries(r.wahl)) if (w[k].ich > 0.5) assert.ok(Math.abs(w[k].quote - quote) < 0.2, `${r.id} ${k}: ${quote} und ${w[k].quote}`);
+  }
+});
+
+test('Rätsel: Die Auswertung passt zu jeder möglichen Antwort', () => {
+  for (const r of RAETSEL) {
+    const x = stelle(r);
+    for (const k of x.darf) {
+      const h = auswertung(x, k);
+      assert.ok(h.includes(r.gut.includes(k) ? 'Richtig!' : 'war besser') && !/undefined|NaN/.test(h), r.id);
+      if (r.kapitel === 'ansage') assert.ok(ansagen(x).includes(`data-v="${k}"`) && ansageName(k), r.id);
+      else assert.ok(hand(x).includes(`data-v="${k}" class=""`), `${r.id} ${k}`);
     }
   }
-});
-
-test('Eisernes Gesetz: Kein Bot und nicht der Spieltisch benutzen den Löser', () => {
-  const dateien = [...readdirSync(new URL('../src/bots/', import.meta.url)).map((f) => `../src/bots/${f}`), '../src/partie.js', '../src/spiel.js', '../src/auswertung.js', '../src/ui/tisch.js'];
-  for (const f of dateien) assert.ok(!/loeser|raetsel/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), f);
 });

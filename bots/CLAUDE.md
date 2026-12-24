@@ -18,7 +18,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 - `sicht` enthält die eigene Hand und was offen am Tisch liegt. Neue Felder dort nur mit Test in `tests/spiel.test.js`.
 - Auch indirekt nichts verraten: Der Partner im Sauspiel bleibt geheim, bis die Rufsau liegt; Bots tauschen untereinander nichts aus.
 - Auch die Oberfläche verrät nichts: Ein „Weiter“ auf die Stoßfrage wird nie angezeigt (`Partie.schritt`), sonst sähe man, wer Gegner ist.
-- Einzige Ausnahme ist der Löser für die Rätsel (`src/loeser.js`): Dort liegen alle Karten auch für den Menschen offen. Bei verdeckten Rätseln dient er nur dem Bauprogramm als Gegenprobe; die Seite zeigt vor der Antwort nur `spiel.sicht(0)` (Test in `tests/verdeckt.test.js`). Bots und Spieltisch dürfen ihn nie benutzen (Test in `tests/raetsel.test.js`).
+- Der Löser (`src/loeser.js`) rechnet mit offenen Karten, aber nur als Gegenprobe in `raetsel-suchen.js`. Bots, Spieltisch und Handy-Seite benutzen ihn nie (Test in `tests/loeser.test.js`). Die Rätselseite zeigt vor der Antwort nur `spiel.sicht(0)` (Test in `tests/raetsel.test.js`).
 - Die Startzahl des Mischens gehört nicht in die Sicht (daraus ließen sich alle Karten berechnen).
 
 ## Etappen
@@ -30,7 +30,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 5. **Handy-Seite** (`index.html`), in vier Schritten, nach jedem auf das Okay warten:
    a. **Blatt-Prüfer** – fertig, auch mit Foto (`src/ui/foto.js`)
    b. **Gegen drei Bots spielen** – umgesetzt, wartet auf Okay; der Mensch bekommt wie die Bots nur `sicht`
-   c. **Rätsel** – umgesetzt, wartet auf Okay; 37 verdeckte („Welche Karte?“, Prozent je Karte), 60 offene Endspiele, 46 offene ganze Spiele; vor jedem ein Fenster mit Lage und Aufgabe
+   c. **Rätsel** – umgesetzt, wartet auf Okay; nur verdeckt und nur aus der ersten Runde, drei Kapitel: Was sagst du an?, Du spielst, Du spielst dagegen. Offene Endspiele und ganze Spiele hat Andi verworfen (bis Commit 486bfa7 vorhanden)
    d. Regeln und Spielweisen einstellen
 
 Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
@@ -69,10 +69,9 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/ui/text.js`: `seiten`, `teams` | Wer spielt mit wem, nur aus der eigenen Sicht |
 | `src/ui/szene.js`, `src/ui/figuren.js`, `schrift/` | Wirtsstube und die drei Mitspieler (werden nur bei neuem Look neu gezeichnet; der Tisch liegt vor den Figuren), mitgelieferte Schriften (gehen auch ohne Netz) |
 | `src/ui/looks.js`, `figuren-fasching.js`, `figurenteile.js` | Looks zu Festen (nach Datum oder von Hand), Faschingskostüme, gemeinsame Bausteine |
-| `src/loeser.js` | Rechnet Spiele mit offenen Karten vollständig durch, bis acht Karten je Hand (nur für Rätsel) |
-| `raetsel-bauen.js`, `src/raetsel-daten.js`, `src/raetsel-endspiele.js` | Sucht Rätsel in Bot-Spielen; ganze Spiele; kurze Endspiele. Neu bauen behält vorhandene Rätsel samt Kennung und füllt nur auf. Aufgenommen wird nur, was die Bots selbst ansagen würden und was der Regel-Bot nicht schon löst |
-| `raetsel-verdeckt-bauen.js`, `src/raetsel-verdeckt.js` | Sucht und zählt verdeckte Rätsel; Auswahl und Erklärung (`merke`) sind von Hand, beim Ändern der Bots neu zählen |
-| `src/ui/aufgabe.js`, `src/ui/verdeckt.js` | Text im Fenster vor dem Rätsel; Anzeige und Auswertung der verdeckten Rätsel |
+| `src/loeser.js` | Rechnet Spiele mit offenen Karten vollständig durch, Gegenprobe für `raetsel-suchen.js` |
+| `raetsel-suchen.js`, `src/raetsel-daten.js` | Sucht und zählt Rätsel aus der ersten Runde; Auswahl und Erklärung (`merke`) sind von Hand. Kennungen behalten, daran hängt der Fortschritt am Handy. Wenn sich die Bots ändern, neu zählen |
+| `src/ui/aufgabe.js`, `src/ui/verdeckt.js` | Text im Fenster vor dem Rätsel; Anzeige und Auswertung |
 | `src/ui/raetsel.js`, `src/ui/tempo.js`, `tisch.css` | Reiter Rätsel, gemeinsames Tempo, Aussehen von Tisch und Rätseln |
 | `src/ui/sprueche.js` | Stammtisch-Sprüche der Bots, reagieren nur auf offen Sichtbares |
 | `src/ui/tisch.js`, `pruefer.js`, `seite.js`, `text.js` | Spieltisch, Blatt-Prüfer, Reiter, Namen und Sätze |

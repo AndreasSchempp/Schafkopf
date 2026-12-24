@@ -185,14 +185,3 @@ export function loeser({ spiel, haende, stich, wir }) {
 
   return { wert, schafft, zuege, antwort };
 }
-
-/** Der ganze Lösungsweg: Platz 0 spielt immer die beste Karte, alle anderen perfekt. Liefert die Stiche. */
-export function loesungsweg(lage, ziel, l = loeser(lage)) {
-  const stiche = [];
-  let x = lage;
-  while (!zuEnde(x)) {
-    x = lege(x, amZug(x) === 0 ? l.zuege(x)[0].karte : l.antwort(x, ziel));
-    if (x.fertig) stiche.push(x.fertig);
-  }
-  return { stiche, punkte: x.punkte };
-}

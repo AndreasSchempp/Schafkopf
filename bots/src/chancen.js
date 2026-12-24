@@ -10,7 +10,7 @@ const normal = regelBot();
 const PROBE = 80;               // nach so vielen Runden fallen hoffnungslose Spiele weg
 const name = (a) => (a.art === 'spiel' ? a.spiel.art : 'weiter');
 
-export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln }, { start = 1 } = {}) {
+export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln }, { start = 1, gruendlich = false } = {}) {   // gruendlich (für Rätsel): jede rufbare Sau, und nichts fällt vorzeitig weg
   const geber = (vorhand + 3) % 4;
   const rnd = zufall(start);
   const fremde = DECK.filter((k) => !hand.includes(k));
@@ -46,7 +46,7 @@ export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln }, { st
   /** Meine Möglichkeiten: weiter und je Spielart das beste Spiel, soweit gerade noch erlaubt. */
   const auswahl = (optionen) => {
     const wunsch = [besterRuf(hand), ...['wenz', 'geier', 'solo'].map((art) => bestesSpiel(hand, art))].filter(Boolean);
-    return optionen.filter((o) => o.art === 'weiter' || o.spiel?.zusatz === 'sie'
+    return optionen.filter((o) => o.art === 'weiter' || o.spiel?.zusatz === 'sie' || (gruendlich && o.spiel.art === 'sau')
       || wunsch.some((w) => o.spiel.art === w.art && o.spiel.farbe === w.farbe && !o.spiel.zusatz))
       .map((aktion) => ({ aktion, n: 0, cent: 0, ich: 0, gewonnen: 0, plus: 0, quadrat: 0, weg: false }));
   };
@@ -87,7 +87,7 @@ export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln }, { st
         z.n++; z.cent += x.cent; z.ich += x.ich; z.gewonnen += x.gewonnen;
         z.plus += x.cent - basis; z.quadrat += (x.cent - basis) ** 2;
       }
-      if (n === PROBE) {
+      if (n === PROBE && !gruendlich) {
         const st = zeilen.map((z) => z.cent / z.n);
         const best = Math.max(...st);
         zeilen.forEach((z, i) => { if (i && best - st[i] > 5 * fehler(z)) z.weg = true; });

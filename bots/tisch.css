@@ -78,14 +78,7 @@
 /* Jede Nummer ein Bierdeckel, gelöste in Weiß-Blau */
 .nummern{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.nummern button{aspect-ratio:1;max-width:64px;width:100%;justify-self:center;padding:0;border:0;border-radius:50%;background:radial-gradient(closest-side,#e9d8b4 76%,#b8935c 77% 81%,#e9d8b4 82%);color:#4a2f1c;font-weight:700;font-size:18px;box-shadow:0 3px 0 #8d6d42}.nummern button:active{transform:translateY(2px)}
 .nummern .ok{color:#fff;background:radial-gradient(closest-side,#2468ad 74%,#0000 75%),repeating-conic-gradient(#fff 0 12deg,#2468ad 12deg 24deg);box-shadow:0 3px 0 #123c68}
-/* Rätsel: Spiel mit offenen Karten */
-#rspiel{display:flex;flex-direction:column;min-height:calc(100dvh - 56px)}
-.rkopf,.rstich{text-shadow:0 1px 2px #000c}.rkopf{display:flex;align-items:center;gap:8px;min-height:46px}.rkopf button{min-height:44px;border:0;background:none;padding:0 8px 0 0;font-weight:700}.rkopf span{margin-left:auto}
-.rhaende{display:grid;gap:5px}.rhaende>div{display:grid;grid-template-columns:62px 1fr;align-items:center;min-height:50px}.rhaende b{line-height:1.1}.rhaende small{display:block;font-size:14px;font-weight:700;text-align:center;width:58px;padding-top:4px;text-shadow:0 1px 2px #000c}.rhaende small:empty{display:none}
-.rhaende u{display:block;width:58px;text-align:center;text-decoration:none;border-radius:50%;padding:5px 0 6px;font-size:15px;background:#b23a31;box-shadow:0 2px 0 #691c17}.rhaende .mit u{background:#2468ad;box-shadow:0 2px 0 #123c68}
 .mini{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:290px}.mini span,.mk{background:#fffaf0;border-radius:4px}.mini svg,.mk svg{display:block;width:100%}
-.rstich{flex:1;display:grid;grid-template-columns:repeat(4,58px);gap:10px;justify-content:center;align-content:center;min-height:126px}.rstich div{text-align:center;font-size:15px;line-height:1.2}.rstich .leer{height:93px;border:1.5px dashed #ffffff80;border-radius:7px;background:#1c100a22}.rstich .gewinnt{color:#ffd873;font-weight:700}
-#rmeldung{min-height:62px}#raktion{margin:4px 0 0}
 #raetsel>.fertig{margin-block:10px}
 .wahl{margin-bottom:22px}.wahl div{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line)}.wahl .mk{width:32px}
 .wahl small{display:block;font-size:14px;font-weight:400;color:var(--mut);line-height:1.2}.wahl strong{font-size:22px;line-height:1;text-align:right}.wahl .gut{background:color-mix(in srgb,var(--pos) 16%,transparent);border-radius:8px}.wahl .gut strong{color:var(--pos)}
@@ -94,14 +87,13 @@
 
 /* Verdecktes Rätsel: dieselbe Stube wie beim Spielen */
 #raetsel.stube{padding:0;background:#2a1509}#raetsel>#vspiel{max-width:none}
-.vkopf{position:absolute;z-index:2;top:0;inset-inline:4px;display:flex;justify-content:space-between}.vkopf button,#r-frage{height:44px;border:0;border-radius:22px;background:#1c100a99;padding:0 16px;font-size:16px;font-weight:600}
-.rkopf #r-frage{min-height:40px;height:40px;padding:0 14px}
+.vkopf{position:absolute;z-index:2;top:0;inset-inline:4px;display:flex;justify-content:space-between}.vkopf button{height:44px;border:0;border-radius:22px;background:#1c100a99;padding:0 16px;font-size:16px;font-weight:600}
 /* Fenster vor jedem Rätsel */
 #rfenster{width:min(100vw - 24px,440px);max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:16px;padding:16px 18px 18px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px #000c}#rfenster::backdrop{background:#120904b8}
 #rfenster .nr{margin:0;color:var(--mut);font-size:15px}#rfenster h2{margin:0 0 8px;line-height:1.1}#rfenster h3{margin:0 0 3px;font-size:17px}#rfenster ul{margin:0 0 12px;padding-left:19px}#rfenster li{margin-bottom:5px;line-height:1.35}
 #rfenster .tafel{display:block;margin:12px 0}#rfenster .tafel p{margin:0;font-size:18px;line-height:1.35}#rfenster .so{margin:0 0 14px;line-height:1.4}
 /* Auswertung und Übersicht */
 #rloesung .gross span{color:var(--ink)}#rloesung .merke{font-size:18px;line-height:1.4;margin:12px 0 14px}.balken{display:block;height:8px;border-radius:4px;margin-top:5px;background:linear-gradient(90deg,#2468ad var(--a),var(--chip) var(--a))}
-.rest{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-bottom:7px}.rest b{text-align:center;color:#fff;border-radius:50%;padding:5px 0 6px;font-size:15px;background:#b23a31}.rest .mit{background:#2468ad}.mehr .wahl{margin-bottom:6px}
+.rest{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-bottom:7px}.rest b{text-align:center;color:#fff;border-radius:50%;padding:5px 0 6px;font-size:15px;background:#b23a31}.rest .mit{background:#2468ad}.rest .offen{background:#e9d8b4;color:#4a2f1c}.wahl .ohne{grid-template-columns:1fr auto}.mehr .wahl{margin-bottom:6px}
 .kapitel{background:var(--bg);color:var(--ink);border:0;border-radius:14px;padding:4px 14px;margin-top:14px;box-shadow:0 3px 10px #0006}.kapitel summary b{display:block;font:700 25px/1.1 Titel,Georgia,serif}.kapitel summary small{font-size:15px;font-weight:400;color:var(--mut)}.kapitel h3{margin:14px 0 8px;font-size:17px}.kapitel .nummern:last-child{margin-bottom:16px}
 #rfenster{padding-bottom:0}#r-ab{position:sticky;bottom:14px;margin-bottom:18px}
