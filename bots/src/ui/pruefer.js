@@ -134,7 +134,7 @@ function urteil({ e, ruf, n, sauspiel, rufen, gesamt }) {
     rat = beste.spiel.art;
     titel = `Spiel ${den} ${name}`;
     warum = '';
-  } else if (vorteil >= -grenze) {
+  } else if (vorteil >= -grenze && !(passen && beste.quote < 0.5)) {       // gleichauf mit Weiter: nur raten, was meistens gewinnt
     rat = beste.spiel.art;
     knapp = true;
     titel = `Knapp: ${name} oder ${passen ? 'weiter' : 'Sauspiel'}`;

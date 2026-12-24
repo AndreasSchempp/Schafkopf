@@ -9,7 +9,7 @@ import { lookName, naechsterLook } from './looks.js';
 import { rechneLos } from './rechnung.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
-import { FN, SPIELER, endstand, ergebnisText, kartenName, ordneHand, prozent, rechenweg, seiten, sg, spielName, teams } from './text.js';
+import { FN, SPIELER, empfehlung, endstand, ergebnisText, kartenName, ordneHand, prozent, rechenweg, seiten, sg, spielName, teams } from './text.js';
 
 const $ = (i) => document.getElementById(i);
 const RUHE = 6;                                 // so viele Karten lang redet danach niemand
@@ -205,13 +205,15 @@ function zeigeCheck() {
     return;
   }
   const da = st.zeilen.filter((z) => !z.weg);
-  const [top] = da;
-  const knapp = da.find((z) => z.knapp);
+  const { top, knapp } = empfehlung(st.zeilen);
   const titel = knapp ? `Knapp: ${kurz(top)} oder ${kurz(knapp)}` : !top.aktion.spiel ? 'Sag lieber weiter' : top.aktion.spiel.art === 'sau' ? `Ruf die ${kurz(top)}` : `Spiel ${kurz(top)}`;
   const spiel = da.find((z) => z.aktion.spiel);             // auch bei "weiter" die Zahlen vom besten eigenen Spiel zeigen
   const schlecht = st.zeilen.filter((z) => z.weg).map(kurz);
-  setze($('check'), `${zu}<h2>${titel}</h2>${spiel?.ich ? `<div class="gross"><b>${prozent(spiel.quote)}</b><span>${top.aktion.spiel ? 'gewinnst' : 'würdest'} du mit ${mitSpielName(spiel)}${top.aktion.spiel ? '' : ' gewinnen'}</span></div>` : ''}
-<details><summary>Mehr Zahlen</summary>${spiel?.ich ? `<p class="klein">Ans Spiel kommst du damit in ${prozent(spiel.ich)}.</p>` : ''}<table><tbody>${da.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${kurz(z)}</td><td>${z.aktion.spiel && z !== spiel && z.quote !== null ? `gewinnt ${prozent(z.quote)}` : ''}</td><td>${sg(z.cent)} Cent</td></tr>`).join('')}</tbody></table>${schlecht.length ? `<p class="klein">Lohnt sich nicht: ${schlecht.join(', ')}</p>` : ''}${st.streng ? '' : '<p class="klein">Nur grob: So eine Ansage kommt selten vor.</p>'}</details>`);
+  const weiter = da.find((z) => !z.aktion.spiel);
+  const vergleich = weiter && spiel ? `<p class="klein">Im Schnitt: Weiter ${sg(weiter.cent)} Cent, ${kurz(spiel)} ${sg(spiel.cent)} Cent</p>` : '';
+  const minus = weiter?.cent < 0 ? '<p class="klein">Auch Weiter kann im Schnitt Geld kosten: Dann spielt meist ein anderer, und du zahlst mit, wenn er gewinnt.</p>' : '';
+  setze($('check'), `${zu}<h2>${titel}</h2>${spiel?.ich ? `<div class="gross"><b>${prozent(spiel.quote)}</b><span>${top.aktion.spiel ? 'gewinnst' : 'würdest'} du mit ${mitSpielName(spiel)}${top.aktion.spiel ? '' : ' gewinnen'}</span></div>` : ''}${vergleich}
+<details><summary>Mehr Zahlen</summary>${minus}${spiel?.ich ? `<p class="klein">Ans Spiel kommst du damit in ${prozent(spiel.ich)}.</p>` : ''}<table><tbody>${da.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${kurz(z)}</td><td>${z.aktion.spiel && z !== spiel && z.quote !== null ? `gewinnt ${prozent(z.quote)}` : ''}</td><td>${sg(z.cent)} Cent</td></tr>`).join('')}</tbody></table>${schlecht.length ? `<p class="klein">Lohnt sich nicht: ${schlecht.join(', ')}</p>` : ''}${st.streng ? '' : '<p class="klein">Nur grob: So eine Ansage kommt selten vor.</p>'}</details>`);
 }
 
 /* ---------- Anzeige ---------- */

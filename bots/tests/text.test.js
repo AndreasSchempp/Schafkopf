@@ -52,3 +52,17 @@ test('Angezeigte Mannschaften stimmen in 400 echten Spielen immer', () => {
   }
   assert.ok(gesehen > 5000);
 });
+
+test('Empfehlung: Gleichauf mit Weiter wird nur geraten, was mindestens jedes zweite Mal gewinnt', async () => {
+  const { empfehlung } = await import('../src/ui/text.js');
+  const w = (cent, knapp = false) => ({ aktion: { art: 'weiter' }, cent, quote: null, knapp });
+  const s = (cent, quote, knapp = false, weg = false) => ({ aktion: { art: 'spiel', spiel: { art: 'sau', farbe: 'E' } }, cent, quote, knapp, weg });
+  const rat = (...z) => { const { top, knapp } = empfehlung(z); return [top.aktion.art, knapp?.aktion.art ?? null]; };
+  assert.deepEqual(rat(w(-12), s(-14, 0.288, true)), ['weiter', null]);      // Andis Blatt vom 24.12.
+  assert.deepEqual(rat(s(-11, 0.3), w(-12, true)), ['weiter', null]);
+  assert.deepEqual(rat(s(5, 0.6), w(4, true)), ['spiel', 'weiter']);
+  assert.deepEqual(rat(w(5), s(4, 0.6, true)), ['weiter', 'spiel']);
+  assert.deepEqual(rat(s(9, 0.45), w(-5)), ['spiel', null]);                 // klar besser als Weiter bleibt ein Rat
+  assert.deepEqual(rat(w(3), s(-40, 0.1, false, true)), ['weiter', null]);
+  assert.deepEqual(rat(s(20, 0.8), s(18, 0.7, true)), ['spiel', 'spiel']);
+});

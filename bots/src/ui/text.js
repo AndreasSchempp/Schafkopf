@@ -126,3 +126,17 @@ export function rechenweg(sicht) {
 }
 
 export const prozent = (x) => `${(100 * x).toFixed(1).replace('.', ',')} %`;
+
+/**
+ * Was raten wir aus den Zeilen von chancen().stand()? Liegen Weiter und ein eigenes Spiel gleichauf, muss das Spiel
+ * mindestens jedes zweite Mal gewinnen. Sonst heißt es weiter. Ist das Spiel klar besser als Weiter, bleibt es auch unter 50 % der Rat.
+ */
+export function empfehlung(zeilen) {
+  const da = zeilen.filter((z) => !z.weg);
+  const weiter = da.find((z) => !z.aktion.spiel);
+  const gut = (z) => !z.aktion.spiel || z.quote >= 0.5;
+  const vorn = [da[0], ...da.slice(1).filter((z) => z.knapp)];
+  if (!vorn.includes(weiter) || vorn.length === 1) return { top: da[0], knapp: vorn[1] ?? null };
+  const [top, knapp] = vorn.filter(gut);
+  return { top, knapp: knapp ?? null };
+}
