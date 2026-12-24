@@ -73,6 +73,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/ui/looks.js`, `figuren-fasching.js`, `figurenteile.js` | Looks zu Festen (nach Datum oder von Hand), Faschingskostüme, gemeinsame Bausteine |
 | `src/loeser.js` | Rechnet Spiele mit offenen Karten vollständig durch, Gegenprobe für `raetsel-suchen.js` |
 | `raetsel-suchen.js`, `src/raetsel-daten.js` | Sucht und zählt Rätsel aus der ersten Runde; Auswahl und Erklärung (`merke`) sind von Hand. Kennungen behalten, daran hängt der Fortschritt am Handy. Wenn sich die Bots ändern, neu zählen |
+| `src/faustregeln.js` | Faustregeln in eigenen Worten mit Quelle; jedes Rätsel nennt eine (`regel`), was sie dort heißt (`dazu`) und ob sie dort ausnahmsweise nicht gilt (`ausnahme`). Nur öffentliche Leseproben und Seiten benutzt, nichts wörtlich übernehmen. Alleinspiele, die gegen die Regeln verstoßen, kommen nicht als richtig in die Rätsel (Test) |
 | `src/ui/aufgabe.js`, `src/ui/verdeckt.js` | Text im Fenster vor dem Rätsel; Anzeige und Auswertung |
 | `src/ui/raetsel.js`, `src/ui/tempo.js`, `tisch.css` | Reiter Rätsel, gemeinsames Tempo, Aussehen von Tisch und Rätseln |
 | `src/ui/sprueche.js` | Stammtisch-Sprüche der Bots, reagieren nur auf offen Sichtbares |

@@ -1,6 +1,7 @@
 // Zeichnet ein Rätsel in der Wirtsstube (Ansage oder Karte im ersten Stich) und danach die Auswertung.
 // Vor der Antwort kommt alles aus spiel.sicht(0), also genau das, was du am echten Tisch wüsstest.
 import { Spiel } from '../spiel.js';
+import { FAUSTREGELN, quellenText } from '../faustregeln.js';
 import { karte, kleineKarte } from './kartenbild.js';
 import { FN, SPIELER, kartenName, ordneHand, prozent, seiten, sg, spielName } from './text.js';
 
@@ -55,6 +56,12 @@ export function ansagen(x) {
   return zeile(sau) + zeile(x.darf.filter((a) => !sau.includes(a) && a !== 'weiter')) + zeile(['weiter']);
 }
 
+/** Die passende Faustregel vom Stammtisch, und was sie in genau dieser Lage heißt. */
+function regelTafel({ regel, dazu, ausnahme }) {
+  const r = FAUSTREGELN[regel];
+  return `<section class="regel"><h3>${ausnahme ? 'Faustregel, hier mit Ausnahme' : 'Faustregel'}</h3><b>${r.kurz}</b><p>${r.text}</p><p><strong>${ausnahme ? 'Warum hier nicht:' : 'Hier:'}</strong> ${dazu}</p><small>${quellenText(r)}</small></section>`;
+}
+
 /** Auswertung: deine Wahl, der Gedanke dahinter, alle Möglichkeiten im Vergleich und ein Beispiel mit offenen Karten. */
 export function auswertung(x, k) {
   const ansage = x.kapitel === 'ansage';
@@ -73,6 +80,7 @@ export function auswertung(x, k) {
   return `<h2 class="${richtig ? 'plus' : ''}">${richtig ? 'Richtig!' : `${name(best)} war besser`}</h2>
 <div class="gross">${gross}</div>
 <p class="merke">${x.merke}</p>
+${regelTafel(x)}
 <details class="mehr"><summary>Alles im Vergleich</summary><div class="wahl">${liste.map(zeile).join('')}</div></details>
 <details class="mehr" open><summary>So könnten die Karten liegen</summary><p>Ein Beispiel von vielen, das zu allem passt, was du gehört und gesehen hast.</p>
 ${[1, 2, 3].map((p) => `<div class="rest"><b class="${seite(p)}">${SPIELER[p]}</b><div class="mini">${ordneHand(rest[p], x.spiel).map((c) => `<span role="img" aria-label="${kartenName(c)}">${kleineKarte(c)}</span>`).join('')}</div></div>`).join('')}</details>

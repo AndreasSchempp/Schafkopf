@@ -1,5 +1,6 @@
 // Reiter "Rätsel": Übersicht, dann ein Fenster mit Lage und Aufgabe, dann eine Entscheidung und ihre Auswertung.
 // Alle Rätsel spielen in der ersten Runde, die fremden Karten sind verdeckt. Gezeichnet wird in verdeckt.js.
+import { FAUSTREGELN, GRUPPEN, QUELLEN } from '../faustregeln.js';
 import { RAETSEL } from '../raetsel-daten.js';
 import { aufgabeText } from './aufgabe.js';
 import * as bild from './verdeckt.js';
@@ -68,13 +69,18 @@ function zeige() {
   scrollTo(0, 0);
 }
 
+/** Alle Faustregeln zum Nachlesen, nach Lage geordnet und eingeklappt. */
+const regelBuch = `<details class="kapitel buch"><summary><span><b>Faustregeln</b><small>Wann spielt man was?</small></span></summary>
+${Object.entries(GRUPPEN).map(([g, name]) => `<details><summary>${name}</summary><div>${Object.values(FAUSTREGELN).filter((r) => r.gruppe === g).map((r) => `<h3>${r.kurz}</h3><p>${r.text}</p>`).join('')}</div></details>`).join('')}
+<p class="mut">In eigenen Worten zusammengefasst aus: ${Object.values(QUELLEN).filter((q) => q.url).map((q) => `<a href="${q.url}" target="_blank" rel="noopener">${q.name}</a>`).join(', ')}. Von den Büchern nur aus den Leseproben.</p></details>`;
+
 function zeigeStart() {
   const n = naechstes();
   $('rstart').innerHTML = `<header><h1>Schafkopfrätsel</h1>
 <p>Echte Situationen aus der ersten Runde. Du siehst nur dein Blatt, wie am Stammtisch.</p>
 <button id="r-los" class="haupt breit">${merk.ok[merk.letztes] ? 'Weiter' : 'Los geht’s'}: ${titel(n)}</button></header>
 ${KAPITEL.map((k) => `<details class="kapitel"${k.id === n.kapitel ? ' open' : ''}><summary><span><b>${k.name}</b><small>${k.alle.filter((r) => merk.ok[r.id]).length} von ${k.alle.length} gelöst</small></span></summary><p>${k.text}</p>
-<div class="nummern">${k.alle.map((r, i) => `<button data-r="${r.id}" class="${merk.ok[r.id] ? 'ok' : ''}" aria-label="${k.name} Nummer ${i + 1}${merk.ok[r.id] ? ', gelöst' : ''}">${i + 1}</button>`).join('')}</div></details>`).join('')}`;
+<div class="nummern">${k.alle.map((r, i) => `<button data-r="${r.id}" class="${merk.ok[r.id] ? 'ok' : ''}" aria-label="${k.name} Nummer ${i + 1}${merk.ok[r.id] ? ', gelöst' : ''}">${i + 1}</button>`).join('')}</div></details>`).join('')}${regelBuch}`;
 }
 
 $('raetsel').addEventListener('click', (ev) => {
