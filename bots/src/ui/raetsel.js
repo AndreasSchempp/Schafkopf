@@ -1,19 +1,25 @@
-// Reiter "Rätsel": Startseite mit Übersicht, dann ganze Spiele (acht Karten) oder Endspiele mit offenen Karten. Du spielst Platz 0, die anderen spielen perfekt (src/loeser.js).
+// Reiter "Rätsel": Übersicht, vor jedem Rätsel ein Fenster mit Lage und Aufgabe, dann eine von zwei Arten:
+// verdeckt = eine Karte wählen (gezeichnet in verdeckt.js), offen = zu Ende spielen gegen perfekte Gegner (src/loeser.js).
 import { RAETSEL } from '../raetsel-daten.js';
+import { VERDECKT } from '../raetsel-verdeckt.js';
 import { augen } from '../karten.js';
 import { truempfe } from '../regeln.js';
 import { amZug, erlaubt, lege, loeser, loesungsweg, zuEnde } from '../loeser.js';
+import { aufgabeText } from './aufgabe.js';
+import * as zu from './verdeckt.js';
 import { karte, kleineKarte } from './kartenbild.js';
 import { SPIELER, kartenName, ordneHand, spielName } from './text.js';
 import { tempo } from './tempo.js';
 
 const $ = (i) => document.getElementById(i);
-const STUFEN = [
-  ['leicht', 'Leicht', 'Ganzes Spiel, ein oder zwei Stellen entscheiden.'],
-  ['mittel', 'Mittel', 'Ganzes Spiel, drei oder vier Stellen entscheiden.'],
-  ['schwer', 'Schwer', 'Ganzes Spiel, fast jeder Zug zählt.'],
-  ['endspiel', 'Kurze Endspiele', 'Die letzten drei bis fünf Karten, gut für zwischendurch.'],
-].map(([id, name, text]) => ({ id, name, text, alle: RAETSEL.filter((x) => x.stufe === id) })).filter((s) => s.alle.length);
+const teil = (stufe, liste) => ({ name: { leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer' }[stufe], alle: liste });
+const nach = (liste, passt) => ['leicht', 'mittel', 'schwer'].map((s) => teil(s, liste.filter((x) => passt(x, s)))).filter((t) => t.alle.length);
+const KAPITEL = [
+  { id: 'verdeckt', name: 'Welche Karte?', text: 'Wie am Stammtisch: Du siehst nur dein Blatt und legst eine Karte.', teile: nach(VERDECKT, (x, s) => x.stufe === s) },
+  { id: 'endspiel', name: 'Endspiele', text: 'Zum Knobeln: Alle Karten liegen offen, noch drei bis fünf Stiche.', teile: nach(RAETSEL, (x, s) => x.stufe === 'endspiel' && x.id.startsWith(s)) },
+  { id: 'ganz', name: 'Ganze Spiele', text: 'Zum Knobeln: Alle Karten liegen offen, du spielst alle acht Stiche.', teile: nach(RAETSEL, (x, s) => x.stufe === s) },
+];
+const ALLE = KAPITEL.flatMap((k) => k.teile.flatMap((t) => t.alle));
 const SPEICHER = 'sk-raetsel';
 let merk = { ok: {}, letztes: '' };
 try {
@@ -27,17 +33,40 @@ let rechnet = false;     // Lösung wird gerade ausgerechnet
 let pruefung = null;     // steht noch aus: War meine letzte Karte ein Fehler?
 let uhr = null;
 let offen = false;
+let v = null;            // verdecktes Rätsel: die Lage aus zu.stelle()
+let gelegt = null;       // verdeckt: meine Antwort
 
-const stufe = () => STUFEN.find((s) => s.id === r.stufe);
+/** "Endspiele, leicht 3" */
+function titel(x) {
+  for (const k of KAPITEL) for (const t of k.teile) if (t.alle.includes(x)) return `${k.name.replace('?', '')}, ${t.name.toLowerCase()} ${t.alle.indexOf(x) + 1}`;
+  return '';
+}
 
 function starte(neu) {
+  clearTimeout(uhr);
   r = neu;
-  l = loeser(r);
+  v = r.zuege ? zu.stelle(r) : null;
+  gelegt = null;
   merk.letztes = r.id;
   hilfe = false;
   sichere();
-  vonVorn();
+  if (v) zeige(); else { l = loeser(r); vonVorn(); }
   scrollTo(0, 0);
+  erklaere(true);
+}
+
+/** Das Fenster vor jedem Rätsel; über den Knopf "Aufgabe" jederzeit wieder da. */
+function erklaere(anfang = false) {
+  const x = v ?? r;
+  const t = aufgabeText(x);
+  const stiche = v?.stiche ?? [];
+  $('rfenster').innerHTML = `<p class="nr">${titel(r)}</p><h2>${zu.ueberschrift(x)}</h2>
+<h3>Die Lage</h3><ul>${t.lage.map((s) => `<li>${s}</li>`).join('')}</ul>
+${stiche.length ? `<details><summary>${stiche.length === 1 ? 'Der erste Stich' : `Die ersten ${stiche.length} Stiche`}</summary><div class="stiche">${stiche.map((s) => `<div>${s.karten.map((k, i) => `<span class="${(s.von + i) % 4 === s.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${wer(s.von, 'spielst', 'spielt')} aus, Stich: ${SPIELER[s.gewinner]}</span></div>`).join('')}</div></details>` : ''}
+<div class="tafel"><h3>Deine Aufgabe</h3><p>${t.aufgabe}</p></div>
+<p class="so">${t.so}</p><button id="r-ab" class="haupt breit">${anfang ? 'Los geht’s' : 'Weiter'}</button>`;
+  if (!$('rfenster').open) $('rfenster').showModal();
+  $('rfenster').scrollTop = 0;
 }
 function vonVorn() { setze({ ...r, fertig: null }, []); }
 function setze(neu, weg) {
@@ -47,8 +76,8 @@ function setze(neu, weg) {
 }
 /** Das nächste ungelöste Rätsel nach dem zuletzt gespielten, sonst einfach das nächste. */
 function naechstes() {
-  const i = RAETSEL.findIndex((x) => x.id === merk.letztes);
-  const reihe = [...RAETSEL.slice(i + 1), ...RAETSEL.slice(0, i + 1)];
+  const i = ALLE.findIndex((x) => x.id === merk.letztes);
+  const reihe = [...ALLE.slice(i + 1), ...ALLE.slice(0, i + 1)];
   return reihe.find((x) => !merk.ok[x.id]) ?? reihe[0];
 }
 /** Erst zeichnen, dann rechnen: So reagiert die Seite sofort, auch wenn die Rechnung etwas dauert. */
@@ -125,15 +154,19 @@ function folge(x, k) {
 
 function zeige() {
   $('rstart').hidden = !!r;
-  $('rspiel').hidden = !r || loesung;
-  $('rloesung').hidden = !r || !loesung;
-  if (!r || !loesung) $('rloesung').innerHTML = '';
+  const blatt = !!r && (v ? !!gelegt : loesung);
+  $('rspiel').hidden = !r || !!v || blatt;
+  $('vspiel').hidden = !v || blatt;
+  $('raetsel').classList.toggle('stube', !!v && !blatt);
+  $('rloesung').hidden = !blatt;
+  if (!blatt) $('rloesung').innerHTML = '';
   if (!r) { zeigeStart(); return; }
+  if (v) { zeigeVerdeckt(); return; }
   if (loesung) { zeigeLoesung(); return; }
   const fertig = !halt && zuEnde(lage);
   const stich = halt ?? lage.stich;
   const am = halt || fertig ? null : amZug(lage);
-  $('rnr').innerHTML = `${stufe().name} ${stufe().alle.indexOf(r) + 1}${merk.ok[r.id] ? ' ✓' : ''}`;
+  $('rnr').textContent = `${titel(r)}${merk.ok[r.id] ? ' ✓' : ''}`;
   $('rhaende').innerHTML = [1, 2, 3].map((p) => `<div class="${r.wir.includes(p) ? 'mit' : 'gegen'}"><b><u>${SPIELER[p]}</u><small>${r.spieler === p ? 'spielt' : r.wir.includes(p) ? 'mit dir' : ''}</small></b><div class="mini">${ordneHand(lage.haende[p], r.spiel).map((k) => `<span role="img" aria-label="${kartenName(k)}">${kleineKarte(k)}</span>`).join('')}</div></div>`).join('');
   $('rstich').innerHTML = [0, 1, 2, 3].map((i) => {
     const p = (stich.von + i) % 4;
@@ -155,14 +188,22 @@ function zeige() {
   }).join('');
 }
 
+function zeigeVerdeckt() {
+  if (gelegt) { $('rloesung').innerHTML = zu.auswertung(v, gelegt); return; }
+  $('vspiel').prepend($('szene'));                 // Es gibt nur eine Wirtsstube; der Spieltisch holt sie sich wieder
+  $('vfilz').innerHTML = zu.filz(v);
+  $('vmeldung').innerHTML = `<b>${zu.ueberschrift(v)}</b>`;
+  $('vhand').innerHTML = zu.hand(v);
+}
+
 function zeigeStart() {
   const n = naechstes();
-  const st = STUFEN.find((s) => s.id === n.stufe);
+  const jetzt = KAPITEL.find((k) => k.teile.some((t) => t.alle.includes(n)));
+  const ok = (l2) => l2.filter((x) => merk.ok[x.id]).length;
   $('rstart').innerHTML = `<header><h1>Schafkopfrätsel</h1>
-<p>Alle Karten liegen offen. Überleg dir, wie du auf deine Augen kommst, und spiel es dann zu Ende. Die anderen machen keinen Fehler.</p>
-<button id="r-los" class="haupt breit">${merk.letztes ? 'Weiter mit' : 'Los geht’s:'} ${st.name} ${st.alle.indexOf(n) + 1}</button></header>
-${STUFEN.map((s) => `<section><h2>${s.name}<small>${s.alle.filter((x) => merk.ok[x.id]).length} von ${s.alle.length} gelöst</small></h2><p>${s.text}</p>
-<div class="nummern">${s.alle.map((x, i) => `<button data-r="${x.id}" class="${merk.ok[x.id] ? 'ok' : ''}" aria-label="${s.name} ${i + 1}${merk.ok[x.id] ? ', gelöst' : ''}">${i + 1}</button>`).join('')}</div></section>`).join('')}`;
+<button id="r-los" class="haupt breit">${merk.letztes ? 'Weiter' : 'Los geht’s'}: ${titel(n)}</button></header>
+${KAPITEL.map((k) => { const alle = k.teile.flatMap((t) => t.alle); return `<details class="kapitel"${k === jetzt ? ' open' : ''}><summary><span><b>${k.name}</b><small>${ok(alle)} von ${alle.length} gelöst</small></span></summary><p>${k.text}</p>
+${k.teile.map((t) => `<h3>${t.name}</h3><div class="nummern">${t.alle.map((x, i) => `<button data-r="${x.id}" class="${merk.ok[x.id] ? 'ok' : ''}" aria-label="${k.name} ${t.name} ${i + 1}${merk.ok[x.id] ? ', gelöst' : ''}">${i + 1}</button>`).join('')}</div>`).join('')}</details>`; }).join('')}`;
 }
 
 function ergebnis() {
@@ -199,9 +240,17 @@ $('rstich').onclick = () => { if (halt) { halt = null; weiter(); } };
 $('raetsel').addEventListener('click', (ev) => {
   const b = ev.target.closest('button');
   const id = b?.id;
-  if (b?.dataset.r) starte(RAETSEL.find((x) => x.id === b.dataset.r));
+  if (b?.dataset.r) starte(ALLE.find((x) => x.id === b.dataset.r));
   else if (id === 'r-los' || id === 'r-naechstes') starte(naechstes());
-  else if (id === 'r-start') { clearTimeout(uhr); r = null; zeige(); scrollTo(0, 0); }
+  else if (id === 'r-start' || id === 'r-raus' || id === 'r-raus2') { clearTimeout(uhr); r = null; v = null; zeige(); scrollTo(0, 0); }
+  else if (id === 'r-ab') $('rfenster').close();
+  else if (id === 'r-frage' || id === 'v-frage') erklaere();
+  else if (id === 'r-nochmal') { gelegt = null; zeige(); scrollTo(0, 0); }
+  else if (b?.dataset.v && v.darf.includes(b.dataset.v)) {
+    gelegt = b.dataset.v;
+    if (v.gut.includes(gelegt)) { merk.ok[r.id] = 1; sichere(); }
+    zeige(); scrollTo(0, 0);
+  }
   else if (id === 'r-tipp') { hinweis = 'Moment, ich rechne …'; zeige(); gleich(() => { hinweis = tipp(); zeige(); }); }
   else if (id === 'r-undo') { const v = verlauf.pop(); const f = fehler; setze(v, verlauf); if (f && f.weg.length < verlauf.length) fehler = f; }
   else if (id === 'r-fehler') setze(fehler.lage, fehler.weg);
@@ -213,5 +262,5 @@ $('raetsel').addEventListener('click', (ev) => {
   } else if (id === 'r-probier') { if (fehler) setze(fehler.lage, fehler.weg); else vonVorn(); scrollTo(0, 0); }
 });
 
-export function oeffne() { offen = true; if (r) { if (rechnet) { rechnet = false; } weiter(); } else zeige(); }
-export function schliesse() { offen = false; clearTimeout(uhr); }
+export function oeffne() { offen = true; if (r && !v) { if (rechnet) { rechnet = false; } weiter(); } else zeige(); }
+export function schliesse() { offen = false; clearTimeout(uhr); $('rfenster').close(); }

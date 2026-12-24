@@ -79,6 +79,11 @@ function maleAlles() {
   if (stoppen) {
     $('lauf').value = staende.reduce((x, s) => x + (s?.n ?? 0), 0);
     $('frueher').disabled = !staende.every((s) => s?.n >= GENUG);
+    // Nur eine Zahl läuft mit: die Gewinnwahrscheinlichkeit auf dem gewählten Platz. Alles andere kommt erst am Ende.
+    const u = urteile[sitz];
+    const z = u && bestes(u);
+    $('live').textContent = z ? prozent(z.quote) : '…';
+    $('livetext').textContent = z ? gewinnText(u, z) : 'Die Bots spielen dein Blatt durch';
   }
   if (!da) return;
   urteile.forEach(({ wort, farbe }, i) => {
@@ -142,19 +147,20 @@ function urteil({ e, ruf, n, sauspiel, rufen, gesamt }) {
   return { titel, warum, zeilen, top: zeilen[0], wort: `${wort}${knapp ? '?' : ''}`, farbe };
 }
 
-/**
- * Groß: Empfehlung und zwei Zahlen. Auch bei "weiter" stehen dort Zahlen, nämlich die vom besten eigenen Spiel.
- * Darunter offen, was fast immer interessiert; zugeklappt, was nur manchmal hilft.
- */
-function male({ n, rufen, gesamt }, { sie, titel, warum, zeilen, top }) {
-  const eigene = sie ? [] : zeilen.filter((z) => z.weg);
-  const spiel = top.weg ? top : eigene.reduce((a, b) => (b.cent > a.cent ? b : a));
+/** Das empfohlene Spiel; bei "weiter" das beste eigene. */
+const bestes = ({ top, zeilen }) => (top.weg ? top : zeilen.filter((z) => z.weg).reduce((a, b) => (b.cent > a.cent ? b : a)));
+const gewinnText = ({ sie, top }, z) => (sie ? 'gewinnst du mit dem Sie' : `${top.weg ? 'gewinnst' : 'würdest'} du mit ${z.art === 'sau' ? 'der' : 'dem'} ${z.kurz}${top.weg ? '' : ' gewinnen'}`);
+
+/** Groß: Empfehlung und Gewinnwahrscheinlichkeit. Alles andere liegt eingeklappt darunter. */
+function male({ n, rufen, gesamt }, u) {
+  const { sie, titel, warum, zeilen, top } = u;
+  const spiel = bestes(u);
   const cent = (x) => `${sg(x)} Cent`;
   $('urteil').textContent = titel;
-  $('warum').textContent = top.weg ? warum : `Dein bestes eigenes Spiel: ${spiel.kurz}`;
-  $('kern').innerHTML = [['kommst du ans Spiel', spiel.weg.ich], ['gewinnst du dann', spiel.quote]].map(([name, x]) => `<div><dd>${prozent(x)}</dd><dt>${name}</dt></div>`).join('');
+  $('warum').textContent = warum;
+  $('kern').innerHTML = `<b>${prozent(spiel.quote)}</b><span>${gewinnText(u, spiel)}</span>`;
   const zuschauen = sie ? null : zeilen.find((z) => z.art === 'weiter');
-  $('schnitt').innerHTML = `Im Schnitt <b>${cent(spiel.cent)}</b>${sie ? '' : `, mit „Weiter“ <b>${cent(zuschauen.cent)}</b>`}`;
+  $('schnitt').innerHTML = `<p>Du kommst mit ${spiel.kurz ?? 'dem Sie'} in <b>${prozent(spiel.weg.ich)}</b> der Runden ans Spiel.</p><p>Im Schnitt bringt es <b>${cent(spiel.cent)}</b>${sie ? '' : `, „Weiter“ bringt <b>${cent(zuschauen.cent)}</b>`}.</p>`;
   $('grob').hidden = n >= RUNDEN;
   for (const i of ['f-aus', 'f-dann', 'f-andere', 'f-weg', 'f-nicht']) $(i).hidden = !!sie;
   if (sie) return;

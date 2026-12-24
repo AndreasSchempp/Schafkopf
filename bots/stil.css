@@ -76,8 +76,7 @@ h1{font-size:clamp(36px,10vw,50px);line-height:1}h2{font-size:27px}
 .frage{font-weight:600;margin-bottom:6px}#sitz{margin-bottom:12px}#sitz button{min-height:56px;display:grid;align-content:center;justify-items:center;line-height:1.25}
 #sitz b{font-size:15px;font-weight:600}#sitz span{display:flex;align-items:center;gap:3px;font-size:13px;color:var(--mut)}#sitz svg{width:14px;height:14px}#sitz [aria-pressed=true] span{color:#e4efe6}
 #urteil{font:700 clamp(33px,9.4vw,44px)/1.05 Titel,Georgia,serif;text-wrap:balance}#warum{margin-top:6px;font-size:15px;line-height:1.35;color:#c6cdc6}#warum:empty{display:none}
-#kern{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 12px}#kern dd{font-size:clamp(31px,9vw,42px);line-height:1.05;white-space:nowrap}#kern dt{font-size:15px;color:#dfe4dc}#kern dt::before{display:none}
-#schnitt{font-size:15px;color:#c6cdc6}#schnitt b{color:#fff}
+#schnitt p{margin:0 0 6px}
 #grob{margin:8px 0 0}#antwort details:first-of-type{margin-top:16px}
 #antwort details{font-size:15px}#antwort details>div{padding-bottom:16px}
 dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}.drei{grid-template-columns:repeat(3,1fr)}dd{margin:0;font-size:17px;font-weight:700;line-height:1.3;font-variant-numeric:lining-nums tabular-nums}
@@ -90,7 +89,9 @@ summary{list-style:none;display:flex;justify-content:space-between;align-items:c
 .nurvor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Kopf niedrig halten, damit die Antwort ohne Scrollen ins Bild passt */
 #blatt header{padding-top:12px;padding-bottom:24px}#blatt h1{font-size:clamp(27px,7.6vw,40px);margin-bottom:2px}#hinweis{margin:0;font-size:15px}#hand{margin-block:10px}#hand.voll{margin-block:8px 4px}
-#blatt main{padding-top:14px}.tafel{padding:14px 16px;min-height:0}#kern{margin:12px 0 8px}#sitz button{min-height:52px}
+#blatt main{padding-top:14px}.tafel{padding:14px 16px;min-height:0}#sitz button{min-height:52px}
 #antwort details:first-of-type{margin-top:0}.tafel+#grob+details{margin-top:16px}#f-aus[hidden]+details{margin-top:16px}
 
 #blatt h1,#hinweis{text-shadow:0 1px 3px #0009}
+/* Die eine große Zahl: Gewinnwahrscheinlichkeit */
+.gross{display:grid;gap:3px;margin:12px 0 4px;text-align:left}.gross b{font-size:clamp(50px,15vw,68px);line-height:1;font-weight:700;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}.gross span{font-size:17px;line-height:1.25;color:#dfe4dc}

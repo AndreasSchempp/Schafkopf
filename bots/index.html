@@ -2,7 +2,7 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Schafkopf mit Bots</title>
-<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu Schafkopfrätsel mit offenen Karten, ganze Spiele in drei Stufen und kurze Endspiele, und ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Beim Ansagen lässt sich das eigene Blatt direkt am Tisch prüfen. Gezeichnete Wirtsstube mit drei Mitspielern am runden Holztisch, farbige Bierdeckel zeigen, wer zusammenspielt, bayerisches Blatt.">
+<meta name="claude:search" content="Schafkopf fürs Handy: Kartenspiel gegen drei Computergegner mit Klopfen, Ansagen, Stoß und laufendem Punktestand. Dazu Schafkopfrätsel: verdeckt die beste Karte finden oder offene Endspiele und ganze Spiele lösen, und ein Blatt-Prüfer, der für acht angetippte Karten zeigt, ob sich Solo, Wenz, Geier oder Sauspiel lohnt, samt Chancen auf Schneider und schwarz. Beim Ansagen lässt sich das eigene Blatt direkt am Tisch prüfen. Gezeichnete Wirtsstube mit drei Mitspielern am runden Holztisch, farbige Bierdeckel zeigen, wer zusammenspielt, bayerisches Blatt.">
 <link rel="stylesheet" href="stil.css">
 <link rel="stylesheet" href="tisch.css">
 </head><body>
@@ -24,14 +24,21 @@
 <div id="raetsel" hidden>
 <div id="rstart"></div>
 <div id="rspiel" hidden>
-<div class="rkopf"><button id="r-start">‹ Übersicht</button><span id="rnr"></span></div>
+<div class="rkopf"><button id="r-raus">‹ Übersicht</button><span id="rnr"></span><button id="r-frage">Aufgabe</button></div>
 <div id="rhaende" class="rhaende"></div>
 <div id="rstich" class="rstich"></div>
 <div id="rmeldung" class="meldung" aria-live="polite"></div>
 <div id="raktion" class="aktion"></div>
 <div id="rhand" class="faecher" aria-label="Deine Karten"></div>
 </div>
+<div id="vspiel" class="raum" hidden>
+<div class="vkopf"><button id="r-raus2">‹ Übersicht</button><button id="v-frage">Aufgabe</button></div>
+<div id="vfilz" class="filz"></div>
+<div id="vmeldung" class="meldung"></div>
+<div id="vhand" class="faecher" aria-label="Deine Karten"></div>
+</div>
 <div id="rloesung" class="fertig" hidden></div>
+<dialog id="rfenster" aria-label="Aufgabe"></dialog>
 </div>
 <div id="blatt" hidden>
 <header>
@@ -45,15 +52,16 @@
 <section id="wahl" hidden></section>
 <section id="ergebnis" hidden>
 <div id="start" class="tafel"><p>Die Bots spielen dein Blatt tausendfach durch und sagen dir für jeden Platz, was sich lohnt.</p><button id="los" class="haupt breit">Berechnen</button></div>
-<div id="rechnet" class="tafel" hidden><p>Die Bots spielen dein Blatt durch …</p><progress id="lauf" max="8000" value="0" aria-label="Gespielte Runden"></progress><button id="frueher" class="leise">Jetzt schon zeigen</button></div>
+<div id="rechnet" class="tafel" hidden><div class="gross"><b id="live">…</b><span id="livetext">Die Bots spielen dein Blatt durch</span></div><progress id="lauf" max="8000" value="0" aria-label="Gespielte Runden"></progress><button id="frueher" class="leise">Jetzt schon zeigen</button></div>
 <div id="antwort" hidden>
 <p class="frage">Wo sitzt du?</p>
 <div id="sitz" class="seg"></div>
-<div class="tafel"><p id="urteil" aria-live="polite"></p><p id="warum"></p><dl id="kern"></dl><p id="schnitt"></p></div>
+<div class="tafel"><p id="urteil" aria-live="polite"></p><p id="warum"></p><div id="kern" class="gross"></div></div>
 <p id="grob" class="mut" hidden>Vorzeitig gezeigt, also nur grob. <button id="genauer" class="leise">Genau rechnen</button></p>
-<details id="f-aus" open><summary>So geht es aus</summary><div id="aus"></div></details>
-<details id="f-dann" open><summary>Wenn du weiter sagst, spielt</summary><div id="dann"></div></details>
-<details id="f-andere" open><summary>Vergleich</summary><div id="andere"></div></details>
+<details id="f-kern"><summary>Ans Spiel kommen und Cent</summary><div id="schnitt"></div></details>
+<details id="f-aus"><summary>So geht es aus</summary><div id="aus"></div></details>
+<details id="f-dann"><summary>Wenn du weiter sagst, spielt</summary><div id="dann"></div></details>
+<details id="f-andere"><summary>Vergleich</summary><div id="andere"></div></details>
 <details id="f-weg"><summary>Wer kommt dir in die Quere?</summary><div id="weg"></div></details>
 <details id="f-nicht"><summary>Lohnt sich nicht</summary><div id="nicht"></div></details>
 </div>

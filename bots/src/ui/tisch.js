@@ -45,18 +45,19 @@ function sichere() {
   try { localStorage.setItem(SPEICHER, JSON.stringify(partie.speichern())); } catch { /* ohne Speicher geht es auch */ }
 }
 
-export function oeffne() { offen = true; weiter(); }
+export function oeffne() { offen = true; $('raum').prepend($('szene')); weiter(); }
 export function schliesse() { offen = false; clearTimeout(uhr); checkZu(); }
 
 /* ---------- Ablauf ---------- */
 
 function weiter() {
   clearTimeout(uhr);
+  delete $('raum').dataset.weg;
   zeige();
   if (!offen) return;
   const extra = pause;
   pause = 0;
-  if (halt) { uhr = setTimeout(() => { halt = null; weiter(); }, tempo().stich + extra); return; }
+  if (halt) { uhr = setTimeout(raeumeStich, tempo().stich + extra); return; }
   if (partie.fertig || partie.dran) return;
   uhr = setTimeout(() => {
     const davor = partie.stand().sicht;
@@ -68,6 +69,12 @@ function weiter() {
     merkeTeams(davor);
     weiter();
   }, tempo().bot + extra);
+}
+
+/** Der Stich rutscht zu dem, der ihn bekommt. So sieht man auch ohne Lesen, wer ihn hat. */
+function raeumeStich() {
+  $('raum').dataset.weg = halt.gewinner;
+  uhr = setTimeout(() => { halt = null; weiter(); }, 240);
 }
 
 function merkeStich(vorher) {
@@ -157,25 +164,29 @@ function checkAuf() {
 }
 function checkZu() { check?.halt?.(); check = null; $('check').hidden = true; }
 
+const kurz = ({ aktion: { spiel } }) => (!spiel ? 'Weiter' : spiel.zusatz === 'sie' ? 'Sie' : spiel.art === 'sau' ? `${FN[spiel.farbe]}-Sau` : spielName(spiel));
+const mitSpielName = (z) => `${z.aktion.spiel.art === 'sau' ? 'der' : 'dem'} ${kurz(z)}`;
+
 function zeigeCheck() {
   $('check').hidden = !check;
   if (!check) return;
   const zu = '<button id="checkzu" aria-label="Schließen">✕</button>';
   const st = check.stand;
   if (!st?.fertig) {
-    setze($('check'), `${zu}<p>Die Bots spielen dein Blatt durch …</p><progress id="checklauf" max="${CHECK_RUNDEN}" value="0" aria-label="Gespielte Runden"></progress>`);
+    setze($('check'), `${zu}<div class="gross"><b id="checklive">…</b><span id="checktext">Die Bots spielen dein Blatt durch</span></div><progress id="checklauf" max="${CHECK_RUNDEN}" value="0" aria-label="Gespielte Runden"></progress>`);
     $('checklauf').value = st?.n ?? 0;
+    const z = st?.n >= 40 && st.zeilen.find((x) => x.aktion.spiel && x.quote !== null);      // Nur die Gewinnwahrscheinlichkeit läuft mit
+    if (z) { $('checklive').textContent = prozent(z.quote); $('checktext').textContent = `gewinnst du mit ${mitSpielName(z)}`; }
     return;
   }
-  const kurz = ({ aktion: { spiel } }) => (!spiel ? 'Weiter' : spiel.zusatz === 'sie' ? 'Sie' : spiel.art === 'sau' ? `${FN[spiel.farbe]}-Sau` : spielName(spiel));
   const da = st.zeilen.filter((z) => !z.weg);
   const [top] = da;
   const knapp = da.find((z) => z.knapp);
   const titel = knapp ? `Knapp: ${kurz(top)} oder ${kurz(knapp)}` : !top.aktion.spiel ? 'Sag lieber weiter' : top.aktion.spiel.art === 'sau' ? `Ruf die ${kurz(top)}` : `Spiel ${kurz(top)}`;
   const spiel = da.find((z) => z.aktion.spiel);             // auch bei "weiter" die Zahlen vom besten eigenen Spiel zeigen
   const schlecht = st.zeilen.filter((z) => z.weg).map(kurz);
-  setze($('check'), `${zu}<h2>${titel}</h2>${spiel?.ich ? `<dl><div><dd>${prozent(spiel.ich)}</dd><dt>kommst du ans Spiel</dt></div><div><dd>${prozent(spiel.quote)}</dd><dt>gewinnst du dann</dt></div></dl>${top.aktion.spiel ? '' : `<p class="klein">Zahlen für: ${kurz(spiel)}</p>`}` : ''}
-<table><tbody>${da.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${kurz(z)}</td><td>${z.aktion.spiel && z !== spiel && z.quote !== null ? `gewinnt ${prozent(z.quote)}` : ''}</td><td>${sg(z.cent)} Cent</td></tr>`).join('')}</tbody></table>${schlecht.length ? `<p class="klein">Lohnt sich nicht: ${schlecht.join(', ')}</p>` : ''}${st.streng ? '' : '<p class="klein">Nur grob: So eine Ansage kommt selten vor.</p>'}`);
+  setze($('check'), `${zu}<h2>${titel}</h2>${spiel?.ich ? `<div class="gross"><b>${prozent(spiel.quote)}</b><span>${top.aktion.spiel ? 'gewinnst' : 'würdest'} du mit ${mitSpielName(spiel)}${top.aktion.spiel ? '' : ' gewinnen'}</span></div>` : ''}
+<details><summary>Mehr Zahlen</summary>${spiel?.ich ? `<p class="klein">Ans Spiel kommst du damit in ${prozent(spiel.ich)}.</p>` : ''}<table><tbody>${da.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${kurz(z)}</td><td>${z.aktion.spiel && z !== spiel && z.quote !== null ? `gewinnt ${prozent(z.quote)}` : ''}</td><td>${sg(z.cent)} Cent</td></tr>`).join('')}</tbody></table>${schlecht.length ? `<p class="klein">Lohnt sich nicht: ${schlecht.join(', ')}</p>` : ''}${st.streng ? '' : '<p class="klein">Nur grob: So eine Ansage kommt selten vor.</p>'}</details>`);
 }
 
 /* ---------- Anzeige ---------- */
@@ -264,7 +275,7 @@ const knopf = (id, text, { an = null, haupt = false, aus = false, klasse = '' } 
 
 function aktionen(s) {
   const { phase } = s.sicht;
-  if (phase === 'klopfen') return knopf('klopfen', 'Klopfen') + knopf('weiter', 'Weiter', { haupt: true });
+  if (phase === 'klopfen') return `<div class="zeile gleich">${knopf('klopfen', 'Klopfen')}${knopf('weiter', 'Weiter', { haupt: true })}</div>`;
   if (phase === 'stoss') {
     return s.optionen.some((o) => o.art === 'retour') ? knopf('retour', 'Retour geben') : knopf('stoss', 'Stoß geben');
   }
