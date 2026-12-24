@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DECK } from '../src/karten.js';
 import { Partie } from '../src/partie.js';
 import { regelBot } from '../src/bots/regel.js';
+import { BOTS } from '../src/bots/auswahl.js';
 import { karte, kleineKarte, symbole } from '../src/ui/kartenbild.js';
 import { endstand, ergebnisText, ordneHand, rechenweg, spielName } from '../src/ui/text.js';
 
@@ -27,13 +28,13 @@ test('Ein Abend: Geber wandert, Saldo und Zettel stimmen überein', () => {
   for (let i = 0; i < 40; i++) {
     assert.deepEqual([p.stand().nr, p.stand().geber], [i + 1, (3 + i) % 4]);
     spiele(p);
-    if (i < 39) p.naechstes({ ueberKreuz: i % 10 === 9 });
+    if (i < 39) p.naechstes();
   }
   const { saldo, zettel } = p.stand();
   assert.equal(zettel.length, 40);
   assert.deepEqual(saldo, [0, 1, 2, 3].map((i) => zettel.reduce((s, z) => s + z.betraege[i], 0)));
   assert.equal(saldo.reduce((a, b) => a + b), 0);
-  assert.equal(zettel.filter((z) => z.art === 'kreuz').length, 3);
+  assert.ok(zettel.every((z) => z.art !== 'kreuz' && z.bot === false));
 });
 
 test('Ereignisse verraten nichts: kein Weiter auf die Stoßfrage, keine Farbe beim Bieten', () => {
@@ -149,4 +150,42 @@ test('Zug zurück: Tisch und Saldo stehen wieder genau so da wie vor der Entsche
     while (vorher.length) { p.zurueck(); assert.equal(JSON.stringify(p.stand()), vorher.pop()); }
     assert.equal(p.kannZurueck, false);
   }
+});
+
+test('Bot auf deinem Platz: sieht nur deine Sicht, spielt jedes Spiel fertig, du kannst jederzeit übernehmen', () => {
+  assert.equal(new Set(BOTS.map((b) => b.id)).size, 4);
+  for (const { bau } of BOTS) {
+    for (let start = 0; start < 60; start++) {
+      const p = new Partie({ start });
+      const bot = bau();
+      const horcher = (sicht, optionen) => {
+        assert.deepEqual({ ...sicht, phase: '' }, { ...p.stand().sicht, phase: '' });
+        assert.ok(optionen.length);
+        return bot(sicht, optionen);
+      };
+      let n = 0;
+      while (!p.fertig) {
+        if (p.schritt()) continue;
+        if (p.fertig) break;
+        if (start % 3 === 0 && n++ % 2) {                    // abwechselnd Mensch und Bot
+          const s = p.stand();
+          p.zug(s.sicht.phase === 'stoss' ? { art: 'karte', karte: s.karten[0] } : s.optionen[0]);
+        } else p.botZug(horcher);
+      }
+      assert.throws(() => p.botZug(horcher));
+      assert.equal(p.stand().zettel[0].bot, true);
+      const q = Partie.laden(JSON.parse(JSON.stringify(p.speichern())));      // auch gewürfelte Züge kommen genau so wieder
+      while (q.schritt());
+      assert.deepEqual(q.stand(), p.stand());
+      p.zurueck();
+      assert.ok(p.dran);
+    }
+  }
+});
+
+test('Alter Spielstand mit Über Kreuz: Das Spiel wird neu gegeben, der Punktestand bleibt', () => {
+  const zettel = [{ nr: 1, art: 'kreuz', farbe: '', zusatz: '', spieler: null, betraege: [10, -10, 10, -10] }];
+  const p = Partie.laden({ v: 1, start: 5, nr: 1, kreuz: true, zettel, aktionen: [{ art: 'karte', karte: 'EO' }] });
+  const s = p.stand();
+  assert.deepEqual([s.saldo, s.sicht.stiche.length, s.sicht.phase], [[10, -10, 10, -10], 0, 'klopfen']);
 });

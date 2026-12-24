@@ -29,9 +29,11 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 4. **Solo-Auswertung** – fertig; misst, ab wann Solo, Wenz und Geier mehr bringen als Sauspiel oder weiter, mit Grafikseite
 5. **Handy-Seite** (`index.html`), in vier Schritten, nach jedem auf das Okay warten:
    a. **Blatt-Prüfer** – fertig, auch mit Foto (`src/ui/foto.js`)
-   b. **Gegen drei Bots spielen** – umgesetzt, wartet auf Okay; der Mensch bekommt wie die Bots nur `sicht`
+   b. **Gegen drei Bots spielen** – umgesetzt, wartet auf Okay; der Mensch bekommt wie die Bots nur `sicht`. Auf seinem Platz kann jederzeit ein Bot übernehmen (`src/bots/auswahl.js`, `Partie.botZug`)
    c. **Rätsel** – umgesetzt, wartet auf Okay; nur verdeckt und nur aus der ersten Runde, drei Kapitel: Was sagst du an?, Du spielst, Du spielst dagegen. Offene Endspiele und ganze Spiele hat Andi verworfen (bis Commit 486bfa7 vorhanden)
    d. Regeln und Spielweisen einstellen
+
+**Merkliste (von Andi zurückgestellt):** Über Kreuz wieder ins Spiel nehmen. Das Regelwerk kann es noch (`erlaubt.kreuz: true`), es fehlen Knopf und `Partie`.
 
 Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
 
@@ -102,7 +104,7 @@ Tout ×2, Sie ×4 (8 Laufende), beide ohne Schneider/Schwarz. Klopfen, Stoß und
 **Ramsch:** Meiste Augen verliert. Gleichstand: mehr Stiche, dann mehr Trümpfe, dann der höchste Trumpf verliert.
 Jungfrau je ×2. Durchmarsch (alle Stiche) gewinnt doppelt.
 
-**Über Kreuz:** nur auf Vereinbarung (`ueberKreuz: true`), Platz 1+3 gegen 2+4, Herz ist Trumpf, kein Klopfen.
+**Über Kreuz:** zurzeit ausgeschaltet (`erlaubt.kreuz: false`, siehe Merkliste). Regeln: nur auf Vereinbarung (`ueberKreuz: true`), Platz 1+3 gegen 2+4, Herz ist Trumpf, kein Klopfen.
 Mehr Augen gewinnt; bei 60:60 entscheidet dieselbe Reihenfolge wie beim Ramsch-Gleichstand.
 
 **Übliche Regeln (Vorschlag von Claude, von Andi bestätigt)**

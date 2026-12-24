@@ -1,5 +1,6 @@
 // Reiter "Spielen": du gegen drei Regel-Bots. Zeigt nur an, was partie.stand() hergibt.
 import { FARBEN } from '../karten.js';
+import { BOTS } from '../bots/auswahl.js';
 import { Partie } from '../partie.js';
 import { abgleich, setze } from './abgleich.js';
 import { karte } from './kartenbild.js';
@@ -16,6 +17,8 @@ const SPEICHER = 'sk-partie';
 const TIPPEN = 'sk-tippen';
 
 let partie = lade();
+let auto = null;        // Bot auf deinem Platz: { id, name, bot } oder null, wenn du selbst spielst
+try { nimmBot(localStorage.getItem('sk-bot')); } catch { /* dann spielst du selbst */ }
 let offen = false;
 let uhr = null;
 let sagt = {};          // Sprechblasen: Platz -> Text
@@ -45,6 +48,24 @@ function sichere() {
   try { localStorage.setItem(SPEICHER, JSON.stringify(partie.speichern())); } catch { /* ohne Speicher geht es auch */ }
 }
 
+function nimmBot(id) {
+  const b = BOTS.find((x) => x.id === id);
+  auto = b ? { ...b, bot: b.bau() } : null;
+}
+/** Bot übernehmen lassen (id) oder selbst weiterspielen (null). */
+function setzeBot(id) {
+  nimmBot(id);
+  try { if (id) localStorage.setItem('sk-bot', id); else localStorage.removeItem('sk-bot'); } catch { /* gilt dann nur bis zum Schließen */ }
+  checkZu();
+  gewaehlt = null;
+  ansage = { art: null, tout: false };
+}
+/** Spielt ein Bot für dich, gibt es für dich nichts zu tun. */
+function stand() {
+  const s = partie.stand();
+  return auto ? { ...s, dran: false, karten: [], optionen: [] } : s;
+}
+
 export function oeffne() { offen = true; $('raum').prepend($('szene')); weiter(); }
 export function schliesse() { offen = false; clearTimeout(uhr); checkZu(); }
 
@@ -58,8 +79,9 @@ function weiter() {
   const extra = pause;
   pause = 0;
   if (halt) { uhr = setTimeout(raeumeStich, tempo().stich + extra); return; }
-  if (partie.fertig || partie.dran) return;
+  if (partie.fertig || (partie.dran && !auto)) return;
   uhr = setTimeout(() => {
+    if (partie.dran) { handle(); return; }
     const davor = partie.stand().sicht;
     const vorher = davor.stiche.length;
     const e = partie.schritt();
@@ -114,13 +136,15 @@ function melde({ platz, aktion }) {
     || `${spielName(aktion.spiel)}!`;
 }
 
-function handle(aktion) {
+/** Deine Aktion. Ohne Angabe entscheidet der Bot auf deinem Platz. */
+function handle(meine) {
   const davor = partie.stand().sicht;
   const vorher = davor.stiche.length;
   gewaehlt = null;
   checkZu();
   ansage = { art: null, tout: false };
-  partie.zug(aktion).forEach(melde);
+  const { aktion, ereignisse } = meine ? { aktion: meine, ereignisse: partie.zug(meine) } : partie.botZug(auto.bot);
+  ereignisse.forEach(melde);
   const stossVonBot = Object.values(sagt).some((t) => t === 'Stoß!' || t === 'Retour!');
   if (aktion.art !== 'karte' || !stossVonBot) melde({ platz: 0, aktion });
   merkeStich(vorher);
@@ -134,6 +158,7 @@ function handle(aktion) {
 function zurueck() {
   if (!partie.kannZurueck) return;
   clearTimeout(uhr);
+  setzeBot(null);                                // Wer zurückgeht, will selbst entscheiden
   aufraeumen();
   partie.zurueck((e) => { if (e.aktion.art !== 'karte' || Object.keys(sagt).length) melde(e); });
   sichere();
@@ -192,14 +217,16 @@ function zeigeCheck() {
 /* ---------- Anzeige ---------- */
 
 function zeige() {
-  const s = partie.stand();
+  const s = stand();
   const fertig = s.fertig && !halt;
   zeigeFilz(s);
   if (fertig && $('fertig').hidden) scrollTo(0, 0);      // Das Ergebnis immer von oben zeigen
   $('spielen').classList.toggle('ende', fertig);           // Die Stube bleibt stehen, davor liegt der Zettel
   $('fertig').hidden = !fertig;
   if (fertig) $('menue').hidden = true;
-  $('zurueck').hidden = !partie.kannZurueck;
+  $('zurueck').hidden = !partie.kannZurueck || !!auto;
+  $('autopilot').classList.toggle('an', !!auto);
+  $('autopilot').lastElementChild.textContent = auto ? 'Selbst weiterspielen' : 'Bot spielen lassen';
   setze($('stand'), SPIELER.map((n, p) => `<span>${n}<b>${sg(s.saldo[p])}</b></span>`).join(''));
   setze($('sprueche'), `Sprüche: <b>${stumm ? 'aus' : 'an'}</b>`);
   setze($('tippen'), `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`);
@@ -228,7 +255,7 @@ function zeigeFilz(s) {
     const neu = f && deckel[p] === '' ? ' dreh' : '';      // Der Deckel wird umgedreht, sobald klar ist, zu wem jemand gehört
     deckel[p] = f;
     const sagen = f === ' mit' ? (p ? 'spielt mit dir' : '') : f ? 'spielt gegen dich' : '';
-    teile.push({ id: `d${p}`, attr: { class: `deckel d${p}${f}${neu}${am === p ? ' am' : ''}` }, innen: `<svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${n}</b><span class="nurvor">${sagen}</span>${!sicht.spiel && p === s.geber ? '<small>gibt</small>' : ''}` });
+    teile.push({ id: `d${p}`, attr: { class: `deckel d${p}${f}${neu}${am === p ? ' am' : ''}` }, innen: `<svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${p === 0 && auto ? 'Bot' : n}</b><span class="nurvor">${sagen}</span>${!sicht.spiel && p === s.geber ? '<small>gibt</small>' : ''}` });
   });
   stich.karten.forEach((k, i) => {
     const p = (stich.von + i) % 4;
@@ -244,6 +271,7 @@ function zeigeFilz(s) {
 function meldung(s) {
   const { sicht } = s;
   const dran = !s.dran ? '' : gewaehlt ? `Nochmal tippen legt ${kartenName(gewaehlt)}.` : 'Du bist dran.';
+  if (auto && ['klopfen', 'ansage'].includes(sicht.phase)) return sagt[0] ? `Dein Bot: ${sagt[0]}` : `${auto.name} spielt für dich.`;
   if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen alle, musst du ran.' : 'Wer klopft?';
   if (sicht.phase === 'ansage') {
     if (!s.dran) return 'Die anderen überlegen …';
@@ -309,12 +337,12 @@ function zeigeErgebnis(s) {
     : stand.length ? `<div class="endstand">${stand.map((z) => `<div class="${z.wir ? 'wir' : ''}${z.sieg ? ' sieg' : ''}"><span>${z.name}</span><i style="--a:${z.augen / 1.2}%"></i><b>${z.augen}</b></div>`).join('')}</div>` : '';
   let h = `${blase ? `<div class="blase e${blase.platz}">${blase.text}</div>` : ''}<h2 class="${s.sicht.ergebnis.betraege[0] > 0 ? 'plus' : s.sicht.ergebnis.betraege[0] < 0 ? 'minus' : ''}">${t.titel}</h2><p>${t.text}</p>${augen}
 ${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i ? '+' : ''} <b>${z.wert}</b> ${z.name}</span>`).join('')}<span>= <b>${Math.abs(s.sicht.ergebnis.betraege[0])} Cent</b></span></p>` : ''}<div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
-<div class="akt zweite"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-kreuz">Über Kreuz</button></div>`;
+<div class="akt zweite"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-bot">${auto ? 'Selbst spielen' : 'Bot spielen lassen'}</button></div>`;
   if (sichtTeil === 'stiche') {
     h += `<div class="stiche">${s.sicht.stiche.map((x) => `<div>${x.karten.map((k, i) => `<span class="${(x.von + i) % 4 === x.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${SPIELER[x.von]} ${x.von === 0 ? 'spielst' : 'spielt'} aus, Stich: ${SPIELER[x.gewinner]}</span></div>`).join('') || '<p>Dieses Spiel wurde nicht ausgespielt.</p>'}</div>`;
   }
   const letzte = s.zettel.slice(-8).reverse();
-  h += `<table><thead><tr><th>Spiel</th>${SPIELER.map((n) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${letzte.map((z) => `<tr><td>${z.nr}. ${z.art ? spielName({ ...z, farbe: '' }) : 'Neu geben'}</td>${z.betraege.map((b) => `<td>${sg(b)}</td>`).join('')}</tr>`).join('')}</tbody>
+  h += `<table><thead><tr><th>Spiel</th>${SPIELER.map((n) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${letzte.map((z) => `<tr><td>${z.nr}. ${z.art ? spielName({ ...z, farbe: '' }) : 'Neu geben'}${z.bot ? ' <small>Bot</small>' : ''}</td>${z.betraege.map((b) => `<td>${sg(b)}</td>`).join('')}</tr>`).join('')}</tbody>
 <tfoot><tr><td>Stand</td>${s.saldo.map((b) => `<td>${sg(b)}</td>`).join('')}</tr></tfoot></table>${s.zettel.length > 8 ? '<p class="mut">Gezeigt sind die letzten acht Spiele.</p>' : ''}
 <div class="akt still">${partie.kannZurueck ? '<button id="f-zurueck">‹ Zug zurück</button>' : ''}<button id="f-neu">${neuGefragt ? 'Wirklich alles auf null?' : 'Neuer Abend'}</button></div>`;
   $('fertig').innerHTML = h;
@@ -326,7 +354,7 @@ $('filz').onclick = () => { if (!$('menue').hidden) { menue(false); return; } if
 
 $('faecher').onclick = (ev) => {
   const k = ev.target.closest('[data-k]')?.dataset.k;
-  if (!k || halt || !partie.dran || !partie.stand().karten.includes(k)) return;
+  if (!k || halt || auto || !partie.dran || !partie.stand().karten.includes(k)) return;
   if (!zweimal || gewaehlt === k) { handle({ art: 'karte', karte: k }); return; }
   gewaehlt = k;
   zeige();
@@ -357,7 +385,7 @@ $('tippen').onclick = () => {
 
 $('aktion').onclick = (ev) => {
   const a = ev.target.closest('[data-a]')?.dataset.a;
-  if (!a || !partie.dran) return;
+  if (!a || auto || !partie.dran) return;
   const spiele = partie.stand().optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const suche = (farbe) => spiele.find((x) => x.art === ansage.art && x.farbe === farbe && x.zusatz === (ansage.tout ? 'tout' : ''));
   if (a.startsWith('art-')) { ansage = { art: a.slice(4), tout: false }; zeige(); }
@@ -377,9 +405,29 @@ $('fertig').onclick = (ev) => {
   if (id === 'f-zurueck') { zurueck(); return; }
   if (id === 'f-stiche') { sichtTeil = sichtTeil === 'stiche' ? '' : 'stiche'; zeige(); return; }
   if (id === 'f-neu' && !neuGefragt) { neuGefragt = true; zeige(); return; }
-  if (id === 'f-neu') partie = frisch(); else partie.naechstes({ ueberKreuz: id === 'f-kreuz' });
+  if (id === 'f-bot') { if (auto) { setzeBot(null); zeige(); } else $('botwahl').showModal(); return; }
+  neuesSpiel(id === 'f-neu');
+};
+
+function neuesSpiel(neuerAbend = false) {
+  if (neuerAbend) partie = frisch(); else partie.naechstes();
   aufraeumen();
   sichere();
   weiter();
   scrollTo(0, 0);
+}
+
+/* ---------- Bot auf deinem Platz ---------- */
+
+$('botwahl').innerHTML = `<h2>Bot spielen lassen</h2><p>Er sieht nur deine Karten und spielt auf deine Rechnung, bis du wieder übernimmst.</p>
+${BOTS.map((b) => `<button data-b="${b.id}"><b>${b.name}</b><span>${b.text}</span></button>`).join('')}<button class="leise" data-b="">Abbrechen</button>`;
+$('autopilot').onclick = () => { menue(false); if (auto) { setzeBot(null); weiter(); } else $('botwahl').showModal(); };
+$('botwahl').onclick = (ev) => {
+  if (ev.target === $('botwahl')) { $('botwahl').close(); return; }      // daneben getippt
+  const id = ev.target.closest('[data-b]')?.dataset.b;
+  if (id === undefined) return;
+  $('botwahl').close();
+  if (!id) return;
+  setzeBot(id);
+  if (partie.fertig && !halt) neuesSpiel(); else weiter();
 };

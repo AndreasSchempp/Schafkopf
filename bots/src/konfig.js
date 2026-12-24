@@ -1,6 +1,7 @@
 // Alle Hausregeln an einer Stelle. Tarife (in Cent) stammen aus dev/src/app.html.
+// Über Kreuz kann das Regelwerk, es ist aber vorerst ausgeschaltet (Merkliste in CLAUDE.md).
 export const STANDARD_REGELN = {
-  erlaubt: { sau: true, wenz: true, geier: true, fwenz: false, solo: true, ramsch: true, kreuz: true },
+  erlaubt: { sau: true, wenz: true, geier: true, fwenz: false, solo: true, ramsch: true, kreuz: false },
   tarife: { sau: 10, wenz: 30, geier: 30, fwenz: 30, solo: 30, ramsch: 10, kreuz: 10, step: 10, lauf: 10 },
   freieLaufende: { std: 2, wg: 1 },              // std: Sauspiel/Solo/Über Kreuz, wg: Wenz/Geier/Farbwenz
   faktoren: { tout: 2, sie: 4 },

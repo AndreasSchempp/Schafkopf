@@ -89,7 +89,7 @@ test('Regel-Bot schlägt Zufalls-Bot deutlich', () => {
 test('Regel-Bots spielen auch Über Kreuz und geänderte Hausregeln fehlerfrei', () => {
   const vier = [0, 1, 2, 3].map(() => regelBot());
   for (let i = 0; i < 200; i++) {
-    spieleDurch(new Spiel({ start: i, ueberKreuz: true }), vier);
+    spieleDurch(new Spiel({ start: i, ueberKreuz: true, regeln: { erlaubt: { kreuz: true } } }), vier);
     spieleDurch(new Spiel({ start: i, regeln: { erlaubt: { fwenz: true, sau: false }, klopfen: { nachKarten: 8 } } }), vier);
   }
 });

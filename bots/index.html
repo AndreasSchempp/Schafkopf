@@ -12,6 +12,7 @@
 <div id="szene"></div>
 <button id="zahnrad" class="rund" aria-label="Einstellungen und Punktestand" aria-expanded="false" aria-controls="menue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></svg></button>
 <div id="menue" hidden><div id="stand"></div><button id="tippen"></button><button id="tempo"></button><button id="sprueche"></button><button id="look"></button><button id="menuezu">‹ Zurück zum Spiel</button></div>
+<button id="autopilot"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4.500M2 12v3M22 12v3M9.500 16h5"/><circle cx="9" cy="12.500" r=".8"/><circle cx="15" cy="12.500" r=".8"/></svg><span>Bot spielen lassen</span></button>
 <button id="zurueck" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4.500 10H14a5.500 5.500 0 0 1 0 11h-3"/></svg>Zurück</button>
 <div id="filz" class="filz"></div>
 <div id="check" class="tafel" aria-live="polite" hidden></div>
@@ -20,6 +21,7 @@
 <div id="faecher" class="faecher" aria-label="Deine Karten"></div>
 </div>
 <div id="fertig" class="fertig" hidden></div>
+<dialog id="botwahl" aria-label="Bot spielen lassen"></dialog>
 </div>
 <div id="raetsel" hidden>
 <div id="rstart"></div>
@@ -44,11 +46,11 @@
 <main>
 <section id="wahl" hidden></section>
 <section id="ergebnis" hidden>
+<p class="frage">Wo sitzt du?</p>
+<div id="sitz" class="seg"></div>
 <div id="start" class="tafel"><p>Die Bots spielen dein Blatt tausendfach durch und sagen dir für jeden Platz, was sich lohnt.</p><button id="los" class="haupt breit">Berechnen</button></div>
 <div id="rechnet" class="tafel" hidden><div class="gross"><b id="live">…</b><span id="livetext">Die Bots spielen dein Blatt durch</span></div><progress id="lauf" max="8000" value="0" aria-label="Gespielte Runden"></progress><button id="frueher" class="leise">Jetzt schon zeigen</button></div>
 <div id="antwort" hidden>
-<p class="frage">Wo sitzt du?</p>
-<div id="sitz" class="seg"></div>
 <div class="tafel"><p id="urteil" aria-live="polite"></p><p id="warum"></p><div id="kern" class="gross"></div></div>
 <p id="grob" class="mut" hidden>Vorzeitig gezeigt, also nur grob. <button id="genauer" class="leise">Genau rechnen</button></p>
 <details id="f-kern"><summary>Ans Spiel kommen und Cent</summary><div id="schnitt"></div></details>

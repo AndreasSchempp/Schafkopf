@@ -67,12 +67,16 @@ function starte() {
 $('sitz').innerHTML = SITZ.map((n, i) => `<button id="s-${i}" data-s="${i}"><b>${n}</b><span></span></button>`).join('');
 
 /**
- * Drei Zustände, nie zwei zugleich: Startknopf, Rechnung läuft (nur ein Balken, keine Zahlen), Ergebnis.
+ * Drei Zustände, nie zwei zugleich: Startknopf, Rechnung läuft (nur die Gewinnwahrscheinlichkeit auf dem gewählten Platz), Ergebnis.
  * So springt nichts, und jede Zahl, die man sieht, bleibt stehen.
  */
 function maleAlles() {
   const urteile = staende.map((s) => s && urteil(s));
   const da = !stoppen && urteile.every(Boolean);
+  staende.forEach((_, i) => {
+    $(`s-${i}`).setAttribute('aria-pressed', i === sitz);
+    if (!da) $(`s-${i}`).lastElementChild.innerHTML = '';
+  });
   $('start').hidden = !!stoppen || da;
   $('rechnet').hidden = !stoppen;
   $('antwort').hidden = !da;
@@ -88,7 +92,6 @@ function maleAlles() {
   if (!da) return;
   urteile.forEach(({ wort, farbe }, i) => {
     const b = $(`s-${i}`);
-    b.setAttribute('aria-pressed', i === sitz);
     b.lastElementChild.innerHTML = `${farbe ? `<svg role="img" aria-label="${FN[farbe]}"><use href="#z${farbe}"/></svg>` : ''}${wort}`;
   });
   male(staende[sitz], urteile[sitz]);
@@ -149,7 +152,7 @@ function urteil({ e, ruf, n, sauspiel, rufen, gesamt }) {
 
 /** Das empfohlene Spiel; bei "weiter" das beste eigene. */
 const bestes = ({ top, zeilen }) => (top.weg ? top : zeilen.filter((z) => z.weg).reduce((a, b) => (b.cent > a.cent ? b : a)));
-const gewinnText = ({ sie, top }, z) => (sie ? 'gewinnst du mit dem Sie' : `${top.weg ? 'gewinnst' : 'würdest'} du mit ${z.art === 'sau' ? 'der' : 'dem'} ${z.kurz}${top.weg ? '' : ' gewinnen'}`);
+const gewinnText = ({ sie, top }, z) => (sie ? `gewinnst du als ${SITZ[sitz]} mit dem Sie` : `${top.weg ? 'gewinnst' : 'würdest'} du als ${SITZ[sitz]} mit ${z.art === 'sau' ? 'der' : 'dem'} ${z.kurz}${top.weg ? '' : ' gewinnen'}`);
 
 /** Groß: Empfehlung und Gewinnwahrscheinlichkeit. Alles andere liegt eingeklappt darunter. */
 function male({ n, rufen, gesamt }, u) {

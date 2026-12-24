@@ -97,3 +97,10 @@
 .rest{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-bottom:7px}.rest b{text-align:center;color:#fff;border-radius:50%;padding:5px 0 6px;font-size:15px;background:#b23a31}.rest .mit{background:#2468ad}.rest .offen{background:#e9d8b4;color:#4a2f1c}.wahl .ohne{grid-template-columns:1fr auto}.mehr .wahl{margin-bottom:6px}
 .kapitel{background:var(--bg);color:var(--ink);border:0;border-radius:14px;padding:4px 14px;margin-top:14px;box-shadow:0 3px 10px #0006}.kapitel summary b{display:block;font:700 25px/1.1 Titel,Georgia,serif}.kapitel summary small{font-size:15px;font-weight:400;color:var(--mut)}.kapitel h3{margin:14px 0 8px;font-size:17px}.kapitel .nummern:last-child{margin-bottom:16px}
 #rfenster{padding-bottom:0}#r-ab{position:sticky;bottom:14px;margin-bottom:18px}
+
+/* Bot auf deinem Platz: Knopf oben, Auswahl im Fenster */
+#autopilot{position:absolute;z-index:2;top:0;left:52px;height:44px;border:0;border-radius:22px;background:#1c100a99;padding:0 13px 0 10px;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;white-space:nowrap}#autopilot svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+#autopilot.an{background:linear-gradient(#ffd873,#e9b233);color:#2a1c12}
+#botwahl{width:min(100vw - 24px,440px);max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:16px;padding:16px 18px 8px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px #000c}#botwahl::backdrop{background:#120904b8}
+#botwahl h2{margin:0 0 4px}#botwahl p{line-height:1.35}#botwahl [data-b]:not(.leise){display:block;width:100%;text-align:left;border:0;border-radius:11px;background:#fbf3df;color:#2a1c12;box-shadow:0 3px 0 #0004;padding:9px 14px 10px;margin-bottom:10px;line-height:1.25}#botwahl b{display:block;font-size:18px}#botwahl span{font-size:15px}#botwahl .leise{display:block;margin:auto}
+#fertig td small{color:var(--mut);font-size:13px}

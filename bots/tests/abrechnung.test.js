@@ -23,7 +23,7 @@ const app = (() => {
 
 test('Tarife stimmen mit den Standardwerten der App überein', () => {
   for (const k of Object.keys(R.tarife)) assert.equal(R.tarife[k], app.DEFAULTS.t[k], k);
-  assert.deepEqual(R.erlaubt, app.DEFAULTS.forms);
+  assert.deepEqual(R.erlaubt, { ...app.DEFAULTS.forms, kreuz: false });      // Über Kreuz ist vorerst ausgeschaltet
   assert.deepEqual(R.freieLaufende, app.DEFAULTS.free);
   assert.deepEqual(R.faktoren, { tout: app.TOUTX, sie: app.SIEX });
 });

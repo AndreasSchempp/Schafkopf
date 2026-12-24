@@ -10,6 +10,7 @@ const geier = { art: 'geier', farbe: '', zusatz: '' };
 const W = { art: 'weiter' };
 const spiel = (s) => ({ art: 'spiel', spiel: s });
 const zuege = (sp, ...z) => { for (const [p, a] of z) sp.zug(p, a); return sp; };
+const mitKreuz = { erlaubt: { kreuz: true } };
 const keinKlopfen = { klopfen: { an: false } };
 
 test('Alle weiter: Ramsch, ohne Stoß', () => {
@@ -89,7 +90,8 @@ test('Sie wird sofort abgerechnet: 360 Cent je Gegner', () => {
 });
 
 test('Über Kreuz: ohne Klopfen, Ansage und Stoß', () => {
-  const sp = neu({ start: 5, ueberKreuz: true });
+  const sp = neu({ start: 5, ueberKreuz: true, regeln: mitKreuz });
+  assert.throws(() => neu({ start: 5, ueberKreuz: true }), /nicht erlaubt/);      // vorerst ausgeschaltet
   assert.deepEqual([sp.sicht(0).phase, sp.sicht(0).spiel.art], ['karte', 'kreuz']);
 });
 
@@ -97,7 +99,7 @@ test('Bots sehen nie fremde Karten: Sicht enthält nur eigene und offen gelegte 
   let geprueft = 0;
   for (let i = 0; i < 300; i++) {
     const blatt = geben(zufall(i));
-    const sp = new Spiel({ haende: blatt, geber: i % 4, ueberKreuz: i % 10 === 0 });
+    const sp = new Spiel({ haende: blatt, geber: i % 4, ueberKreuz: i % 10 === 0, regeln: mitKreuz });
     const wahl = wuerfler(i);
     while (!sp.fertig) {
       for (let p = 0; p < 4; p++) {
@@ -151,7 +153,7 @@ test('20.000 Zufallsspiele: laufen durch, Geld geht immer auf null auf', () => {
     const wahl = wuerfler(i);
     // Würfler passt meist, damit auch Sauspiel und Ramsch vorkommen
     const bot = (s, o) => (s.phase === 'ansage' && o[0].art === 'weiter' && i % 3 ? o[i % 3 === 1 ? 0 : Math.min(1, o.length - 1)] : wahl(s, o));
-    const sp = new Spiel({ start: i, geber: i % 4, ueberKreuz: i % 20 === 0 });
+    const sp = new Spiel({ start: i, geber: i % 4, ueberKreuz: i % 20 === 0, regeln: mitKreuz });
     const e = spieleDurch(sp, [bot, bot, bot, bot]);
     assert.equal(e.betraege.reduce((a, b) => a + b), 0);
     assert.ok(e.betraege.every((b) => Number.isInteger(b) && b % 10 === 0 && b !== 0));
