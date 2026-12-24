@@ -66,3 +66,11 @@ test('Empfehlung: Gleichauf mit Weiter wird nur geraten, was mindestens jedes zw
   assert.deepEqual(rat(w(3), s(-40, 0.1, false, true)), ['weiter', null]);
   assert.deepEqual(rat(s(20, 0.8), s(18, 0.7, true)), ['spiel', 'spiel']);
 });
+
+test('Gewinnquote: Aus wenigen Runden wird keine falsche Genauigkeit', async () => {
+  const { quoteText } = await import('../src/ui/text.js');
+  assert.equal(quoteText(0, 100), 'unter 3 %');        // Geier mit drei Obern ohne Sau: Andis Blatt vom 24.12.
+  assert.equal(quoteText(0, 2000), 'unter 1 %');
+  assert.equal(quoteText(0.034, 100), 'etwa 3 %');
+  assert.equal(quoteText(0.674, 2000), '67,4 %');
+});

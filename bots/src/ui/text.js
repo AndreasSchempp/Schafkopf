@@ -126,6 +126,8 @@ export function rechenweg(sicht) {
 }
 
 export const prozent = (x) => `${(100 * x).toFixed(1).replace('.', ',')} %`;
+/** Gewinnquote aus n gespielten Runden. Aussichtslose Spiele hören früh auf: Kein Sieg in 100 Runden heißt nicht 0 %, sondern (zu 95 % sicher) unter 3 %. */
+export const quoteText = (q, n) => (q === 0 ? `unter ${Math.max(1, Math.ceil(300 / n))} %` : n < 400 ? `etwa ${Math.max(1, Math.round(100 * q))} %` : prozent(q));
 
 /**
  * Was raten wir aus den Zeilen von chancen().stand()? Liegen Weiter und ein eigenes Spiel gleichauf, muss das Spiel

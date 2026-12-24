@@ -3,7 +3,7 @@ import { DECK, FARBEN, geben, zufall } from '../karten.js';
 import { rechneLos } from './rechnung.js';
 import { karte, kleineKarte } from './kartenbild.js';
 import { fehlerText, fotoLeser } from './foto.js';
-import { FN, REIHE, kartenName, ordneHand, prozent, sg, spielName } from './text.js';
+import { FN, REIHE, kartenName, ordneHand, prozent, quoteText, sg, spielName } from './text.js';
 
 const $ = (i) => document.getElementById(i);
 const RUNDEN = 2000;
@@ -117,7 +117,7 @@ function urteil({ e, ruf, n, sauspiel, rufen, gesamt }) {
   if (n < 60 || !e.length) return null;
   if (hand.every((k) => 'OU'.includes(k[1]))) {
     // Den Sie sagt der Bot immer an, darum steckt sein Gewinn hier in "ohne".
-    return { sie: true, wort: 'Sie', titel: 'Du hast einen Sie!', warum: 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.', top: { weg: { ich: 1 }, quote: 1, cent: gesamt.ohne } };
+    return { sie: true, wort: 'Sie', titel: 'Du hast einen Sie!', warum: 'Alle Ober und Unter: Ansagen, hinlegen, kassieren. Der Sie zählt vierfach.', top: { weg: { ich: 1 }, n: RUNDEN, quote: 1, cent: gesamt.ohne } };
   }
   // Ruft der Bot von sich aus, gilt das, solange es nicht messbar schlechter ist. Sonst muss Rufen messbar besser sein.
   const passen = !ruf || !rufen || (rufen.freiwillig ? rufen.n >= 60 && rufen.vorteil < -2 * rufen.fehler : rufen.n < 60 || rufen.vorteil <= 2 * rufen.fehler);
@@ -161,7 +161,7 @@ function male({ n, rufen, gesamt }, u) {
   const cent = (x) => `${sg(x)} Cent`;
   $('urteil').textContent = titel;
   $('warum').textContent = warum;
-  $('kern').innerHTML = `<b>${prozent(spiel.quote)}</b><span>${gewinnText(u, spiel)}</span>`;
+  $('kern').innerHTML = `<b>${quoteText(spiel.quote, spiel.n)}</b><span>${gewinnText(u, spiel)}</span>`;
   const zuschauen = sie ? null : zeilen.find((z) => z.art === 'weiter');
   $('schnitt').innerHTML = `<p>Du kommst mit ${spiel.kurz ?? 'dem Sie'} in <b>${prozent(spiel.weg.ich)}</b> der Runden ans Spiel.</p><p>Im Schnitt bringt es <b>${cent(spiel.cent)}</b>${sie ? '' : `, „Weiter“ bringt <b>${cent(zuschauen.cent)}</b>`}.</p>`;
   $('grob').hidden = n >= RUNDEN;
@@ -178,7 +178,7 @@ function male({ n, rufen, gesamt }, u) {
   $('f-weg').hidden = !top.weg;
   const fremd = top.art === 'sau' && rufen.fremd.anteil >= 0.005 ? `<p class="mut">Spielt ein anderer, bringt dir die Runde im Schnitt ${cent(rufen.fremd.cent)}.</p>` : '';
   $('weg').innerHTML = top.weg ? `${wegBild(top.weg)}${fremd}` : '';
-  const tabelle = (l) => `<table><thead><tr><th>Spiel</th><th>ans Spiel</th><th>gewonnen</th><th>Cent</th></tr></thead><tbody>${l.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${z.kurz}</td><td>${z.weg ? prozent(z.weg.ich) : '–'}</td><td>${z.weg ? prozent(z.quote) : '–'}</td><td>${sg(z.cent)}</td></tr>`).join('')}</tbody></table>`;
+  const tabelle = (l) => `<table><thead><tr><th>Spiel</th><th>ans Spiel</th><th>gewonnen</th><th>Cent</th></tr></thead><tbody>${l.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${z.kurz}</td><td>${z.weg ? prozent(z.weg.ich) : '–'}</td><td>${z.weg ? quoteText(z.quote, z.n) : '–'}</td><td>${sg(z.cent)}</td></tr>`).join('')}</tbody></table>`;
   $('f-andere').hidden = sinnvoll.length < 2;
   $('andere').innerHTML = tabelle(sinnvoll);
   $('f-nicht').hidden = !sinnlos.length;
