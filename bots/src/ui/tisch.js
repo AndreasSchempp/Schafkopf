@@ -16,10 +16,12 @@ const RUHE = 6;                                 // so viele Karten lang redet da
 const SPEICHER = 'sk-partie';
 const TIPPEN = 'sk-tippen';
 
+let wieder = false;     // Es gab schon einen Spielstand
 let partie = lade();
 let auto = null;        // Bot auf deinem Platz: { id, name, bot } oder null, wenn du selbst spielst
 try { nimmBot(localStorage.getItem('sk-bot')); } catch { /* dann spielst du selbst */ }
 let offen = false;
+let pausiert = false;   // Seite verlassen: Die Bots warten, bis du auf "Weiterspielen" tippst
 let uhr = null;
 let sagt = {};          // Sprechblasen: Platz -> Text
 let blase = null;       // Stammtisch-Spruch: { platz, text, rest }, bleibt für "rest" weitere Karten stehen
@@ -39,6 +41,7 @@ let neuGefragt = false;
 const CHECK_RUNDEN = 600;
 let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
 {
+  pausiert = wieder;
   // Wieder geöffnet mitten in der Ansage: Die Sprechblasen sagen, was schon gefallen ist
   const { sicht } = partie.stand();
   if (sicht.phase === 'ansage') for (const { platz, art, zusatz } of sicht.ansagen) sagt[platz] = art === 'weiter' ? 'Weiter' : `${spielName({ art, zusatz })}!`;
@@ -47,7 +50,7 @@ let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
 // Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
 function frisch() { return new Partie({ start: Math.floor(Math.random() * 2 ** 32) }); }
 function lade() {
-  try { return Partie.laden(JSON.parse(localStorage.getItem(SPEICHER))); } catch { return frisch(); }
+  try { const p = Partie.laden(JSON.parse(localStorage.getItem(SPEICHER))); wieder = true; return p; } catch { return frisch(); }
 }
 function sichere() {
   try { localStorage.setItem(SPEICHER, JSON.stringify(partie.speichern())); } catch { /* ohne Speicher geht es auch */ }
@@ -60,6 +63,7 @@ function nimmBot(id) {
 /** Bot übernehmen lassen (id) oder selbst weiterspielen (null). */
 function setzeBot(id) {
   nimmBot(id);
+  pausiert = false;
   try { if (id) localStorage.setItem('sk-bot', id); else localStorage.removeItem('sk-bot'); } catch { /* gilt dann nur bis zum Schließen */ }
   checkZu();
   gewaehlt = null;
@@ -72,15 +76,20 @@ function stand() {
 }
 
 export function oeffne() { offen = true; sichere(); $('raum').prepend($('szene')); weiter(); }
-export function schliesse() { offen = false; clearTimeout(uhr); checkZu(); }
+export function schliesse() { offen = false; pausiert = true; clearTimeout(uhr); checkZu(); }
+document.addEventListener('visibilitychange', () => {
+  if (!offen) return;
+  if (document.hidden) { pausiert = true; clearTimeout(uhr); } else weiter();
+});
 
 /* ---------- Ablauf ---------- */
 
 function weiter() {
   clearTimeout(uhr);
   delete $('raum').dataset.weg;
+  if (partie.fertig || (partie.dran && !auto)) pausiert = false;      // Du bist selbst dran: kein Knopf nötig
   zeige();
-  if (!offen) return;
+  if (!offen || pausiert) return;
   const extra = pause;
   pause = 0;
   if (halt) { uhr = setTimeout(raeumeStich, tempo().stich + extra); return; }
@@ -240,8 +249,9 @@ function zeige() {
   setze($('tippen'), `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`);
   setze($('look'), `Look: <b>${lookName()}</b>`);
   setze($('tempo'), `Tempo: <b>${tempoName()}</b>`);
+  $('raum').classList.toggle('pause', pausiert);           // Der Knopf ersetzt solange die Meldung, die Karten bleiben frei
   $('aktion').dataset.phase = s.sicht.phase;
-  setze($('aktion'), s.dran && !halt ? aktionen(s) : '');
+  setze($('aktion'), pausiert ? knopf('los', 'Weiterspielen', { haupt: true, klasse: 'los' }) : s.dran && !halt ? aktionen(s) : '');
   if (fertig) { zeigeErgebnis(s); return; }
   setze($('meldung'), meldung(s));
   zeigeCheck();
@@ -278,6 +288,7 @@ function zeigeFilz(s) {
 
 function meldung(s) {
   const { sicht } = s;
+  if (pausiert && ['klopfen', 'ansage'].includes(sicht.phase)) return 'Pause';
   const dran = !s.dran ? '' : gewaehlt ? `Nochmal tippen legt ${kartenName(gewaehlt)}.` : 'Du bist dran.';
   if (auto && ['klopfen', 'ansage'].includes(sicht.phase)) return sagt[0] ? `Dein Bot: ${sagt[0]}` : `${auto.name} spielt für dich.`;
   if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen alle, musst du ran.' : 'Wer klopft?';
@@ -393,6 +404,7 @@ $('tippen').onclick = () => {
 
 $('aktion').onclick = (ev) => {
   const a = ev.target.closest('[data-a]')?.dataset.a;
+  if (a === 'los') { pausiert = false; weiter(); return; }
   if (!a || auto || !partie.dran) return;
   const spiele = partie.stand().optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const suche = (farbe) => spiele.find((x) => x.art === ansage.art && x.farbe === farbe && x.zusatz === (ansage.tout ? 'tout' : ''));
@@ -419,6 +431,7 @@ $('fertig').onclick = (ev) => {
 
 function neuesSpiel(neuerAbend = false) {
   if (neuerAbend) partie = frisch(); else partie.naechstes();
+  pausiert = false;
   aufraeumen();
   sichere();
   weiter();
