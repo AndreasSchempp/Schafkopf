@@ -75,4 +75,6 @@ section{margin-top:34px}
 .ende{display:grid;gap:10px;padding:24px 0 40px}
 dialog{border:0;border-radius:18px;background:var(--papier);color:var(--tinte);width:min(340px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#060a26cc}
 dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog button{min-height:60px;border:0;border-radius:12px;background:var(--blau);color:#fff;font-weight:700;font-size:19px}
+dialog form{display:grid;gap:10px}dialog p{margin:0}dialog input{font:inherit;font-size:24px;text-align:center;min-height:54px;border:2px solid #b9a77d;border-radius:12px;background:#fff;color:var(--tinte);width:100%}#pin{letter-spacing:.5em}#e-link{font-size:16px}
+dialog button.haupt{background:var(--gold);color:#2a1a00}dialog button{min-height:52px}.falsch{color:var(--schlecht);font-weight:700}.falsch:empty{display:none}.warnung{color:var(--gold);font-weight:700}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

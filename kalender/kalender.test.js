@@ -48,6 +48,7 @@ test('Richtig ist, was beim Zählen vorn liegt, mit klarem Abstand', () => {
     assert.ok(falsch.length && gut.length, `Nr. ${nr}`);
     const abstand = Math.max(...gut.map(wert)) - Math.max(...falsch.map(wert));
     assert.ok(abstand >= (geld ? 3 : 0.05), `Nr. ${nr}: Abstand ${abstand}`);
+    assert.ok(!/Resi|Xaver|Vroni/.test(warum), `Nr. ${nr}: fester Name statt {1}, {2}, {3}`);
     assert.ok(warum.length > 60 && !warum.includes('Platzhalter'), `Nr. ${nr}: Erklärung fehlt`);
   }
 });

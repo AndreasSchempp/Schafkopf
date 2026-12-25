@@ -8,6 +8,7 @@ import { SPIELER, kartenName, ordneHand, prozent, seiten, sg, spielName } from '
 import { ansageName } from '../bots/src/ui/verdeckt.js';
 import { bild } from './bild.js';
 import { PAKET } from './raetsel.js';
+import { FIGUR } from './figuren.js';
 import { aufgabe, frage, lage, titel } from './saetze.js';
 import * as speicher from './speicher.js';
 
@@ -39,10 +40,19 @@ const SITZ = {
 };
 
 let ich = speicher.wer();
-let antworten = {};          // { Name: { Nummer: { wahl, ok } } }
+let wartet = '';             // Name angetippt, bevor die Ergebnisse da waren
+const { stand } = speicher;   // stand.antworten: { Name: { Nummer: { wahl, ok } } }
 let r = null;                // das offene Rätsel
 let wahl = null;             // angetippt, noch nicht bestätigt
-const meine = () => antworten[ich] ?? {};
+const meine = () => stand.antworten[ich] ?? {};
+
+/** Am Tisch sitzen immer die anderen drei. Wer eingeloggt ist, sitzt vorne und heißt "Du". */
+function setzeRunde() {
+  const i = Math.max(0, SPIELENDE.indexOf(ich));
+  SPIELER.splice(1, 3, ...[1, 2, 3].map((n) => SPIELENDE[(i + n) % 4]));
+  stube = '';
+}
+const mitNamen = (t) => t.replace(/\{([123])\}/g, (_, p) => SPIELER[p]);
 
 function wahlBild(w) {
   if (/^[EGHS][OUAZK987]$/.test(w)) return `<span class="mk">${kleineKarte(w)}</span>`;
@@ -66,7 +76,7 @@ function zeigeKalender() {
   for (const t of $('tueren').children) {
     const nr = Number(t.dataset.nr);
     const a = m[nr];
-    const auf = !!a || !!m[`auf${nr}`];
+    const auf = !!a || speicher.auf(nr);
     t.classList.toggle('auf', auf);
     t.classList.toggle('heute', tag(nr) === h && !auf);
     t.querySelector('.innen').innerHTML = a ? `${wahlBild(a.wahl)}<i class="${a.ok ? 'ok' : ''}">${a.ok ? 'gelöst' : 'daneben'}</i>` : `<span class="z">${nr}</span>offen`;
@@ -82,13 +92,14 @@ function zeigeKalender() {
 }
 
 function zeigeRang() {
-  const l = SPIELENDE.map((name) => { const a = Object.entries(antworten[name] ?? {}).filter(([n]) => n > 0).map(([, x]) => x); return { name, alle: a.length, ok: a.filter((x) => x.ok).length }; }).sort((a, b) => b.ok - a.ok || a.alle - b.alle);
-  $('rang').innerHTML = `<h2>Rangliste</h2>${l.map((p) => `<div class="platz"><b>${p.name}</b><span class="bahn" role="img" aria-label="${p.ok} gelöst, ${p.alle - p.ok} daneben"><i style="width:${(p.ok / 31) * 100}%"></i><u style="width:${((p.alle - p.ok) / 31) * 100}%"></u></span><strong>${p.ok}</strong></div>`).join('')}<p class="klein">Gold: gelöst. Grau: daneben. ${speicher.GETEILT ? '' : 'Vorschau: Gezählt wird bisher nur, was auf diesem Handy gespielt wurde.'}</p>`;
+  const l = SPIELENDE.map((name) => { const a = Object.entries(stand.antworten[name] ?? {}).filter(([n]) => n > 0).map(([, x]) => x); return { name, alle: a.length, ok: a.filter((x) => x.ok).length }; }).sort((a, b) => b.ok - a.ok || a.alle - b.alle);
+  $('rang').innerHTML = `<h2>Rangliste</h2>${l.map((p) => `<div class="platz"><b>${p.name}</b><span class="bahn" role="img" aria-label="${p.ok} gelöst, ${p.alle - p.ok} daneben"><i style="width:${(p.ok / 31) * 100}%"></i><u style="width:${((p.alle - p.ok) / 31) * 100}%"></u></span><strong>${p.ok}</strong></div>`).join('')}<p class="klein">Gold: gelöst. Grau: daneben. ${speicher.art === 'vorschau' ? 'Vorschau: Gezählt wird nur, was auf diesem Handy gespielt wurde.' : ''}</p>${stand.fehler ? `<p class="warnung">${stand.fehler}</p>` : ''}${speicher.art === 'online' && ich === 'Andi' ? '<button class="leise" id="einladen">Link für die Runde kopieren</button>' : ''}`;
 }
 
 const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
 function tippeTuer(t, nr) {
   if (!ich) { frageWer(); return; }
+  if (!stand.geladen && nr > 0) { $('hinweis').textContent = stand.fehler || 'Einen Moment, die Ergebnisse werden geladen.'; return; }
   if (!offen(nr)) {
     t.classList.remove('nein'); void t.offsetWidth; t.classList.add('nein');
     $('hinweis').textContent = `Türchen ${nr} geht am ${datum(nr)} auf.`;
@@ -96,15 +107,28 @@ function tippeTuer(t, nr) {
   }
   $('hinweis').textContent = '';
   if (nr < 0 || t.classList.contains('auf')) { oeffne(nr); return; }
-  antworten = speicher.merke(ich, `auf${nr}`, 1);
+  speicher.merkeAuf(nr);
   t.classList.add('auf');
   setTimeout(() => oeffne(nr), ruhig.matches ? 0 : 950);
 }
 
 function frageWer() {
-  $('wer').querySelector('div').innerHTML = SPIELENDE.map((n) => `<button data-name="${n}">${n}</button>`).join('');
-  $('wer').showModal();
+  $('wer').innerHTML = speicher.art === 'einladung' ? `<h2>Einladung nötig</h2><form id="einladung"><p>Öffne den Link, den du von Andi bekommen hast. Oder füge ihn hier ein:</p><input id="e-link" aria-label="Einladungslink" autocomplete="off"><p class="falsch" role="alert"></p><button class="haupt">Weiter</button></form>`
+    : `<h2>Wer bist du?</h2><div>${SPIELENDE.map((n) => `<button data-name="${n}">${n}</button>`).join('')}</div>`;
+  if (!$('wer').open) $('wer').showModal();
 }
+
+/** Beim ersten Mal legt jeder seine PIN fest, danach wird sie geprüft. */
+function fragePin(name) {
+  const neu = !stand.personen[name];
+  $('wer').innerHTML = `<h2>Hallo ${name}!</h2><form id="login" data-name="${name}"><p>${neu ? 'Denk dir eine PIN mit vier Ziffern aus. Merk sie dir gut.' : 'Gib deine PIN ein.'}</p>
+<input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off" aria-label="PIN, vier Ziffern"><p class="falsch" role="alert"></p>
+<button class="haupt">${neu ? 'PIN festlegen' : 'Anmelden'}</button><button type="button" class="leise" id="andere">Jemand anderes</button>${!neu && ich === 'Andi' && name !== 'Andi' ? `<button type="button" class="leise" id="vergessen">PIN von ${name} zurücksetzen</button>` : ''}</form>`;
+  $('pin').focus();
+}
+const PANNE = { pin: 'Das hat nicht geklappt. Stimmt die PIN?', netz: 'Keine Verbindung. Versuch es gleich noch einmal.' };
+const panne = (e) => PANNE[e.message] ?? PANNE.netz;
+function angemeldet() { ich = speicher.wer(); setzeRunde(); $('wer').close(); zeigeKalender(); }
 
 /* ---------- Rätsel ---------- */
 
@@ -143,7 +167,7 @@ function zeige() {
 const PLATZ = [[50, 81, 50, 95.5], [15, 66, 17, 49], [50, 57, 50, 41], [85, 66, 83, 49]];   // Karte x y, Schild x y in Prozent
 let stube = '';
 function tisch() {
-  stube ||= szene(LOOKS.silvester).replace(/viewBox="[^"]*" width="\d+" height="\d+"/, 'viewBox="0 46 360 318"');
+  stube ||= szene({ wer: () => SPIELER.slice(1).map((n) => FIGUR[n]), wand: LOOKS.silvester.wand }).replace(/viewBox="[^"]*" width="\d+" height="\d+"/, 'viewBox="0 46 360 318"');
   const st = r.sicht.stich ?? { von: 0, karten: [] };
   const da = Object.fromEntries(st.karten.map((k, i) => [(st.von + i) % 4, k]));
   return `<div class="tisch">${stube}${PLATZ.map(([x, y, sx, sy], p) => {
@@ -182,7 +206,7 @@ function aufloesung(a) {
   const weg = (r.sicht.stiche ?? []).flatMap((s) => s.karten).concat(r.sicht.stich?.karten ?? []);
   const was = geld ? 'So viel bringt es im Schnitt:' : r.kapitel === 'ramsch' ? 'So oft verlierst du den Ramsch damit nicht:' : `So oft ${allein() ? 'gewinnst du' : 'gewinnt deine Seite'} damit:`;
   return `<div class="urteil${a.ok ? ' ok' : ''}"><h2>${a.ok ? 'Richtig!' : 'Leider daneben'}</h2><p>${a.ok ? `${wahlName(a.wahl)}: ${zahl(a.wahl)}` : `Besser: <b>${r.gut.map(wahlName).join(' oder ')}</b>. Das sind ${zahl(liste[0])} statt ${zahl(a.wahl)}.`}</p></div>
-<h2>Warum?</h2><p>${r.warum}</p>
+<h2>Warum?</h2><p>${mitNamen(r.warum)}</p>
 <h2>Alles im Vergleich</h2><p>${was}</p>${liste.map(zeile).join('')}
 <section><h2>So könnten die Karten liegen</h2><p>Ein Beispiel von vielen, das zu allem passt.${weg.length ? ' Blass ist, was schon gefallen war.' : ''}</p>${r.haende.map((h, p) => `<div class="rest"><b>${SPIELER[p]}</b><div class="mini">${ordneHand(h, r.sicht.spiel).map((k) => `<span class="${weg.includes(k) ? 'weg' : ''}" role="img" aria-label="${kartenName(k)}">${kleineKarte(k)}</span>`).join('')}</div></div>`).join('')}</section>
 <section><h2>Die Lage nochmal</h2>${tisch()}${stiche()}</section>
@@ -193,30 +217,56 @@ const allein = () => r.sicht.spieler === 0 && r.sicht.spiel.art !== 'sau';
 
 /* ---------- Bedienung ---------- */
 
-document.addEventListener('click', (ev) => {
+document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('button');
   if (!b) return;
   const { nr, w, name } = b.dataset;
   if (nr) tippeTuer(b, Number(nr));
-  else if (name) { ich = name; speicher.merkeWer(name); $('wer').close(); zeigeKalender(); }
+  else if (name) {
+    if (speicher.art === 'online') { if (stand.geladen) fragePin(name); else { wartet = name; $('wer').querySelector('h2').textContent = stand.fehler || 'Einen Moment …'; } }
+    else { await speicher.anmelden(name); angemeldet(); }
+  }
   else if (w) {
     wahl = w;
     const y = scrollY;
     $('raetsel').innerHTML = $('raetsel').querySelector('.kopf').outerHTML + raetselBild();
     scrollTo(0, y);
     $('raetsel').querySelector(`[data-w="${w}"]`)?.focus({ preventScroll: true });
-  } else if (b.id === 'ich') frageWer();
+  } else if (b.id === 'ich' || b.id === 'andere') frageWer();
+  else if (b.id === 'einladen') navigator.clipboard.writeText(speicher.einladungsLink()).then(() => { b.textContent = 'Kopiert, jetzt in die Gruppe einfügen'; }, () => { b.textContent = 'Kopieren ging nicht'; });
+  else if (b.id === 'vergessen') {
+    const n = b.closest('form').dataset.name;
+    try { await speicher.vergiss(n); $('wer').querySelector('.falsch').textContent = `Erledigt. ${n} legt beim nächsten Anmelden eine neue PIN fest.`; b.remove(); } catch (e) { $('wer').querySelector('.falsch').textContent = panne(e); }
+  }
   else if (b.id === 'zurueck' || b.id === 'heim') { r = null; zeige(); }
   else if (b.id === 'nochmal') oeffne(r.nr);
   else if (b.id === 'fertig' && wahl) {
     const a = { wahl, ok: r.gut.includes(wahl) };
-    if (r.nr > 0) antworten = speicher.merke(ich, r.nr, a); else r.geantwortet = a;
+    if (r.nr < 0) r.geantwortet = a;
+    else {
+      b.disabled = true; b.textContent = 'Wird gespeichert …';
+      try { await speicher.antworte(r.nr, a); } catch (e) { if ($('fertig')) { b.disabled = false; b.textContent = e.message === 'netz' ? 'Keine Verbindung, nochmal tippen' : 'Nicht gespeichert, bitte neu anmelden'; } return; }
+    }
     zeige();
   }
+});
+document.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  const sage = (t) => { f.querySelector('.falsch').textContent = t; };
+  if (f.id === 'einladung') { if (speicher.merkeEinladung($('e-link').value)) location.reload(); else sage('Dieser Link passt nicht. Bitte den ganzen Link einfügen.'); return; }
+  const knopf = f.querySelector('.haupt');
+  knopf.disabled = true;
+  try { await speicher.anmelden(f.dataset.name, $('pin').value); angemeldet(); } catch (e) { sage(panne(e)); knopf.disabled = false; }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !r) zeigeKalender(); });   // über Nacht offen geblieben
 
 $('symbole').innerHTML = symbole();
-antworten = speicher.lade();
+setzeRunde();
 baueTueren();
 zeigeKalender();
+if (speicher.art === 'einladung') frageWer();
+speicher.starte(() => {
+  if (!r) zeigeKalender();
+  if (wartet && $('wer').open && (stand.geladen || stand.fehler)) { if (stand.geladen) { fragePin(wartet); wartet = ''; } else $('wer').querySelector('h2').textContent = stand.fehler; }
+});

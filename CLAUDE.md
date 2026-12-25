@@ -28,4 +28,7 @@ Ramsch und Durchmarsch, „Über Kreuz“, Strafen. Abrechnung je Runde: Saldo, 
 - `raetsel.js` ist verpackt. **Andi spielt selbst mit: Lösungen nie im Chat, in Commits oder in anderen Dateien nennen.**
 - Ablauf: `suchen.js` (Funde) → `nachzaehlen.js` (frisch gezählt) → Auswahl mit Erklärungen → `packen.js`. Zwischendateien enthalten Lösungen und gehören nicht ins Repo.
 - `baue.py ZIEL` legt die Vorschau samt Dateien aus `bots/` in einen Ordner. Tests: `node --test kalender/kalender.test.js`.
-- Noch offen: Login und gemeinsamer Speicher (`speicher.js`, geplant über das vorhandene Firebase-Projekt), zuletzt die Challenge.
+- Login mit Name und PIN, gemeinsame Antworten im Firebase-Raum der Tabellen-App (`speicher.js`, Regeln in `firestore.rules`, Bereiche `kal...`). Vorschau ohne Netzspeicher: `?vorschau` oder als Artefakt.
+- Am Tisch sitzen Alex, Patrick, Thomas, Andi. Wer eingeloggt ist, ist "Du". In Erklärungen stehen die Mitspieler als {1}, {2}, {3} und ohne er/sie.
+- Zwei Proberätsel bleiben dauerhaft und zählen nicht.
+- Noch offen: Challenge in der Seite (die Regeln dafür stehen schon in `firestore.rules`).

@@ -1,5 +1,5 @@
 rules_version = '2';
-// Schafkopf-Tabelle: Firestore-Regeln (ab Version 0.55)
+// Schafkopf-Tabelle: Firestore-Regeln (ab Version 0.55, mit Schafkopf-Kalender)
 // In der Firebase-Konsole unter Firestore Database -> Regeln komplett ersetzen und "Veröffentlichen".
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -24,6 +24,70 @@ service cloud.firestore {
 
       // Löschen: nur Spiele, Runden und Papierkorb. Sicherungen und Protokoll nie.
       allow delete: if okRoom(room) && col in ['games', 'rounds', 'trash'];
+    }
+
+    // ---------- Schafkopf-Kalender (Januar 2027) ----------
+    // Jeder hat eine PIN. Sie liegt in kalPin und kann von niemandem gelesen werden. Wer etwas speichert, legt im selben
+    // Schritt in kalBeweis seine PIN vor. Nur wenn sie stimmt, gilt der ganze Schritt.
+    match /rooms/{room} {
+      function pfad(col, id) { return /databases/$(database)/documents/rooms/$(room)/$(col)/$(id); }
+      function spieler(n) { return n in ['Alex', 'Patrick', 'Thomas', 'Andi']; }
+      function darf(n, wofuer) {
+        return spieler(n) && getAfter(pfad('kalBeweis', n)).data.fuer == wofuer
+          && getAfter(pfad('kalBeweis', n)).data.zeit == request.time;
+      }
+
+      match /kalPin/{n} {
+        allow create: if okRoom(room) && spieler(n) && request.resource.data.keys().hasOnly(['pin'])
+          && request.resource.data.pin is string && request.resource.data.pin.size() == 64;
+        // PIN vergessen: Andi kann sie für andere löschen, dann wird beim nächsten Anmelden eine neue festgelegt.
+        allow delete: if n != 'Andi' && darf('Andi', 'pin_' + n);
+      }
+      match /kalPerson/{n} {
+        allow read: if okRoom(room);
+        allow create: if okRoom(room) && spieler(n) && existsAfter(pfad('kalPin', n)) && request.resource.data.keys().hasOnly(['zeit']);
+        allow delete: if n != 'Andi' && darf('Andi', 'pin_' + n);
+      }
+      match /kalBeweis/{n} {
+        allow create, update: if okRoom(room) && spieler(n)
+          && request.resource.data.keys().hasOnly(['pin', 'fuer', 'zeit'])
+          && request.resource.data.pin == get(pfad('kalPin', n)).data.pin
+          && request.resource.data.zeit == request.time;
+      }
+
+      // Antworten: eine je Person und Türchen, erst ab Mitternacht des Tages (Bayern), danach unveränderlich.
+      match /kalAntwort/{id} {
+        allow read: if okRoom(room);
+        allow create: if okRoom(room)
+          && request.resource.data.keys().hasOnly(['wer', 'nr', 'wahl', 'ok', 'zeit'])
+          && request.resource.data.nr is int && request.resource.data.nr >= 1 && request.resource.data.nr <= 31
+          && id == request.resource.data.wer + '_' + string(request.resource.data.nr)
+          && request.resource.data.wahl is string && request.resource.data.wahl.size() <= 12
+          && request.resource.data.ok is bool
+          && request.resource.data.zeit == request.time
+          && request.time >= timestamp.date(2027, 1, request.resource.data.nr) - duration.value(1, 'h')
+          && darf(request.resource.data.wer, 'antwort_' + string(request.resource.data.nr));
+      }
+
+      // Challenge: Wer zweifelt, muss das Rätsel beantwortet haben. Entscheiden darf nur Andi.
+      match /kalChallenge/{id} {
+        allow read: if okRoom(room);
+        allow create: if okRoom(room)
+          && request.resource.data.keys().hasOnly(['wer', 'nr', 'text', 'stand', 'zeit'])
+          && request.resource.data.nr is int
+          && id == request.resource.data.wer + '_' + string(request.resource.data.nr)
+          && request.resource.data.text is string && request.resource.data.text.size() <= 500
+          && request.resource.data.stand == 'offen' && request.resource.data.zeit == request.time
+          && exists(pfad('kalAntwort', id)) && darf(request.resource.data.wer, 'challenge_' + id);
+        allow update: if okRoom(room)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stand', 'antwort'])
+          && request.resource.data.stand in ['offen', 'recht', 'unrecht'] && darf('Andi', 'challenge_' + id);
+      }
+      match /kalKorrektur/{nr} {
+        allow read: if okRoom(room);
+        allow create, update: if okRoom(room) && request.resource.data.keys().hasOnly(['gut', 'zeit'])
+          && request.resource.data.gut is list && darf('Andi', 'korrektur_' + nr);
+      }
     }
   }
 }
