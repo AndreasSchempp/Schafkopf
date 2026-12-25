@@ -189,3 +189,35 @@ test('Alter Spielstand mit Über Kreuz: Das Spiel wird neu gegeben, der Punktest
   const s = p.stand();
   assert.deepEqual([s.saldo, s.sicht.stiche.length, s.sicht.phase], [[10, -10, 10, -10], 0, 'klopfen']);
 });
+
+test('Speichern nach jedem Bot-Zug: Nach dem Öffnen liegt genau dasselbe auf dem Tisch', () => {
+  let mitten = 0;
+  for (let start = 1; start <= 12; start++) {
+    const p = new Partie({ start });
+    const bot = regelBot();
+    const pruefe = () => {
+      const q = Partie.laden(JSON.parse(JSON.stringify(p.speichern())));
+      assert.deepEqual(q.stand().sicht, p.stand().sicht, `Start ${start}`);
+      assert.deepEqual(q.stand().saldo, p.stand().saldo);
+      assert.deepEqual(q.speichern(), p.speichern());
+    };
+    for (let spiel = 0; spiel < 2; spiel++) {
+      pruefe();
+      while (!p.fertig) {
+        if (p.dran) p.botZug(bot); else { p.schritt(); mitten++; }
+        pruefe();
+      }
+      p.naechstes();
+    }
+  }
+  assert.ok(mitten > 100);
+});
+
+test('Ein alter Spielstand ohne Zähler öffnet beim nächsten eigenen Zug', () => {
+  const p = new Partie({ start: 4 });
+  while (!p.dran) p.schritt();
+  p.botZug(regelBot());
+  const { seit, ...alt } = p.speichern();
+  const q = Partie.laden(alt);
+  assert.ok(seit === 0 && (q.dran || q.fertig));
+});

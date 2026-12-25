@@ -38,6 +38,11 @@ let sichtTeil = '';     // im Ergebnis aufgeklappt: '' | 'zettel' | 'stiche'
 let neuGefragt = false;
 const CHECK_RUNDEN = 600;
 let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
+{
+  // Wieder geöffnet mitten in der Ansage: Die Sprechblasen sagen, was schon gefallen ist
+  const { sicht } = partie.stand();
+  if (sicht.phase === 'ansage') for (const { platz, art, zusatz } of sicht.ansagen) sagt[platz] = art === 'weiter' ? 'Weiter' : `${spielName({ art, zusatz })}!`;
+}
 
 // Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
 function frisch() { return new Partie({ start: Math.floor(Math.random() * 2 ** 32) }); }
@@ -66,7 +71,7 @@ function stand() {
   return auto ? { ...s, dran: false, karten: [], optionen: [] } : s;
 }
 
-export function oeffne() { offen = true; $('raum').prepend($('szene')); weiter(); }
+export function oeffne() { offen = true; sichere(); $('raum').prepend($('szene')); weiter(); }
 export function schliesse() { offen = false; clearTimeout(uhr); checkZu(); }
 
 /* ---------- Ablauf ---------- */
@@ -85,6 +90,7 @@ function weiter() {
     const davor = partie.stand().sicht;
     const vorher = davor.stiche.length;
     const e = partie.schritt();
+    sichere();                                     // nach jedem Zug: Schließen und Öffnen ändert nichts am Tisch
     if (e) melde(e);
     merkeStich(vorher);
     if (e?.aktion.art === 'karte') rede();

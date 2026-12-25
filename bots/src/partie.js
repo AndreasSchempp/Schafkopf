@@ -10,6 +10,7 @@ const WEITER = { art: 'weiter' };
 export class Partie {
   #start; #regeln; #bots; #nr = 0; #spiel;
   #saldo = [0, 0, 0, 0]; #zettel = []; #aktionen = []; #gebucht = false;
+  #seit = 0;                     // sichtbare Bot-Schritte seit der letzten eigenen Aktion
 
   constructor({ start = 1, regeln = {}, bots = [regelBot(), regelBot(), regelBot()] } = {}) {
     this.#start = start >>> 0;
@@ -24,6 +25,7 @@ export class Partie {
     });
     this.#aktionen = [];
     this.#gebucht = false;
+    this.#seit = 0;
   }
 
   #vorEigenerKarte() {
@@ -67,6 +69,7 @@ export class Partie {
       if (sicht.phase === 'stoss' && aktion.art === 'weiter') continue;
       // Die Farbe eines angesagten Spiels ist erst öffentlich, wenn feststeht, wer spielt.
       const offen = aktion.art === 'spiel' ? { art: 'spiel', spiel: { art: aktion.spiel.art, zusatz: aktion.spiel.zusatz } } : aktion;
+      this.#seit++;
       return { platz, aktion: offen };
     }
     return null;
@@ -83,6 +86,7 @@ export class Partie {
     }
     this.#spiel.zug(0, aktion);
     this.#aktionen.push({ ...structuredClone(aktion), ...(bot && { bot }) });
+    this.#seit = 0;
     this.#buche();
     return ereignisse;
   }
@@ -139,7 +143,7 @@ export class Partie {
   speichern() {
     const fertigGebucht = this.#gebucht ? 1 : 0;
     return {
-      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen),
+      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit,
       zettel: structuredClone(this.#zettel.slice(0, this.#zettel.length - fertigGebucht)),
     };
   }
@@ -159,6 +163,9 @@ export class Partie {
         while (p.schritt()) { /* Bots sind berechenbar und spielen wieder dasselbe */ }
         p.#nochmal(a);
       }
+      // Auch was die Bots danach schon gelegt hatten. Alte Spielstände wissen das nicht: dann bis zum eigenen Zug.
+      const seit = Number.isInteger(d.seit) ? d.seit : d.kreuz ? 0 : Infinity;
+      for (let i = 0; i < seit && p.schritt(); i++);
     } catch {
       if (p.#gebucht) { const z = p.#zettel.pop(); z.betraege.forEach((b, i) => { p.#saldo[i] -= b; }); }
       p.#gib();
