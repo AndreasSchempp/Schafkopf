@@ -70,6 +70,16 @@ function baueTueren() {
   }).join('');
 }
 
+/** Unten umschalten: Es ist immer genau ein Bereich zu sehen. */
+function zeigeBereich(id) {
+  for (const b of $('sprung').children) {
+    const an = b.dataset.zu === id;
+    $(b.dataset.zu).hidden = !an;
+    if (an) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  }
+  scrollTo(0, 0);
+}
+
 function zeigeKalender() {
   const h = heute();
   const m = meine();
@@ -247,7 +257,7 @@ document.addEventListener('click', async (ev) => {
     const n = b.closest('form').dataset.name;
     try { await speicher.vergiss(n); $('wer').querySelector('.falsch').textContent = `Erledigt. ${n} legt beim nächsten Anmelden eine neue PIN fest.`; b.remove(); } catch (e) { $('wer').querySelector('.falsch').textContent = panne(e); }
   }
-  else if (b.dataset.zu) { $('kalender').querySelector(`#${b.dataset.zu}`).scrollIntoView({ behavior: ruhig.matches ? 'auto' : 'smooth' }); }
+  else if (b.dataset.zu) zeigeBereich(b.dataset.zu);
   else if (b.id === 'zeigstiche') { $('stiche').innerHTML = `<h2>Schon gefallen</h2>${stiche()}<button class="haupt" id="zu">Zurück zum Rätsel</button>`; $('stiche').showModal(); }
   else if (b.id === 'zu') $('stiche').close();
   else if (b.id === 'zurueck' || b.id === 'heim') { r = null; zeige(); }
@@ -276,6 +286,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !r
 $('symbole').innerHTML = symbole();
 setzeRunde();
 baueTueren();
+zeigeBereich('tuerchen');
 zeigeKalender();
 if (speicher.art === 'einladung') frageWer();
 speicher.starte(() => {
