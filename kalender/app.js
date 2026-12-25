@@ -126,13 +126,16 @@ function oeffne(nr) {
   zeige();
 }
 
+/** Die Rätsel sind nach Schwierigkeit geordnet. */
+const stufe = (nr) => (nr <= 10 ? 'mittel' : nr <= 21 ? 'schwer' : 'sehr schwer');
+
 function zeige() {
   $('kalender').hidden = !!r;
   $('raetsel').hidden = !r;
   if (!r) zeigeKalender();
   else {
     const a = r.nr > 0 ? meine()[r.nr] : r.geantwortet;
-    $('raetsel').innerHTML = `<div class="kopf"><button class="leise" id="zurueck">‹ Kalender</button><span>${r.nr > 0 ? `${r.nr}. Januar` : `Probe ${-r.nr}`}</span></div>${a ? aufloesung(a) : raetselBild()}`;
+    $('raetsel').innerHTML = `<div class="kopf"><button class="leise" id="zurueck">‹ Kalender</button><span>${r.nr > 0 ? `${r.nr}. Januar, ${stufe(r.nr)}` : `Probe ${-r.nr}`}</span></div>${a ? aufloesung(a) : raetselBild()}`;
   }
   scrollTo(0, 0);
 }
