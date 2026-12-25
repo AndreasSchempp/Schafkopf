@@ -88,7 +88,7 @@ Karten: `EO` = Eichel-Ober, `GA` = Gras-Sau, `HZ` = Herz-Zehn. Plätze 0–3 im 
 
 **Tarife in Cent:** Sauspiel, Ramsch, Über Kreuz 10; Solo, Wenz, Geier 30; Schneider, Schwarz (2 Stufen) und Laufende je 10.
 Laufende zahlen ab dem 3. (Sauspiel, Solo, Über Kreuz) bzw. ab dem 2. (Wenz, Geier). Farbwenz ist aus.
-Tout ×2, Sie ×4 (8 Laufende), beide ohne Schneider/Schwarz. Klopfen, Stoß und Retour je ×2.
+Tout ×2, Sie ×4 (8 Laufende), beide ohne Schneider/Schwarz. Ein Tout endet mit dem ersten verlorenen Stich. Klopfen, Stoß und Retour je ×2.
 
 **Ablauf**
 - Klopfen: nach 4 Karten, ab Vorhand reihum; der Erste zählt, danach keiner mehr.

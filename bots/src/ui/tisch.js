@@ -35,7 +35,7 @@ let gewaehlt = null;    // angetippte Karte (nur bei 2x tippen)
 let zweimal = false;    // Karte legen: 1x tippen (Standard) oder 2x tippen
 let stumm = false;      // Sprüche ausgeschaltet
 try { zweimal = localStorage.getItem(TIPPEN) === '2'; stumm = localStorage.getItem('sk-stumm') === '1'; } catch { /* ohne Speicher gilt der Standard */ }
-let ansage = { art: null, tout: false };
+let ansage = { art: null, tout: false, farbe: null };
 let sichtTeil = '';     // im Ergebnis aufgeklappt: '' | 'zettel' | 'stiche'
 let neuGefragt = false;
 const CHECK_RUNDEN = 600;
@@ -67,7 +67,7 @@ function setzeBot(id) {
   try { if (id) localStorage.setItem('sk-bot', id); else localStorage.removeItem('sk-bot'); } catch { /* gilt dann nur bis zum Schließen */ }
   checkZu();
   gewaehlt = null;
-  ansage = { art: null, tout: false };
+  ansage = { art: null, tout: false, farbe: null };
 }
 /** Spielt ein Bot für dich, gibt es für dich nichts zu tun. */
 function stand() {
@@ -160,7 +160,7 @@ function handle(meine) {
   const vorher = davor.stiche.length;
   gewaehlt = null;
   checkZu();
-  ansage = { art: null, tout: false };
+  ansage = { art: null, tout: false, farbe: null };
   const { aktion, ereignisse } = meine ? { aktion: meine, ereignisse: partie.zug(meine) } : partie.botZug(auto.bot);
   ereignisse.forEach(melde);
   const stossVonBot = Object.values(sagt).some((t) => t === 'Stoß!' || t === 'Retour!');
@@ -186,7 +186,7 @@ function zurueck() {
 function aufraeumen() {
   checkZu();
   sagt = {}; blase = null; kunde = null; pause = 0; ruhe = 0; halt = null; gewaehlt = null; sichtTeil = ''; neuGefragt = false;
-  ansage = { art: null, tout: false };
+  ansage = { art: null, tout: false, farbe: null };
 }
 
 /* ---------- Blatt prüfen beim Ansagen ---------- */
@@ -224,11 +224,11 @@ function zeigeCheck() {
   }
   const da = st.zeilen.filter((z) => !z.weg);
   const { top, knapp } = empfehlung(st.zeilen);
-  const titel = knapp ? `Knapp: ${kurz(top)} oder ${kurz(knapp)}` : !top.aktion.spiel ? 'Sag lieber weiter' : top.aktion.spiel.art === 'sau' ? `Ruf die ${kurz(top)}` : `Spiel ${kurz(top)}`;
+  const titel = knapp ? `Fast gleich: ${kurz(top)} oder ${kurz(knapp)}` : !top.aktion.spiel ? 'Sag lieber weiter' : top.aktion.spiel.art === 'sau' ? `Ruf die ${kurz(top)}` : `Spiel ${kurz(top)}`;
   const spiel = da.find((z) => z.aktion.spiel);             // auch bei "weiter" die Zahlen vom besten eigenen Spiel zeigen
   const schlecht = st.zeilen.filter((z) => z.weg).map(kurz);
   const weiter = da.find((z) => !z.aktion.spiel);
-  const vergleich = weiter && spiel ? `<p class="klein">Im Schnitt: Weiter ${sg(weiter.cent)} Cent, ${kurz(spiel)} ${sg(spiel.cent)} Cent</p>` : '';
+  const vergleich = weiter && spiel ? `<p class="klein">Im Schnitt: Weiter ${sg(weiter.cent)} Cent, ${kurz(spiel)} ${sg(spiel.cent)} Cent${knapp ? '. Der Unterschied ist kleiner als das, was der Zufall ausmacht.' : ''}</p>` : '';
   const minus = weiter?.cent < 0 ? '<p class="klein">Auch Weiter kann im Schnitt Geld kosten: Dann spielt meist ein anderer, und du zahlst mit, wenn er gewinnt.</p>' : '';
   setze($('check'), `${zu}<h2>${titel}</h2>${spiel?.ich ? `<div class="gross"><b>${prozent(spiel.quote)}</b><span>${top.aktion.spiel ? 'gewinnst' : 'würdest'} du mit ${mitSpielName(spiel)}${top.aktion.spiel ? '' : ' gewinnen'}</span></div>` : ''}${vergleich}
 <details><summary>Mehr Zahlen</summary>${minus}${spiel?.ich ? `<p class="klein">Ans Spiel kommst du damit in ${prozent(spiel.ich)}.</p>` : ''}<table><tbody>${da.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${kurz(z)}</td><td>${z.aktion.spiel && z !== spiel && z.quote !== null ? `gewinnt ${prozent(z.quote)}` : ''}</td><td>${sg(z.cent)} Cent</td></tr>`).join('')}</tbody></table>${schlecht.length ? `<p class="klein">Lohnt sich nicht: ${schlecht.join(', ')}</p>` : ''}${st.streng ? '' : '<p class="klein">Nur grob: So eine Ansage kommt selten vor.</p>'}</details>`);
@@ -344,10 +344,12 @@ function aktionen(s) {
   const tout = passend.some((x) => x.zusatz === 'tout');
   if (!normal) ansage.tout = true;
   const jetzt = passend.filter((x) => (x.zusatz === 'tout') === ansage.tout);
-  return `<div class="zeile${jetzt[0].farbe ? ' farben' : ''}">${jetzt[0].farbe
-    ? FARBEN.filter((f) => jetzt.some((x) => x.farbe === f)).map((f) => knopf(`farbe-${f}`, `<svg aria-hidden="true"><use href="#z${f}"/></svg>${FN[f]}`, { klasse: 'farbe' })).join('')
-    : knopf('ansagen', `${spielName(jetzt[0])} ansagen`, { haupt: true })}</div>
-<div class="zeile">${knopf('auswahl', '‹ Zurück')}${tout ? knopf('tout', 'Als Tout (doppelt)', { an: ansage.tout, aus: !normal }) : ''}</div>`;
+  // Farbe antippen wählt nur aus. Angesagt wird immer erst mit dem gelben Knopf.
+  const farbig = !!jetzt[0].farbe;
+  if (farbig && jetzt.length === 1) ansage.farbe = jetzt[0].farbe;
+  const wahl = jetzt.find((x) => !farbig || x.farbe === ansage.farbe);
+  const fertig = knopf('ansagen', wahl ? (wahl.art === 'sau' ? `${FN[wahl.farbe]}-Sau rufen` : `${spielName(wahl)} ansagen`) : ansage.art === 'sau' ? 'Erst Sau wählen' : 'Erst Farbe wählen', { haupt: true, aus: !wahl, klasse: 'fest' });
+  return `${farbig ? `<div class="zeile farben">${FARBEN.filter((f) => jetzt.some((x) => x.farbe === f)).map((f) => knopf(`farbe-${f}`, `<svg aria-hidden="true"><use href="#z${f}"/></svg>${FN[f]}`, { klasse: 'farbe', an: ansage.farbe === f })).join('')}</div>` : ''}<div class="zeile gleich">${knopf('auswahl', '<span aria-label="Zurück zur Auswahl">‹</span>', { klasse: 'eng' })}${fertig}${tout ? knopf('tout', 'Tout ×2', { an: ansage.tout, aus: !normal, klasse: 'eng' }) : ''}</div>`;
 }
 
 function zeigeErgebnis(s) {
@@ -412,13 +414,13 @@ $('aktion').onclick = (ev) => {
   if (!a || auto || !partie.dran) return;
   const spiele = partie.stand().optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const suche = (farbe) => spiele.find((x) => x.art === ansage.art && x.farbe === farbe && x.zusatz === (ansage.tout ? 'tout' : ''));
-  if (a.startsWith('art-')) { ansage = { art: a.slice(4), tout: false }; zeige(); }
+  if (a.startsWith('art-')) { ansage = { art: a.slice(4), tout: false, farbe: null }; zeige(); }
   else if (a === 'pruefen') checkAuf();
-  else if (a === 'auswahl') { ansage = { art: null, tout: false }; zeige(); }
+  else if (a === 'auswahl') { ansage = { art: null, tout: false, farbe: null }; zeige(); }
   else if (a === 'tout') { ansage.tout = !ansage.tout; zeige(); }
   else if (a === 'sie') handle({ art: 'spiel', spiel: spiele.find((x) => x.zusatz === 'sie') });
-  else if (a === 'ansagen') handle({ art: 'spiel', spiel: suche('') });
-  else if (a.startsWith('farbe-')) handle({ art: 'spiel', spiel: suche(a.slice(6)) });
+  else if (a === 'ansagen') handle({ art: 'spiel', spiel: suche(ansage.farbe ?? '') });
+  else if (a.startsWith('farbe-')) { ansage.farbe = a.slice(6); zeige(); }
   else handle({ art: a });
 };
 

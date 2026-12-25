@@ -161,6 +161,7 @@ export class Partie {
     try {
       for (const a of d.kreuz ? [] : d.aktionen) {       // Über Kreuz gibt es nicht mehr: neu geben
         while (p.schritt()) { /* Bots sind berechenbar und spielen wieder dasselbe */ }
+        if (p.fertig) break;                             // ältere Spielstände spielten einen verlorenen Tout noch zu Ende
         p.#nochmal(a);
       }
       // Auch was die Bots danach schon gelegt hatten. Alte Spielstände wissen das nicht: dann bis zum eigenen Zug.

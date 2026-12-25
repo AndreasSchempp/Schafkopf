@@ -158,8 +158,22 @@ test('20.000 Zufallsspiele: laufen durch, Geld geht immer auf null auf', () => {
     assert.equal(e.betraege.reduce((a, b) => a + b), 0);
     assert.ok(e.betraege.every((b) => Number.isInteger(b) && b % 10 === 0 && b !== 0));
     const s = sp.sicht(0);
-    if (s.spiel.zusatz !== 'sie') assert.equal(new Set(s.stiche.flatMap((x) => x.karten)).size, 32);
+    const abbruch = s.spiel.zusatz === 'tout' && s.stiche.at(-1).gewinner !== s.spieler;      // Tout endet mit dem ersten verlorenen Stich
+    if (s.spiel.zusatz !== 'sie' && !abbruch) assert.equal(new Set(s.stiche.flatMap((x) => x.karten)).size, 32);
     arten[s.spiel.art] = (arten[s.spiel.art] ?? 0) + 1;
   }
   assert.deepEqual(Object.keys(arten).sort(), ['geier', 'kreuz', 'ramsch', 'sau', 'solo', 'wenz']);
+});
+
+test('Tout: Der erste verlorene Stich beendet das Spiel, abgerechnet wird wie zu Ende gespielt', () => {
+  const haende = [['EO', 'GO', 'HO', 'EU', 'EA', 'EZ', 'S9', 'S8'], ['SA', 'SZ', 'SK', 'S7', 'GA', 'GZ', 'GK', 'G9'], ['HA', 'HZ', 'HK', 'H9', 'H8', 'H7', 'G8', 'G7'], ['SO', 'GU', 'HU', 'SU', 'EK', 'E9', 'E8', 'E7']];
+  const tisch = () => zuege(new Spiel({ haende, geber: 3, regeln: { ...keinKlopfen, stoss: { an: false } } }), [0, spiel(solo('E', 'tout'))], [1, W], [2, W], [3, W]);
+  const legen = (sp, ...k) => zuege(sp, ...k.map((x) => [sp.amZug, x]).map(([, x], i) => [i % 4, { art: 'karte', karte: x }]));
+  const sp = legen(tisch(), 'EO', 'G9', 'G8', 'E7');
+  assert.ok(!sp.fertig);                                    // gewonnener Stich: es geht weiter
+  legen(sp, 'S9', 'SA', 'G7', 'SU');
+  assert.ok(sp.fertig);
+  assert.equal(sp.sicht(0).stiche.length, 2);
+  assert.deepEqual(sp.ergebnis.betraege, [-240, 80, 80, 80]);     // (30 + 1 Laufender) x 2, allein gegen drei
+  assert.equal(sp.amZug, null);
 });

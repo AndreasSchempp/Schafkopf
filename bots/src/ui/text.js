@@ -85,6 +85,11 @@ export function ergebnisText(sicht) {
   if (e.geklopft) extra.push('geklopft');
   if (e.stoss) extra.push(e.retour ? 'Stoß und Retour' : 'Stoß');
   const wer = namen.length === 1 && gewinnt ? 'Du gewinnst' : `${und(namen)} ${namen.length === 1 ? 'gewinnt' : gewinnt ? 'gewinnt zusammen' : 'gewinnen'}`;
+  if (spiel.zusatz === 'tout') {
+    const verloren = sicht.stiche.findIndex((s) => s.gewinner !== spieler);
+    const dazu = extra.length ? ` Dazu: ${und(extra)}.` : '';
+    return { titel, text: verloren < 0 ? `${spielName(spiel)}: ${SPIELER[spieler]} ${spieler === 0 ? 'machst' : 'macht'} alle acht Stiche.${dazu}` : `${spielName(spiel)}: Der ${verloren + 1}. Stich geht an ${sicht.stiche[verloren].gewinner === 0 ? 'dich' : SPIELER[sicht.stiche[verloren].gewinner]}, damit ist der Tout verloren.${dazu}` };
+  }
   return { titel, text: `${spielName(spiel)}: ${wer} mit ${seite} Augen.${extra.length ? ` Dazu: ${und(extra)}.` : ''}` };
 }
 
@@ -94,9 +99,9 @@ function mehrLaufende({ ergebnis: e, spiel, regeln }) {
   return Math.max(0, (e.laufende ?? 0) - frei);
 }
 
-/** Augen am Ende: zwei Mannschaften, beim Ramsch jeder für sich. [{ name, augen, wir, sieg }] */
+/** Augen am Ende (beim Tout und Sie zählen nur Stiche): zwei Mannschaften, beim Ramsch jeder für sich. [{ name, augen, wir, sieg }] */
 export function endstand({ ergebnis: e, spiel }) {
-  if (e.neuGeben || spiel.zusatz === 'sie') return [];
+  if (e.neuGeben || spiel.zusatz) return [];
   if (spiel.art === 'ramsch') return SPIELER.map((name, p) => ({ name, augen: e.augen[p], wir: p === 0, sieg: e.gewinner.includes(p) }));
   const alle = [0, 1, 2, 3];
   const seite = (plaetze, augen) => ({ name: und(plaetze.map((p) => SPIELER[p])), augen, wir: plaetze.includes(0), sieg: e.gewinner.includes(plaetze[0]) });

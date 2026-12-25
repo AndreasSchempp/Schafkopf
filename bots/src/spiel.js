@@ -178,7 +178,9 @@ export class Spiel {
     if (this.#stich.karten.length < 4) { this.#vorKarte(); return; }
     const gewinner = (this.#stich.von + stichGewinner(this.#stich.karten, s)) % 4;
     this.#stiche.push(fest({ ...this.#stich, gewinner }));
-    if (this.#stiche.length === 8) this.#abrechnen();
+    // Ein Tout ist mit dem ersten verlorenen Stich verloren: Weiterspielen würde an der Abrechnung nichts mehr ändern.
+    const toutVorbei = s.zusatz === 'tout' && !this.#partei.includes(gewinner);
+    if (this.#stiche.length === 8 || toutVorbei) this.#abrechnen();
     else this.#neuerStich(gewinner);
   }
 
