@@ -7,14 +7,16 @@
 </head><body>
 <div id="symbole"></div>
 <main id="kalender">
-<header><h1>Schafkopf-Kalender</h1><p id="stand"></p><button id="ich"></button></header>
+<header id="oben"><h1>Schafkopf-Kalender</h1><p id="stand"></p><button id="ich"></button></header>
 <div id="tueren" aria-label="31 Türchen"></div>
 <p id="hinweis" role="status"></p>
 <section id="ueben"><h2>Zum Ausprobieren</h2><p>Zwei Rätsel zum Warmwerden. Sie zählen nicht mit.</p><div></div></section>
 <section id="rang"></section>
-<section><h2>So geht’s</h2><ul><li>Jeden Tag im Januar geht ein Türchen auf. Verpasste kannst du nachholen.</li><li>Die Rätsel werden immer schwerer, von mittel bis sehr schwer.</li><li>Du hast einen Versuch je Rätsel. Erst antippen, dann bestätigen.</li><li>Danach siehst du sofort, was am besten war und warum.</li></ul></section>
+<section id="regeln"><h2>So geht’s</h2><ul><li>Jeden Tag im Januar geht ein Türchen auf. Verpasste kannst du nachholen.</li><li>Die Rätsel werden immer schwerer, von mittel bis sehr schwer.</li><li>Du hast einen Versuch je Rätsel. Erst antippen, dann bestätigen.</li><li>Danach siehst du sofort, was am besten war und warum.</li></ul></section>
 </main>
+<nav id="sprung" aria-label="Auf dieser Seite"><button data-zu="oben">Türchen</button><button data-zu="ueben">Proben</button><button data-zu="rang">Rangliste</button><button data-zu="regeln">Regeln</button></nav>
 <main id="raetsel" hidden></main>
 <dialog id="wer" aria-label="Anmelden"></dialog>
+<dialog id="stiche" aria-label="Schon gefallene Stiche"></dialog>
 <script type="module" src="app.js"></script>
 </body></html>

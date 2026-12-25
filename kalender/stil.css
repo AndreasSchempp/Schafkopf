@@ -14,12 +14,15 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webk
 .haupt,.leise{min-height:50px;border:0;border-radius:12px;padding:0 18px;font-weight:700}
 .haupt{background:var(--gold);color:#2a1a00}.haupt:disabled{background:#3a4488;color:var(--ink);cursor:default}
 .leise{background:var(--blau);color:var(--ink)}
-header{position:relative;margin-bottom:14px}#stand{color:var(--mut);margin:0 0 10px}
+header{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;margin-bottom:12px}h1{grid-column:1/-1}#stand{color:var(--mut);margin:0;font-size:16px;line-height:1.3}
 #ich{min-height:44px;border:0;border-radius:22px;background:var(--blau);padding:0 16px;font-weight:700}
-section{margin-top:34px}
+section{margin-top:34px}#kalender{padding-bottom:110px}#kalender section{scroll-margin-top:20px}
+/* Sprungleiste: zeigt immer, dass unter den Türchen noch etwas kommt */
+#sprung{position:fixed;inset:auto 0 0;z-index:3;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:#141d55;box-shadow:0 -8px 24px #0008}
+#sprung button{flex:0 1 150px;min-height:48px;border:0;border-radius:12px;background:var(--blau);padding:0 4px;font-size:16px;font-weight:700}
 
 /* Türchen */
-#tueren{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(7,1fr);aspect-ratio:500/770;border-radius:14px;overflow:hidden;background:var(--bild) 0 0/100% 100%;box-shadow:0 0 0 3px #ffffff30,0 18px 50px #0009}
+#tueren{width:min(100%,max(300px,calc((100svh - 224px)*500/770)));margin:auto;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(7,1fr);aspect-ratio:500/770;border-radius:14px;overflow:hidden;background:var(--bild) 0 0/100% 100%;box-shadow:0 0 0 3px #ffffff30,0 18px 50px #0009}
 .tuer{border:0;padding:0;background:none;perspective:700px;position:relative;z-index:0}
 .tuer:focus-visible{outline-offset:-4px;z-index:2}
 .blatt{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,.1,.2,1)}
@@ -77,4 +80,13 @@ dialog{border:0;border-radius:18px;background:var(--papier);color:var(--tinte);w
 dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog button{min-height:60px;border:0;border-radius:12px;background:var(--blau);color:#fff;font-weight:700;font-size:19px}
 dialog form{display:grid;gap:10px}dialog p{margin:0}dialog input{font:inherit;font-size:24px;text-align:center;min-height:54px;border:2px solid #b9a77d;border-radius:12px;background:#fff;color:var(--tinte);width:100%}#pin{letter-spacing:.5em}#e-link{font-size:16px}
 dialog button.haupt{background:var(--gold);color:#2a1a00}dialog button{min-height:52px}.falsch{color:var(--schlecht);font-weight:700}.falsch:empty{display:none}.warnung{color:var(--gold);font-weight:700}
+/* Frage: alles auf einen Blick. Der Tisch nimmt sich die Höhe, die übrig bleibt. */
+.frage{display:flex;flex-direction:column;min-height:100svh;padding-top:10px}.frage .kopf{margin-bottom:8px}.frage .kopf .leise{min-height:44px}.frage h2{margin-bottom:4px}.frage>ul{margin-bottom:8px}
+.platzhalter{flex:1 1 200px;min-height:200px;container-type:size;margin-bottom:8px;display:grid;place-items:center}.platzhalter .tisch{margin:0;width:min(100cqw,calc(100cqh*360/318));max-width:none}
+.verlauf{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;width:100%;border:0;border-radius:12px;background:var(--blau);padding:8px 10px;margin-bottom:8px;text-align:left}
+.verlauf small{display:block;font-size:13px;line-height:1.25;color:var(--mut)}.nun{flex:1 0 100%;display:flex;align-items:baseline;justify-content:space-between}.nun b{font:700 22px/1.15 Titel,Georgia,serif;color:var(--gold)}
+.alt{flex:0 1 auto}.alt span{display:flex;gap:2px;margin-top:3px}.alt i{width:22px;border-radius:3px;background:#fffaf0}.alt i svg{display:block;width:100%}.alt .sieger{outline:2px solid var(--gold)}
+#stiche{background:var(--nacht);color:var(--ink);width:min(420px,calc(100vw - 24px));max-height:calc(100svh - 24px);padding:16px;border:1px solid #ffffff30}#stiche .stich{grid-template-columns:repeat(4,1fr);gap:8px}#stiche .stich div{display:block}#stiche .haupt{width:100%;margin-top:6px}
+@media(max-height:700px){#raetsel.frage>ul{font-size:15px;line-height:1.3}.platzhalter{flex-basis:150px;min-height:150px}.frage .hand button,.frage .hand.schau div{flex-basis:46px}.frage .schild{font-size:12px;padding:1px 6px}.verlauf{padding:5px 10px}.frage .leiste{padding-top:8px}.frage .hand,.frage .knoepfe{margin-bottom:8px}}
+@media(min-height:840px){.frage .kopf{margin-bottom:14px}.frage h2{font-size:28px;margin-bottom:8px}#raetsel.frage>ul{font-size:18px;margin-bottom:12px}.verlauf{padding:12px;margin-bottom:12px}.verlauf small{font-size:14px}.alt i{width:25px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

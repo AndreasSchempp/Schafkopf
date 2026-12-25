@@ -30,7 +30,7 @@ function lager(r) {
 }
 
 export function lage(r) {
-  const { spiel, stiche, stich, ansagen, vorhand } = r.sicht;
+  const { spiel, stich, ansagen, vorhand } = r.sicht;
   if (r.kapitel === 'ansage') {
     const nach = 3 - ansagen.length;
     return [
@@ -40,12 +40,11 @@ export function lage(r) {
     ];
   }
   const dran = stich?.karten.length ?? 0;
-  const nr = (stiche?.length ?? 0) + 1;
   const nach = [1, 2, 3].slice(0, 3 - dran);
-  const jetzt = !dran ? `Es beginnt der ${nr}. Stich, du spielst aus.`
-    : `${nr}. Stich: ${und(stich.karten.map((k, i) => `${SPIELER[(stich.von + i) % 4]} ${i ? 'legt' : 'spielt'} ${kartenName(k)}${i ? '' : ' aus'}`))}. ${nach.length ? `Nach dir ${nach.length === 1 ? 'kommt' : 'kommen'} noch ${namen(nach)}.` : 'Du legst als Letzter.'}`;
+  const jetzt = !dran ? 'Du spielst aus.'
+    : `${und(stich.karten.map((k, i) => `${SPIELER[(stich.von + i) % 4]} ${i ? 'legt' : 'spielt'} ${kartenName(k)}${i ? '' : ' aus'}`))}. ${nach.length ? `Nach dir ${nach.length === 1 ? 'kommt' : 'kommen'} noch ${namen(nach)}.` : 'Du legst als Letzter.'}`;
   if (r.kapitel === 'stoss') return [lager(r), trumpf(spiel), dran ? `Im ersten Stich liegt schon: ${und(stich.karten.map((k, i) => `${kartenName(k)} von ${(stich.von + i) % 4 ? SPIELER[(stich.von + i) % 4] : 'dir'}`))}.` : `${SPIELER[vorhand]} ${vorhand === 0 ? 'spielst' : 'spielt'} aus, noch liegt nichts.`, 'Ein Stoß verdoppelt, egal wer gewinnt. Bisher hat niemand gestoßen.'];
-  return [lager(r), trumpf(spiel), jetzt, ...(nr > 1 ? [`Schon gefallen: ${nr === 2 ? 'ein Stich' : `${nr - 1} Stiche`}, zu sehen unter dem Tisch.`] : [])];
+  return [lager(r), trumpf(spiel), jetzt];
 }
 
 export function aufgabe(r) {

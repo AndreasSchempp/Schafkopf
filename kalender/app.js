@@ -156,9 +156,11 @@ const stufe = (nr) => (nr <= 10 ? 'mittel' : nr <= 21 ? 'schwer' : 'sehr schwer'
 function zeige() {
   $('kalender').hidden = !!r;
   $('raetsel').hidden = !r;
+  $('sprung').hidden = !!r;
   if (!r) zeigeKalender();
   else {
     const a = r.nr > 0 ? meine()[r.nr] : r.geantwortet;
+    $('raetsel').classList.toggle('frage', !a);
     $('raetsel').innerHTML = `<div class="kopf"><button class="leise" id="zurueck">‹ Kalender</button><span>${r.nr > 0 ? `${r.nr}. Januar, ${stufe(r.nr)}` : `Probe ${-r.nr}`}</span></div>${a ? aufloesung(a) : raetselBild()}`;
   }
   scrollTo(0, 0);
@@ -182,11 +184,18 @@ const istKarte = () => r.kapitel !== 'ansage' && r.kapitel !== 'stoss';
 
 const stiche = () => r.sicht.stiche.map((s, i) => `<div class="stich"><p><b>${i + 1}. Stich</b>, ${augen(s.karten)} Augen ${s.gewinner === 0 ? 'für dich' : `für ${SPIELER[s.gewinner]}`}</p>${s.karten.map((k, j) => { const p = (s.von + j) % 4; return `<div class="${p === s.gewinner ? 'sieger' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}${SPIELER[p]}</div>`; }).join('')}</div>`).join('');
 
+/** Über dem Tisch: der wievielte Stich läuft und was schon gefallen ist. Antippen zeigt groß, wer was gelegt hat. */
+function verlauf() {
+  const l = r.sicht.stiche ?? [];
+  if (r.kapitel === 'ansage' || !l.length) return '';
+  return `<button class="verlauf" id="zeigstiche" aria-label="Es läuft der ${l.length + 1}. Stich. Schon gefallene Stiche groß zeigen"><span class="nun"><b>${l.length + 1}. Stich</b><small>Schon gefallen: ${l.length} · groß zeigen ›</small></span>${l.map((s, i) => `<span class="alt"><small>${i + 1}. an ${s.gewinner === 0 ? 'dich' : SPIELER[s.gewinner]}</small><span>${s.karten.map((k, j) => `<i class="${(s.von + j) % 4 === s.gewinner ? 'sieger' : ''}">${kleineKarte(k)}</i>`).join('')}</span></span>`).join('')}</button>`;
+}
+
 function raetselBild() {
   const h = ordneHand(r.sicht.hand, r.sicht.spiel);
   const knopf = (w, t) => `<button data-w="${w}" aria-pressed="${w === wahl}" class="${w === wahl ? 'an' : ''}">${t}</button>`;
   return `<h2>${titel(r)}</h2><ul>${lage(r).map((s) => `<li>${s}</li>`).join('')}</ul>
-${tisch()}${stiche() && `<h3>Schon gefallen</h3>${stiche()}`}
+${verlauf()}<div class="platzhalter">${tisch()}</div>
 <div class="leiste">${r.kapitel === 'ansage' ? `<div class="knoepfe">${r.darf.map((w) => knopf(w, ansageName(w))).join('')}</div>` : r.kapitel === 'stoss' ? `<div class="knoepfe">${knopf('stoss', 'Stoß')}${knopf('weiter', 'Kein Stoß')}</div>` : ''}
 ${istKarte() ? `<div class="hand">${h.map((k) => `<button data-w="${k}" aria-pressed="${k === wahl}" class="${k === wahl ? 'an' : ''}" aria-label="${kartenName(k)}"${r.darf.includes(k) ? '' : ' disabled'}>${karte(k)}</button>`).join('')}</div>` : `<div class="hand schau">${h.map((k) => `<div role="img" aria-label="${kartenName(k)}">${karte(k)}</div>`).join('')}</div>`}
 <button class="haupt" id="fertig"${wahl ? '' : ' disabled'}>${wahl ? frage(r, wahl) : aufgabe(r)}</button></div>`;
@@ -238,6 +247,9 @@ document.addEventListener('click', async (ev) => {
     const n = b.closest('form').dataset.name;
     try { await speicher.vergiss(n); $('wer').querySelector('.falsch').textContent = `Erledigt. ${n} legt beim nächsten Anmelden eine neue PIN fest.`; b.remove(); } catch (e) { $('wer').querySelector('.falsch').textContent = panne(e); }
   }
+  else if (b.dataset.zu) { $('kalender').querySelector(`#${b.dataset.zu}`).scrollIntoView({ behavior: ruhig.matches ? 'auto' : 'smooth' }); }
+  else if (b.id === 'zeigstiche') { $('stiche').innerHTML = `<h2>Schon gefallen</h2>${stiche()}<button class="haupt" id="zu">Zurück zum Rätsel</button>`; $('stiche').showModal(); }
+  else if (b.id === 'zu') $('stiche').close();
   else if (b.id === 'zurueck' || b.id === 'heim') { r = null; zeige(); }
   else if (b.id === 'nochmal') oeffne(r.nr);
   else if (b.id === 'fertig' && wahl) {
