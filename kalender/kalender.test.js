@@ -1,0 +1,43 @@
+// Prüft die verpackten Rätsel, ohne eine Lösung zu verraten. Aufruf: node --test kalender/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Spiel } from '../bots/src/spiel.js';
+import { PAKET } from './raetsel.js';
+import { lage, titel } from './saetze.js';
+
+const auspacken = (v) => JSON.parse(Buffer.from(Buffer.from(v, 'base64').map((x, i) => x ^ ((i * 7 + 45) & 255))).toString());
+const ALLE = Object.entries(PAKET).map(([nr, v]) => [Number(nr), auspacken(v)]);
+
+test('31 Türchen und 2 Proberätsel, keines doppelt', () => {
+  assert.deepEqual(ALLE.map(([n]) => n).sort((a, b) => a - b), [-2, -1, ...Array.from({ length: 31 }, (_, i) => i + 1)]);
+  assert.equal(new Set(ALLE.map(([, x]) => JSON.stringify([x.haende[0], x.zuege]))).size, 33);
+});
+
+test('Jede Lage lässt sich nachspielen, und genau die erlaubten Möglichkeiten stehen zur Wahl', () => {
+  for (const [nr, x] of ALLE) {
+    const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: x.kapitel === 'stoss' } } });
+    const weiter = () => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && s.amZug !== 0) s.zug(s.amZug, { art: 'weiter' }); };
+    for (const [p, a] of x.zuege) { weiter(); s.zug(p, a); }
+    weiter();
+    assert.equal(s.amZug, 0, `Nr. ${nr}: Du bist nicht dran`);
+    const o = s.optionen();
+    const wahl = Object.keys(x.wahl).sort();
+    if (x.kapitel === 'stoss') assert.deepEqual(wahl, o.map((a) => a.art).sort(), `Nr. ${nr}`);
+    else if (x.kapitel === 'ansage') { const k = o.map((a) => (a.art === 'weiter' ? 'weiter' : a.spiel.art + a.spiel.farbe)); assert.ok(wahl.every((w) => k.includes(w)), `Nr. ${nr}`); }
+    else assert.deepEqual(wahl, o.map((a) => a.karte).sort(), `Nr. ${nr}`);
+    const satz = [titel({ ...x, sicht: s.sicht(0) }), ...lage({ ...x, sicht: s.sicht(0) })].join(' ');
+    assert.ok(!/undefined|null|NaN|  /.test(satz), `Nr. ${nr}: ${satz}`);
+  }
+});
+
+test('Richtig ist, was beim Zählen vorn liegt, mit klarem Abstand', () => {
+  for (const [nr, { wahl, gut, kapitel, warum }] of ALLE) {
+    const geld = kapitel === 'ansage' || kapitel === 'stoss';
+    const wert = (w) => (geld ? wahl[w].cent : wahl[w]);
+    const falsch = Object.keys(wahl).filter((w) => !gut.includes(w));
+    assert.ok(falsch.length && gut.length, `Nr. ${nr}`);
+    const abstand = Math.max(...gut.map(wert)) - Math.max(...falsch.map(wert));
+    assert.ok(abstand >= (geld ? 3 : 0.05), `Nr. ${nr}: Abstand ${abstand}`);
+    assert.ok(warum.length > 60 && !warum.includes('Platzhalter'), `Nr. ${nr}: Erklärung fehlt`);
+  }
+});

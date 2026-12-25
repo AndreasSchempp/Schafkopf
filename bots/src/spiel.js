@@ -117,10 +117,10 @@ export class Spiel {
     if (a.art === 'spiel') {
       this.#hoechste = { platz, spiel: a.spiel };
       // Die Farbe bleibt geheim, bis feststeht, wer spielt.
-      this.#ansagen.push({ platz, art: a.spiel.art, zusatz: a.spiel.zusatz });
+      this.#ansagen.push(fest({ platz, art: a.spiel.art, zusatz: a.spiel.zusatz }));
       this.#warten.push(platz);
     } else {
-      this.#ansagen.push({ platz, art: 'weiter', zusatz: '' });
+      this.#ansagen.push(fest({ platz, art: 'weiter', zusatz: '' }));
       // Der Klopfer wird am Ende noch einmal gefragt, falls sonst keiner spielt.
       if (platz === this.#klopfer && !this.#hoechste && this.#warten.length) this.#warten.push(platz);
     }
@@ -138,7 +138,7 @@ export class Spiel {
   }
 
   #beginne(spiel, spieler) {
-    this.#spiel = spiel;
+    this.#spiel = fest(spiel);
     this.#spieler = spieler;
     if (spieler !== null) this.#partei = [spieler];
     if (spiel.art === 'sau') this.#partei.push(this.#start.findIndex((h) => h.includes(spiel.farbe + 'A')));

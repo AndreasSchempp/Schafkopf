@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schafkopf-Kalender</title>
+<meta name="claude:search" content="Kalender mit 31 Türchen für den Januar, wie ein Adventskalender nach Neujahr. Hinter jedem Türchen steckt ein schweres Schafkopfrätsel: Welche Karte legst du, was sagst du an, gibst du Stoß? Jeder Mitspieler hat eine Antwort je Rätsel, darunter läuft die Rangliste mit. Bild: Silvesternacht über einem bayerischen Dorf mit Feuerwerk und Glücksschwein.">
+<link rel="stylesheet" href="stil.css">
+</head><body>
+<div id="symbole"></div>
+<main id="kalender">
+<header><h1>Schafkopf-Kalender</h1><p id="stand"></p><button id="ich"></button></header>
+<div id="tueren" aria-label="31 Türchen"></div>
+<p id="hinweis" role="status"></p>
+<section id="ueben"><h2>Zum Ausprobieren</h2><p>Zwei Rätsel zum Warmwerden. Sie zählen nicht mit.</p><div></div></section>
+<section id="rang"></section>
+<section><h2>So geht’s</h2><ul><li>Jeden Tag im Januar geht ein Türchen auf. Verpasste kannst du nachholen.</li><li>Du hast einen Versuch je Rätsel. Erst antippen, dann bestätigen.</li><li>Danach siehst du sofort, was am besten war und warum.</li></ul></section>
+</main>
+<main id="raetsel" hidden></main>
+<dialog id="wer" aria-labelledby="wer-t"><h2 id="wer-t">Wer bist du?</h2><div></div></dialog>
+<script type="module" src="app.js"></script>
+</body></html>

@@ -6,11 +6,15 @@ import { FARBEN } from './karten.js';
 export const OBER_UNTER = ['O', 'U'].flatMap((w) => FARBEN.map((f) => f + w));
 
 const gemerkt = new Map();
+const jeSpiel = new WeakMap();
 
 /** Alle Trümpfe eines Spiels, stärkster zuerst. Wird sehr oft gebraucht, darum einmal berechnet und gemerkt. */
 export function truempfe(spiel) {
+  const schon = jeSpiel.get(spiel);
+  if (schon) return schon;
   const name = `${spiel.art}/${spiel.farbe ?? ''}/${spiel.zusatz ?? ''}`;
   if (!gemerkt.has(name)) gemerkt.set(name, Object.freeze(berechneTruempfe(spiel)));
+  if (Object.isFrozen(spiel)) jeSpiel.set(spiel, gemerkt.get(name));      // kann sich nicht mehr ändern
   return gemerkt.get(name);
 }
 

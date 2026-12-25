@@ -1,0 +1,78 @@
+@font-face{font-family:Titel;src:url(../bots/schrift/titel.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Lauf;src:url(../bots/schrift/text-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Lauf;src:url(../bots/schrift/text-700.woff2) format("woff2");font-weight:600 700;font-display:swap}
+/* Eine Nacht, ein Farbklang: Die Seite sieht hell wie dunkel gleich aus. */
+:root{color-scheme:dark;--nacht:#0d1440;--blau:#1b2560;--ink:#f4f1ff;--mut:#bfc5ea;--gold:#ffc845;--papier:#fff8e8;--tinte:#2a1c12;--gut:#1f7a3e;--schlecht:#b3322c}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--nacht);color:var(--ink);font:17px/1.5 Lauf,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:18px 16px 48px}
+h1{font:700 clamp(32px,9.4vw,46px)/1.05 Titel,Georgia,serif;margin:0 0 4px}
+h2{font:700 24px/1.15 Titel,Georgia,serif;margin:0 0 8px}h3{font-size:17px;margin:0 0 4px}
+p,ul{margin:0 0 12px}ul{padding-left:20px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.haupt,.leise{min-height:50px;border:0;border-radius:12px;padding:0 18px;font-weight:700}
+.haupt{background:var(--gold);color:#2a1a00}.haupt:disabled{background:#3a4488;color:var(--ink);cursor:default}
+.leise{background:var(--blau);color:var(--ink)}
+header{position:relative;margin-bottom:14px}#stand{color:var(--mut);margin:0 0 10px}
+#ich{min-height:44px;border:0;border-radius:22px;background:var(--blau);padding:0 16px;font-weight:700}
+section{margin-top:34px}
+
+/* Türchen */
+#tueren{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(7,1fr);aspect-ratio:500/770;border-radius:14px;overflow:hidden;background:var(--bild) 0 0/100% 100%;box-shadow:0 0 0 3px #ffffff30,0 18px 50px #0009}
+.tuer{border:0;padding:0;background:none;perspective:700px;position:relative;z-index:0}
+.tuer:focus-visible{outline-offset:-4px;z-index:2}
+.blatt{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.4,.1,.2,1)}
+.tuer.auf .blatt{transform:rotateY(180deg)}
+.vorn,.innen{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center}
+.vorn{background-image:var(--bild);background-size:var(--g);background-position:var(--p);border:1px dashed #ffffff8c}
+.vorn{place-items:start;padding:4px}.vorn b{font:700 21px/1 Titel,Georgia,serif;color:#fff;background:#0d1440c4;min-width:30px;padding:4px 4px 5px;border-radius:7px;text-align:center}
+.gross .vorn b{font-size:36px;min-width:54px;padding:6px 6px 8px}
+.heute .vorn{border:0;box-shadow:inset 0 0 0 4px var(--gold)}.heute .vorn b{background:var(--gold);color:#2a1a00}
+.innen{transform:rotateY(180deg);background:linear-gradient(90deg,#0003,#0000 14%),var(--papier);color:var(--tinte);box-shadow:inset 0 0 0 1px #c9b68c;align-content:center;gap:1px;font-size:13px;font-weight:700;line-height:1.1}
+.innen .mk{width:32px}.innen .mk svg{display:block;width:100%}.gross .innen .mk{width:52px}
+.innen .z{font:700 30px/1 Titel,Georgia,serif}.innen .wort{max-width:58px;text-align:center;overflow-wrap:anywhere}
+.innen i{font-style:normal;color:#fff;border-radius:9px;padding:1px 7px 2px;background:var(--schlecht)}.innen i.ok{background:var(--gut)}
+.nein{animation:ruckel .35s}@keyframes ruckel{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+#hinweis{min-height:26px;margin:12px 0 0;text-align:center;color:var(--gold);font-weight:700}
+#ueben{margin-top:14px}#ueben div{display:flex;gap:10px}#ueben button{flex:1}
+
+/* Rangliste */
+.platz{display:grid;grid-template-columns:76px 1fr 40px;gap:12px;align-items:center;min-height:44px}
+.platz .bahn{height:20px;border-radius:10px;background:var(--blau);overflow:hidden;display:flex}
+.platz .bahn i{background:var(--gold)}.platz .bahn u{background:#59639f}
+.platz strong{font:700 26px/1 Titel,Georgia,serif;text-align:right}.klein{font-size:14px;color:var(--mut)}
+
+/* Rätsel */
+#raetsel{padding-bottom:0}#raetsel>ul{font-size:16px;line-height:1.4}
+.kopf{display:flex;align-items:center;gap:12px;margin-bottom:12px}.kopf span{margin-left:auto;color:var(--mut)}
+.tisch{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:360/318;margin:14px auto;max-width:460px;container-type:inline-size}
+.tisch .szene{position:absolute;inset:0;width:100%;height:100%}
+.schild{position:absolute;transform:translate(-50%,-50%);background:#1c1230e0;border-radius:10px;padding:2px 9px;font-size:14px;font-weight:700;white-space:nowrap;border:2px solid #0000}
+.schild.mit{border-color:#6bb8ff}.schild.gegen{border-color:#ff7b70}
+.lage{position:absolute;width:13.6cqw;transform:translate(-50%,-50%)}.karte{display:block;width:100%;height:auto;border-radius:8%/5%;box-shadow:0 2px 5px #0007}
+.lage.frei{aspect-ratio:5/8;border:2px dashed #fff9;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff}
+.stich{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--blau);border-radius:12px;padding:8px 10px 10px;margin-bottom:8px}
+.stich p{grid-column:1/-1;margin:0;font-size:15px;color:var(--mut)}.stich p b{color:var(--ink)}
+.stich div{text-align:center;font-size:14px;color:var(--mut)}.stich .karte{max-width:50px;margin:2px auto 0}.stich .sieger{color:var(--gold);font-weight:700}
+.stich .sieger .karte{outline:3px solid var(--gold)}
+.leiste{position:sticky;bottom:0;z-index:3;background:var(--nacht);margin:0 -16px;padding:12px 10px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 24px #0008}
+.hand{display:flex;justify-content:center;gap:3px;margin-bottom:10px}.hand button{flex:0 1 68px;border:0;padding:0;background:none;border-radius:6px;transition:transform .15s}
+.hand button:disabled{opacity:.42;cursor:default}.hand .an{transform:translateY(-12px)}.hand .an .karte{outline:4px solid var(--gold)}
+.hand.schau{gap:4px}.hand.schau div{flex:0 1 68px}
+.knoepfe{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:7px;margin-bottom:10px}.knoepfe button{min-height:46px;border:0;border-radius:10px;background:var(--blau);padding:4px;font-weight:700;line-height:1.15}
+.knoepfe .an{background:var(--papier);color:var(--tinte);box-shadow:0 0 0 3px var(--gold)}
+.leiste .haupt{width:100%}
+
+/* Auflösung */
+.urteil{border-radius:16px;padding:18px;background:var(--schlecht);margin-bottom:16px}.urteil.ok{background:var(--gut)}
+.urteil h2{font-size:34px;margin:0 0 4px}.urteil p{margin:0}
+.wahl{display:grid;grid-template-columns:34px 1fr 74px;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff24}
+.wahl .mk,.wahl .mk svg{display:block;width:34px;border-radius:4px;background:#fffaf0}.wahl.ohne{grid-template-columns:1fr 84px}
+.wahl small{color:var(--gold);font-weight:700;font-size:14px;margin-left:6px}.wahl .bahn{height:10px;border-radius:5px;background:var(--blau);margin-top:3px;overflow:hidden}.wahl .bahn i{display:block;height:100%;background:#7f8bd0}.wahl.gut .bahn i{background:var(--gold)}
+.wahl strong{text-align:right;font-variant-numeric:tabular-nums}
+.rest{display:grid;grid-template-columns:56px 1fr;gap:8px;align-items:center;margin-bottom:8px}.mini{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.mini svg{display:block;width:100%;background:#fffaf0;border-radius:4px}.mini .weg{opacity:.4}
+.ende{display:grid;gap:10px;padding:24px 0 40px}
+dialog{border:0;border-radius:18px;background:var(--papier);color:var(--tinte);width:min(340px,calc(100vw - 32px));padding:22px}dialog::backdrop{background:#060a26cc}
+dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog button{min-height:60px;border:0;border-radius:12px;background:var(--blau);color:#fff;font-weight:700;font-size:19px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

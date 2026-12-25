@@ -102,8 +102,7 @@ export function probe(haende, geber, zuege, platz, karte) {
 }
 
 /** Bewertet jede Karte über n Verteilungen; offen = zusätzlich so viele davon mit dem Löser. null, wenn zu wenige passen. */
-export function bewerte(lage, karten, n, offen = 0, start = 1) {
-  const zieh = verteiler(lage, start);
+export function bewerte(lage, karten, n, offen = 0, start = 1, zieh = verteiler(lage, start)) {
   const z = Object.fromEntries(karten.map((k) => [k, { sieg: 0, stich: 0, augen: 0, perfekt: 0 }]));
   for (let i = 0; i < n; i++) {
     const h = zieh();
