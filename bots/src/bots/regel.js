@@ -13,6 +13,11 @@ export const REGEL_SPIELWEISE = {
   schwellen: { sau: 6.5, geier: 9, wenz: 9, fwenz: 11.5, solo: 11, tout: 16, klopfen: 7, stoss: 9.5, retour: 12 },   // Klopfen ab 5 brächte 1 Cent je Spiel mehr, aber dann klopft in 3 von 4 Spielen jemand
   schmieren: true,                                          // dem Partner Augen geben
   suchen: true,                                             // als Gegner die Rufsau suchen
+  kniffe: {                                                 // einzeln abschaltbar, damit man jeden für sich messen kann
+    davonlaeufer: true,                                     // wer davonläuft, verrät sich als Partner. Der Rufer spielt ihm dann eine Farbe an, die er frei sein kann
+    blankeAbwerfen: true,                                   // Gegner lässt einen billigen Stich weg und macht sich dafür eine Farbe frei
+    spatzZuerst: true,                                      // Alleinspiel, das kaum zu verlieren ist: den einzigen Spatz gleich anbieten
+  },
 };
 
 /** Fertige Charaktere zum Auswählen. */
@@ -44,7 +49,8 @@ function pruefe(neu) {
   };
   kontrolle(std, neu, '');
   kontrolle(std.schwellen, neu.schwellen ?? {}, 'schwellen.');
-  return { ...std, ...neu, schwellen: { ...std.schwellen, ...neu.schwellen } };
+  kontrolle(std.kniffe, neu.kniffe ?? {}, 'kniffe.');
+  return { ...std, ...neu, schwellen: { ...std.schwellen, ...neu.schwellen }, kniffe: { ...std.kniffe, ...neu.kniffe } };
 }
 
 /* ---------- Ansagen ---------- */
@@ -75,14 +81,26 @@ function ansage(sicht, optionen, w) {
 
 const beste = (liste, wert) => liste.reduce((a, b) => (wert(b) > wert(a) ? b : a));
 
+/**
+ * Wer ist davongelaufen? Kommt jemand mit der Ruffarbe heraus und die Rufsau fällt nicht, hat er sie selbst:
+ * Jeder andere hätte sie zugeben müssen. Das sieht jeder am Tisch. null = niemand.
+ */
+export function davongelaufen({ spiel, stiche = [] }) {
+  if (spiel?.art !== 'sau') return null;
+  const t = stiche.find((s) => gruppe(s.karten[0], spiel) === spiel.farbe);
+  return t && !t.karten.includes(`${spiel.farbe}A`) ? t.von : null;
+}
+
 /** Gehört Platz p zu mir? true, false oder null (weiß ich noch nicht). */
-export function freund(sicht, p) {
+export function freund(sicht, p, schluss = true) {
   const { platz, spiel, spieler, partei, binPartei, stoss, retour } = sicht;
   if (p === platz) return true;
   if (spiel.art === 'ramsch') return false;
   if (spiel.art === 'kreuz') return p % 2 === platz % 2;
   if (partei) return partei.includes(p) === binPartei;
   // Sauspiel, Rufsau noch nicht gefallen
+  const weg = schluss ? davongelaufen(sicht) : null;
+  if (weg !== null) return (p === spieler || p === weg) === binPartei;
   if (p === spieler) return binPartei;
   if (binPartei && platz !== spieler) return false;          // ich habe die Rufsau, die anderen sind Gegner
   if (p === stoss) return !binPartei;                       // wer stößt, ist Gegner
@@ -113,6 +131,13 @@ function ausspielen(x) {
   const truempf = erlaubt.filter(x.istTrumpf);
   const farben = erlaubt.filter((k) => !x.istTrumpf(k));
   const trumpfDraussen = fremd.filter(x.istTrumpf).length;
+  const allein = sicht.spieler === sicht.platz && !['sau', 'ramsch', 'kreuz'].includes(spiel.art);
+
+  if (w.kniffe.spatzZuerst && allein) {
+    // Den Spatz spielen, bevor die Gegner Farben abwerfen und darauf schmieren können. Mit weniger sicheren Trümpfen kostet das.
+    const fest = truempf.filter(x.hoch).length;
+    if (farben.length === 1 && !x.hoch(farben[0]) && trumpfDraussen && (fest >= 6 || (fest === 5 && trumpfDraussen <= 4))) return farben[0];
+  }
   const greiftAn = spiel.art === 'kreuz' ? truempf.length >= 4 : sicht.binPartei;
 
   if (greiftAn && truempf.length && trumpfDraussen) {
@@ -120,6 +145,11 @@ function ausspielen(x) {
     // auf seinen Partner, der Partner spielt hoch an. Gemessen über 90 000 Spiele: 0,1 Cent je Spiel besser.
     const sicher = truempf.filter(x.hoch);
     if (sicher.length) return beste(sicher, (k) => tr.indexOf(k));
+    const weg = w.kniffe.davonlaeufer && sicht.platz === sicht.spieler ? davongelaufen(sicht) : null;
+    if (weg !== null) {
+      const farbe = freieFarbe(x, weg, farben);
+      if (farbe) return farbe;
+    }
     if (spiel.art === 'sau' && sicht.platz === sicht.spieler) return beste(truempf, (k) => -x.wert(k));
     if (spiel.art !== 'wenz' && spiel.art !== 'geier') return beste(truempf, (k) => (k[1] === 'O' ? 1 : 0) - AUGEN[k[1]] / 20);
   }
@@ -138,14 +168,24 @@ function ausspielen(x) {
   return beste(truempf, (k) => -x.wert(k));
 }
 
+/** Karte in einer Farbe, die Platz p frei sein könnte, solange er noch Trumpf haben kann. null = keine. */
+function freieFarbe(x, p, farben) {
+  const { stiche } = x.sicht;
+  const legte = (s) => s.karten[(p - s.von + 4) % 4];
+  const angespielt = (s) => gruppe(s.karten[0], x.spiel);
+  if (stiche.some((s) => angespielt(s) === 'T' && !x.istTrumpf(legte(s)))) return null;
+  const moeglich = farben.filter((k) => k[0] !== x.spiel.farbe && !stiche.some((s) => angespielt(s) === k[0] && gruppe(legte(s), x.spiel) === k[0]));
+  return moeglich.length ? beste(moeglich, (k) => -AUGEN[k[1]]) : null;
+}
+
 function zugeben(x) {
   const { sicht, erlaubt, spiel, w } = x;
   const { stich, platz } = sicht;
   const i = stichGewinner(stich.karten, spiel);
   const vorn = stich.karten[i];
-  const vornFreund = freund(sicht, (stich.von + i) % 4);
+  const vornFreund = freund(sicht, (stich.von + i) % 4, w.kniffe.davonlaeufer);
   const nachMir = [1, 2, 3].slice(0, 3 - stich.karten.length).map((n) => (platz + n) % 4);
-  const gegnerNachMir = nachMir.some((p) => freund(sicht, p) !== true);
+  const gegnerNachMir = nachMir.some((p) => freund(sicht, p, w.kniffe.davonlaeufer) !== true);
   const angespielt = gruppe(stich.karten[0], spiel);
   // Hält die Karte, wenn nach mir noch Gegner kommen?
   const haelt = (k) => {
@@ -158,12 +198,18 @@ function zugeben(x) {
   if (vornFreund === true && haelt(vorn)) return w.schmieren ? schmieren(x) : billig(x);
 
   const stechen = erlaubt.filter((k) => x.schlaegt(k, vorn));
+  if (w.kniffe.blankeAbwerfen && spiel.art === 'sau' && !sicht.binPartei && !sicht.partei && nachMir.length === 0
+    && angespielt !== 'T' && !erlaubt.some((k) => gruppe(k, spiel) === angespielt) && augen(stich.karten) < 10) {
+    const farbe = (f) => sicht.hand.filter((k) => gruppe(k, spiel) === f);
+    const blank = erlaubt.filter((k) => !x.istTrumpf(k) && k[0] !== spiel.farbe && k[1] !== 'A' && farbe(k[0]).length === 1);
+    if (blank.length && farbe('T').length >= 3 && farbe(spiel.farbe).length) return beste(blank, (k) => AUGEN[k[1]]);
+  }
   const sicher = stechen.filter(haelt);
   if (sicher.length) {
     const beute = augen(stich.karten);
     // So viele Augen wie möglich mitnehmen, aber keine starken Trümpfe verschwenden.
     const k = beste(sicher, (c) => AUGEN[c[1]] - (x.istTrumpf(c) ? x.tr.length - x.tr.indexOf(c) : 0));
-    const teuer = x.istTrumpf(k) && k[1] === 'O' && beute < 4 && erlaubt.length > stechen.length;
+    const teuer = x.istTrumpf(k) && k[1] === (spiel.art === 'fwenz' ? 'U' : 'O') && beute < 4 && erlaubt.length > stechen.length;
     if (!teuer) return k;
   } else if (stechen.length && vornFreund !== true && augen(stich.karten) >= 10) {
     // Viele Augen liegen: mit einer mittleren Karte versuchen

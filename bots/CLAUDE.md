@@ -120,3 +120,11 @@ Gelten für Regel-Bots mit diesen Tarifen. Ändern sich Bot oder Tarife: `npm ru
 - Wenz und Geier lohnen sich, wenn Unter (Ober) plus Sauen mindestens 5 ergeben, aber nicht mit nur einem Unter (Ober).
 - Solo lohnt sich ab 7 Trümpfen mit 2 Obern. 6 Trümpfe mit 3 Obern stehen auf null.
 - Gruppen nie nur aus vorsortierten Blättern bilden: Das ließ schwache Kombinationen besser aussehen, als sie sind.
+
+## Erkenntnisse aus dem Vergleich mit 20 Buchaufgaben (Dillig, Leseproben)
+
+Die Aufgaben selbst kommen nicht ins Projekt, nur Regeln in eigenen Worten. Jeder neue Kniff steht einzeln schaltbar in `REGEL_SPIELWEISE.kniffe` und bleibt nur, wenn er in den Spielen, in denen er greift, messbar hilft.
+- Partner davongelaufen: Der Rufer spielt ihm eine Farbe an, die er frei sein kann (+3 Cent, wenn es vorkommt).
+- Spatz zuerst im Alleinspiel: nur mit mindestens fünf sicheren Trümpfen. Mit drei oder vier kostet es 20 bis 60 Cent.
+- Höchsten Trumpf zurückhalten: im Solo nur direkt hinter dem Spieler. Immer auszuweichen kostet 10 Cent.
+- Verworfen: als Gegner ohne Ruffarbe eine Farbe ohne eigene Sau anspielen (0,1 Cent bei ±0,7).

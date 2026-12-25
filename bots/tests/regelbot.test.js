@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DECK } from '../src/karten.js';
 import { STANDARD_REGELN } from '../src/konfig.js';
 import { Spiel, spieleDurch } from '../src/spiel.js';
-import { CHARAKTERE, freund, regelBot } from '../src/bots/regel.js';
+import { CHARAKTERE, davongelaufen, freund, regelBot } from '../src/bots/regel.js';
 import { blattpunkte } from '../src/bots/blatt.js';
 import { zufallsBot } from '../src/bots/zufall.js';
 import { turnier, vergleich } from '../src/turnier.js';
@@ -99,4 +99,33 @@ test('Sauspiel: Der Rufer spielt klein Trumpf an, sein Partner hoch', () => {
   const ruf = { art: 'sau', farbe: 'S', zusatz: '' };
   assert.equal(legt({ spiel: ruf, spieler: 0, binPartei: true, hand: h, stich: st(0) }), 'H9');
   assert.equal(legt({ spiel: ruf, spieler: 2, binPartei: true, hand: 'HO SU H9 SA GK', stich: st(0) }), 'HO');
+});
+
+test('Davongelaufen: Wer die Ruffarbe ohne die Rufsau anspielt, ist der Partner', () => {
+  const o = { spiel: sau, spieler: 0, binPartei: true, vorhand: 1, hand: 'HO SU H9 H8 SK S8', stich: st(0, '') };
+  const weg = sicht({ ...o, stiche: [{ ...st(1, 'GK HA G9 G7'), gewinner: 2 }] });
+  assert.equal(davongelaufen(weg), 1);
+  assert.deepEqual([0, 1, 2, 3].map((p) => freund(weg, p)), [true, true, false, false]);
+  assert.equal(davongelaufen(sicht({ ...o, stiche: [{ ...st(1, 'GK GA G9 G7'), gewinner: 2 }] })), null);      // gesucht, nicht davongelaufen
+  assert.equal(davongelaufen(sicht({ ...o, stiche: [{ ...st(1, 'E7 E8 E9 HK'), gewinner: 0 }] })), null);
+});
+
+test('Davongelaufen: Der Rufer spielt eine Farbe, die der Partner frei sein kann, sonst Trumpf', () => {
+  const o = { spiel: sau, spieler: 0, binPartei: true, hand: 'HO SU H9 H8 SK S8', stich: st(0, '') };
+  const erster = { ...st(1, 'GK HA G9 G7'), gewinner: 2 };
+  assert.equal(legt({ ...o, stiche: [erster, { ...st(2, 'EA EZ HK EK'), gewinner: 0 }] }), 'S8');
+  assert.equal(legt({ ...o, stiche: [erster, { ...st(2, 'SA S9 HK S7'), gewinner: 0 }] })[0], 'H');          // Partner hat Schellen bedient
+  assert.equal(legt({ ...o, stiche: [erster, { ...st(2, 'HU H7 HK EK'), gewinner: 2 }] })[0], 'H');          // Partner hat keinen Trumpf mehr
+});
+
+test('Gegner macht sich bei einem billigen Stich eine Farbe frei', () => {
+  const o = { spiel: sau, hand: 'EO SO GU H9 GZ G9 G7 SZ', vorhand: 1 };
+  assert.equal(legt({ ...o, stich: st(1, 'E9 EK E7') }), 'SZ');
+  assert.notEqual(legt({ ...o, stich: st(1, 'EZ EA E7') }), 'SZ');                                           // hier liegen viele Augen
+});
+
+test('Sehr starkes Alleinspiel: den einzigen Spatz sofort anbieten', () => {
+  const o = { spiel: solo, spieler: 0, binPartei: true, partei: [0], stich: st(0, '') };
+  assert.equal(legt({ ...o, hand: 'EO GO HO SO EU GU EA S7' }), 'S7');
+  assert.notEqual(legt({ ...o, hand: 'EO GO HO EU EA EZ E9 S7' }), 'S7');                                    // drei sichere Trümpfe reichen nicht
 });
