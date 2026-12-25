@@ -21,3 +21,11 @@ Ramsch und Durchmarsch, „Über Kreuz“, Strafen. Abrechnung je Runde: Saldo, 
 ## Release
 
 `python3 dev/build.py --release`, dann committen und auf `main` pushen (GitHub Pages).
+
+## Schafkopf-Kalender (`kalender/`)
+
+- 31 Türchen für Januar 2027, Spieler Alex, Patrick, Thomas, Andi. Je Rätsel zählt die erste Antwort, verpasste Türchen bleiben offen.
+- `raetsel.js` ist verpackt. **Andi spielt selbst mit: Lösungen nie im Chat, in Commits oder in anderen Dateien nennen.**
+- Ablauf: `suchen.js` (Funde) → `nachzaehlen.js` (frisch gezählt) → Auswahl mit Erklärungen → `packen.js`. Zwischendateien enthalten Lösungen und gehören nicht ins Repo.
+- `baue.py ZIEL` legt die Vorschau samt Dateien aus `bots/` in einen Ordner. Tests: `node --test kalender/kalender.test.js`.
+- Noch offen: Login und gemeinsamer Speicher (`speicher.js`, geplant über das vorhandene Firebase-Projekt), zuletzt die Challenge.

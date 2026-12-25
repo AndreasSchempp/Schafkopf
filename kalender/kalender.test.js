@@ -16,9 +16,10 @@ test('31 Türchen und 2 Proberätsel, keines doppelt', () => {
 test('Jede Lage lässt sich nachspielen, und genau die erlaubten Möglichkeiten stehen zur Wahl', () => {
   for (const [nr, x] of ALLE) {
     const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: x.kapitel === 'stoss' } } });
-    const weiter = () => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && s.amZug !== 0) s.zug(s.amZug, { art: 'weiter' }); };
+    // Gefragt wird vor der ersten eigenen Karte; vorher hat noch niemand gestoßen, du auch nicht.
+    const weiter = (bisDu) => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && !(bisDu && s.amZug === 0)) s.zug(s.amZug, { art: 'weiter' }); };
     for (const [p, a] of x.zuege) { weiter(); s.zug(p, a); }
-    weiter();
+    weiter(true);
     assert.equal(s.amZug, 0, `Nr. ${nr}: Du bist nicht dran`);
     const o = s.optionen();
     const wahl = Object.keys(x.wahl).sort();
@@ -27,6 +28,15 @@ test('Jede Lage lässt sich nachspielen, und genau die erlaubten Möglichkeiten 
     else assert.deepEqual(wahl, o.map((a) => a.karte).sort(), `Nr. ${nr}`);
     const satz = [titel({ ...x, sicht: s.sicht(0) }), ...lage({ ...x, sicht: s.sicht(0) })].join(' ');
     assert.ok(!/undefined|null|NaN|  /.test(satz), `Nr. ${nr}: ${satz}`);
+  }
+});
+
+test('Die Reihenfolge der Knöpfe verrät nichts: immer erst Sauspiel, dann Solo, Geier, Wenz, zuletzt weiter', () => {
+  const reihe = ['sau', 'solo', 'geier', 'wenz', 'stoss', 'weiter'];
+  for (const [nr, x] of ALLE) {
+    if (x.kapitel !== 'ansage' && x.kapitel !== 'stoss') continue;
+    const i = Object.keys(x.wahl).map((w) => reihe.findIndex((y) => w.startsWith(y)));
+    assert.deepEqual(i, [...i].sort((a, b) => a - b), `Nr. ${nr}`);
   }
 });
 

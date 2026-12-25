@@ -112,9 +112,10 @@ function frageWer() {
 function stelle(nr) {
   const x = auspacken(nr);
   const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: x.kapitel === 'stoss' } } });
-  const weiter = () => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && s.amZug !== 0) s.zug(s.amZug, { art: 'weiter' }); };
+  // Gefragt wird vor der ersten eigenen Karte; vorher hat noch niemand gestoßen, du auch nicht.
+    const weiter = (bisDu) => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && !(bisDu && s.amZug === 0)) s.zug(s.amZug, { art: 'weiter' }); };
   for (const [p, a] of x.zuege) { weiter(); s.zug(p, a); }
-  weiter();
+  weiter(true);
   const sicht = s.sicht(0);
   return { ...x, nr, sicht, darf: Object.keys(x.wahl), team: seiten(sicht) };
 }
