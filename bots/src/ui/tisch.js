@@ -105,7 +105,7 @@ function weiter() {
     if (e?.aktion.art === 'karte') rede();
     merkeTeams(davor);
     weiter();
-  }, tempo().bot + extra);
+  }, (partie.stand().sicht.phase === 'klopfen' ? Math.min(250, tempo().bot) : tempo().bot) + extra);      // Schweigen braucht keine Lesezeit
 }
 
 /** Der Stich rutscht zu dem, der ihn bekommt. So sieht man auch ohne Lesen, wer ihn hat. */
@@ -145,7 +145,10 @@ function rede() {
 function melde({ platz, aktion }) {
   const { sicht } = partie.stand();
   if (aktion.art === 'karte') { sagt = {}; return; }
-  if (sicht.phase === 'ansage' && aktion.art !== 'spiel' && !sicht.ansagen.length) sagt = {};   // Klopfrunde vorbei
+  const klopfrunde = sicht.phase === 'klopfen' || (sicht.phase === 'ansage' && !sicht.ansagen.length);
+  // Wer nicht klopft, schweigt: "Weiter" klänge sonst, als hätte er schon beim Ansagen gepasst
+  if (klopfrunde) sagt = {};
+  if (klopfrunde && aktion.art === 'weiter') return;
   const bunt = (art, schlicht) => (platz === 0 ? schlicht : satz(art, { schon }));
   sagt[platz] = { weiter: () => bunt('weiter', 'Weiter'), klopfen: () => bunt('klopfen', 'Ich klopfe!'), stoss: () => 'Stoß!', retour: () => 'Retour!', spiel: () => '' }[aktion.art]()
     || `${spielName(aktion.spiel)}!`;
@@ -293,6 +296,7 @@ function meldung(s) {
   if (auto && ['klopfen', 'ansage'].includes(sicht.phase)) return sagt[0] ? `Dein Bot: ${sagt[0]}` : `${auto.name} spielt für dich.`;
   if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen alle, musst du ran.' : 'Wer klopft?';
   if (sicht.phase === 'ansage') {
+    if (partie.kannZurueck && sicht.klopfer === null && !sicht.ansagen.length && !ansage.art) return s.dran ? 'Keiner klopft. Was spielst du?' : 'Keiner klopft.';
     if (!s.dran) return 'Die anderen überlegen …';
     if (ansage.art) return ansage.art === 'sau' ? 'Welche Sau rufst du?' : ansage.art === 'solo' ? 'Welche Farbe ist Trumpf?' : `${spielName({ art: ansage.art })}?`;
     return s.optionen.some((o) => o.art === 'weiter') ? 'Was spielst du?' : 'Du hast geklopft: Jetzt musst du spielen.';
