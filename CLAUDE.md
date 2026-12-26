@@ -30,5 +30,5 @@ Ramsch und Durchmarsch, „Über Kreuz“, Strafen. Abrechnung je Runde: Saldo, 
 - `baue.py ZIEL` legt die Vorschau samt Dateien aus `bots/` in einen Ordner. Tests: `node --test kalender/kalender.test.js`.
 - Login mit Name und PIN, gemeinsame Antworten im Firebase-Raum der Tabellen-App (`speicher.js`, Regeln in `firestore.rules`, Bereiche `kal...`). Vorschau ohne Netzspeicher: `?vorschau` oder als Artefakt.
 - Am Tisch sitzen Alex, Patrick, Thomas, Andi. Wer eingeloggt ist, ist "Du". In Erklärungen stehen die Mitspieler als {1}, {2}, {3} und ohne er/sie.
-- Zwei Proberätsel bleiben dauerhaft und zählen nicht.
+- Acht Proberätsel (Nr. -1 bis -8, je zwei einfach, mittel, schwer, sehr schwer) bleiben dauerhaft und zählen nicht.
 - Noch offen: Challenge in der Seite (die Regeln dafür stehen schon in `firestore.rules`).

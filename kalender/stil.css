@@ -38,7 +38,7 @@ section{margin-top:34px}#kalender{padding-bottom:110px}#kalender section{margin-
 .innen i{font-style:normal;color:#fff;border-radius:9px;padding:1px 7px 2px;background:var(--schlecht)}.innen i.ok{background:var(--gut)}
 .nein{animation:ruckel .35s}@keyframes ruckel{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 #hinweis{min-height:26px;margin:12px 0 0;text-align:center;color:var(--gold);font-weight:700}
-#ueben div{display:flex;gap:10px}#ueben button{flex:1}
+#ueben div{display:grid;grid-template-columns:1fr 1fr;gap:10px}#ueben h3{grid-column:1/-1;margin:10px 0 -4px;display:flex;justify-content:space-between}#ueben h3 span{color:var(--gold);letter-spacing:3px}#ueben h3 i{color:#3a4488}
 
 /* Rangliste */
 .platz{display:grid;grid-template-columns:76px 1fr 40px;gap:12px;align-items:center;min-height:44px}
@@ -47,7 +47,13 @@ section{margin-top:34px}#kalender{padding-bottom:110px}#kalender section{margin-
 .platz strong{font:700 26px/1 Titel,Georgia,serif;text-align:right}.klein{font-size:14px;color:var(--mut)}
 
 /* Rätsel */
-#raetsel{padding-bottom:0}#raetsel>ul{font-size:16px;line-height:1.4}
+#raetsel{padding-bottom:0}.lagetext{font-size:17px;line-height:1.4;margin-bottom:12px}.lagetext p{margin:0 0 4px;color:var(--mut)}.lagetext p:last-child{color:var(--ink);font-weight:700}
+/* Rückblick */
+.punkte{display:flex;gap:6px;margin:0 0 10px}.punkte span{flex:1;font-size:13px;line-height:1.2;color:var(--mut);border-top:4px solid var(--blau);padding-top:5px}.punkte .war{border-color:#7f8bd0}.punkte .da{border-color:var(--gold);color:var(--gold);font-weight:700}
+.frage .satz{line-height:1.4;margin-bottom:10px}.stich .satz{color:var(--ink);line-height:1.35;margin-top:4px}
+.zwei{display:flex;gap:8px}.zwei .haupt{flex:1}.hand .gelegt{opacity:.35}
+.lage.kommt{animation:legen .35s calc(var(--n)*.45s) both}@keyframes legen{from{opacity:0;transform:translate(-50%,-10%) scale(1.25)}}
+.lage.kommt.sieger .karte{border-radius:8%/5%;animation:glanz .3s 1.9s forwards}@keyframes glanz{to{box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold)}}
 .kopf{display:flex;align-items:center;gap:12px;margin-bottom:12px}.kopf span{margin-left:auto;color:var(--mut)}
 .tisch{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:360/318;margin:14px auto;max-width:460px;container-type:inline-size}
 .tisch .szene{position:absolute;inset:0;width:100%;height:100%}
@@ -81,12 +87,13 @@ dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog button{min
 dialog form{display:grid;gap:10px}dialog p{margin:0}dialog input{font:inherit;font-size:24px;text-align:center;min-height:54px;border:2px solid #b9a77d;border-radius:12px;background:#fff;color:var(--tinte);width:100%}#pin{letter-spacing:.5em}#e-link{font-size:16px}
 dialog button.haupt{background:var(--gold);color:#2a1a00}dialog button{min-height:52px}.falsch{color:var(--schlecht);font-weight:700}.falsch:empty{display:none}.warnung{color:var(--gold);font-weight:700}
 /* Frage: alles auf einen Blick. Der Tisch nimmt sich die Höhe, die übrig bleibt. */
-.frage{display:flex;flex-direction:column;min-height:100svh;padding-top:10px}.frage .kopf{margin-bottom:8px}.frage .kopf .leise{min-height:44px}.frage h2{margin-bottom:4px}.frage>ul{margin-bottom:8px}
+.frage{display:flex;flex-direction:column;min-height:100svh;padding-top:10px}.frage .kopf{margin-bottom:8px}.frage .kopf .leise{min-height:44px}.frage h2{margin-bottom:4px}.frage .lagetext{margin-bottom:8px}
 .platzhalter{flex:1 1 200px;min-height:200px;container-type:size;margin-bottom:8px;display:grid;place-items:center}.platzhalter .tisch{margin:0;width:min(100cqw,calc(100cqh*360/318));max-width:none}
 .verlauf{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;width:100%;border:0;border-radius:12px;background:var(--blau);padding:8px 10px;margin-bottom:8px;text-align:left}
 .verlauf small{display:block;font-size:13px;line-height:1.25;color:var(--mut)}.nun{flex:1 0 100%;display:flex;align-items:baseline;justify-content:space-between}.nun b{font:700 22px/1.15 Titel,Georgia,serif;color:var(--gold)}
 .alt{flex:0 1 auto}.alt span{display:flex;gap:2px;margin-top:3px}.alt i{width:22px;border-radius:3px;background:#fffaf0}.alt i svg{display:block;width:100%}.alt .sieger{outline:2px solid var(--gold)}
+#stiche .satz{display:none}#stiche .leise{width:100%}
 #stiche{background:var(--nacht);color:var(--ink);width:min(420px,calc(100vw - 24px));max-height:calc(100svh - 24px);padding:16px;border:1px solid #ffffff30}#stiche .stich{grid-template-columns:repeat(4,1fr);gap:8px}#stiche .stich div{display:block}#stiche .haupt{width:100%;margin-top:6px}
-@media(max-height:700px){#raetsel.frage>ul{font-size:15px;line-height:1.3}.platzhalter{flex-basis:150px;min-height:150px}.frage .hand button,.frage .hand.schau div{flex-basis:46px}.frage .schild{font-size:12px;padding:1px 6px}.verlauf{padding:5px 10px}.frage .leiste{padding-top:8px}.frage .hand,.frage .knoepfe{margin-bottom:8px}}
-@media(min-height:840px){.frage .kopf{margin-bottom:14px}.frage h2{font-size:28px;margin-bottom:8px}#raetsel.frage>ul{font-size:18px;margin-bottom:12px}.verlauf{padding:12px;margin-bottom:12px}.verlauf small{font-size:14px}.alt i{width:25px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(max-height:700px){.frage .lagetext,.frage .satz{font-size:15px;line-height:1.3}.platzhalter{flex-basis:150px;min-height:150px}.frage .hand button,.frage .hand.schau div{flex-basis:46px}.frage .schild{font-size:12px;padding:1px 6px}.verlauf{padding:5px 10px}.frage .leiste{padding-top:8px}.frage .hand,.frage .knoepfe{margin-bottom:8px}}
+@media(min-height:840px){.frage .kopf{margin-bottom:14px}.frage h2{font-size:28px;margin-bottom:8px}.frage .lagetext,.frage .satz{font-size:18px}.verlauf{padding:12px;margin-bottom:12px}.verlauf small{font-size:14px}.alt i{width:25px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.lage.kommt.sieger .karte{box-shadow:0 0 0 3px var(--gold)}}

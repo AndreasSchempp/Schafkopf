@@ -8,6 +8,7 @@ import { SPIELER, kartenName, ordneHand, prozent, seiten, sg, spielName } from '
 import { ansageName } from '../bots/src/ui/verdeckt.js';
 import { bild } from './bild.js';
 import { PAKET } from './raetsel.js';
+import { ansageText, stichText } from './rueckblick.js';
 import { FIGUR } from './figuren.js';
 import { aufgabe, frage, lage, titel } from './saetze.js';
 import * as speicher from './speicher.js';
@@ -97,7 +98,7 @@ function zeigeKalender() {
   $('stand').textContent = tage > 0 ? `${tage === 1 ? 'Morgen geht' : `Noch ${tage} Tage, dann geht`} das erste Türchen auf.`
     : frei ? `${frei === 1 ? 'Ein Türchen wartet' : `${frei} Türchen warten`} auf dich.` : h < tag(31) ? 'Alles gelöst, was offen ist. Morgen geht es weiter.' : 'Alle 31 Türchen sind offen. Danke fürs Mitspielen!';
   $('ich').textContent = ich ? `${ich} · wechseln` : 'Wer bist du?';
-  $('ueben').querySelector('div').innerHTML = [-1, -2].map((n) => `<button class="leise" data-nr="${n}">Probe ${-n}</button>`).join('');
+  $('ueben').querySelector('div').innerHTML = PROBEN.map(([name, ...l], i) => `<h3>${name[0].toUpperCase()}${name.slice(1)} <span aria-hidden="true">${'●'.repeat(i + 1)}<i>${'●'.repeat(3 - i)}</i></span></h3>${l.map((n) => `<button class="leise" data-nr="${n}">Probe ${-n}</button>`).join('')}`).join('');
   zeigeRang();
 }
 
@@ -154,14 +155,18 @@ function stelle(nr) {
   return { ...x, nr, sicht, darf: Object.keys(x.wahl), team: seiten(sicht) };
 }
 
+let schritt = null;          // Rückblick: 0 = Ansage, 1 = erster Stich ... null = die Frage
+
 function oeffne(nr) {
   r = stelle(nr);
   wahl = null;
+  schritt = r.kapitel === 'ansage' ? null : 0;
   zeige();
 }
 
 /** Die Rätsel sind nach Schwierigkeit geordnet. */
-const stufe = (nr) => (nr <= 10 ? 'mittel' : nr <= 21 ? 'schwer' : 'sehr schwer');
+const PROBEN = [['einfach', -1, -2], ['mittel', -3, -4], ['schwer', -5, -6], ['sehr schwer', -7, -8]];
+const stufe = (nr) => (nr < 0 ? PROBEN.find((z) => z.includes(nr))[0] : nr <= 10 ? 'mittel' : nr <= 21 ? 'schwer' : 'sehr schwer');
 
 function zeige() {
   $('kalender').hidden = !!r;
@@ -171,28 +176,29 @@ function zeige() {
   else {
     const a = r.nr > 0 ? meine()[r.nr] : r.geantwortet;
     $('raetsel').classList.toggle('frage', !a);
-    $('raetsel').innerHTML = `<div class="kopf"><button class="leise" id="zurueck">‹ Kalender</button><span>${r.nr > 0 ? `${r.nr}. Januar, ${stufe(r.nr)}` : `Probe ${-r.nr}`}</span></div>${a ? aufloesung(a) : raetselBild()}`;
+    $('raetsel').innerHTML = `<div class="kopf"><button class="leise" id="zurueck">‹ Kalender</button><span>${r.nr > 0 ? `${r.nr}. Januar, ${stufe(r.nr)}` : `Probe ${-r.nr}, ${stufe(r.nr)}`}</span></div>${a ? aufloesung(a) : schritt === null ? raetselBild() : rueckblick()}`;
   }
   scrollTo(0, 0);
 }
 
 const PLATZ = [[50, 81, 50, 95.5], [15, 66, 17, 49], [50, 57, 50, 41], [85, 66, 83, 49]];   // Karte x y, Schild x y in Prozent
 let stube = '';
-function tisch() {
+/** ohne Angabe die Lage bei der Frage, im Rückblick ein früherer Stich */
+function tisch({ stich = r.sicht.stich, frage = true, rufe = r.kapitel === 'ansage' } = {}) {
   stube ||= szene({ wer: () => SPIELER.slice(1).map((n) => FIGUR[n]), wand: LOOKS.silvester.wand }).replace(/viewBox="[^"]*" width="\d+" height="\d+"/, 'viewBox="0 46 360 318"');
-  const st = r.sicht.stich ?? { von: 0, karten: [] };
+  const st = stich ?? { von: 0, karten: [] };
   const da = Object.fromEntries(st.karten.map((k, i) => [(st.von + i) % 4, k]));
   return `<div class="tisch">${stube}${PLATZ.map(([x, y, sx, sy], p) => {
     const ort = (a, b) => `style="left:${a}%;top:${b}%"`;
-    const gesagt = r.kapitel === 'ansage' ? r.sicht.ansagen.filter((a) => a.platz === p).map((a) => (a.art === 'weiter' ? ': weiter' : `: ${spielName({ art: a.art })}`)).join('') : '';
-    const seite = r.kapitel === 'ansage' || r.team[p] === null || r.sicht.spiel.art === 'ramsch' ? '' : r.team[p] ? ' mit' : ' gegen';
-    const k = da[p] ? `<div class="lage" ${ort(x, y)} role="img" aria-label="${SPIELER[p]}: ${kartenName(da[p])}">${karte(da[p])}</div>` : p === 0 && istKarte() ? `<div class="lage frei" ${ort(x, y)}>?</div>` : '';
+    const gesagt = rufe ? r.sicht.ansagen.filter((a) => a.platz === p).slice(0, 1).map((a) => (a.art === 'weiter' ? ': weiter' : `: ${spielName({ art: a.art })}`)).join('') : '';
+    const seite = rufe || r.team[p] === null || r.sicht.spiel.art === 'ramsch' ? '' : r.team[p] ? ' mit' : ' gegen';
+    const k = da[p] ? `<div class="lage${stich && !frage ? ' kommt' : ''}${!frage && stich?.gewinner === p ? ' sieger' : ''}" style="left:${x}%;top:${y}%;--n:${(p - st.von + 4) % 4}" role="img" aria-label="${SPIELER[p]}: ${kartenName(da[p])}">${karte(da[p])}</div>` : p === 0 && frage && istKarte() ? `<div class="lage frei" ${ort(x, y)}>?</div>` : '';
     return `${k}<div class="schild${seite}" ${ort(sx, sy)}>${SPIELER[p]}${gesagt}</div>`;
   }).join('')}</div>`;
 }
 const istKarte = () => r.kapitel !== 'ansage' && r.kapitel !== 'stoss';
 
-const stiche = () => r.sicht.stiche.map((s, i) => `<div class="stich"><p><b>${i + 1}. Stich</b>, ${augen(s.karten)} Augen ${s.gewinner === 0 ? 'für dich' : `für ${SPIELER[s.gewinner]}`}</p>${s.karten.map((k, j) => { const p = (s.von + j) % 4; return `<div class="${p === s.gewinner ? 'sieger' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}${SPIELER[p]}</div>`; }).join('')}</div>`).join('');
+const stiche = () => r.sicht.stiche.map((s, i) => `<div class="stich"><p><b>${i + 1}. Stich</b>, ${augen(s.karten)} Augen ${s.gewinner === 0 ? 'für dich' : `für ${SPIELER[s.gewinner]}`}</p>${s.karten.map((k, j) => { const p = (s.von + j) % 4; return `<div class="${p === s.gewinner ? 'sieger' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}${SPIELER[p]}</div>`; }).join('')}<p class="satz">${stichText(s, r.sicht.spiel, r.sicht.spieler)}</p></div>`).join('');
 
 /** Über dem Tisch: der wievielte Stich läuft und was schon gefallen ist. Antippen zeigt groß, wer was gelegt hat. */
 function verlauf() {
@@ -201,10 +207,23 @@ function verlauf() {
   return `<button class="verlauf" id="zeigstiche" aria-label="Es läuft der ${l.length + 1}. Stich. Schon gefallene Stiche groß zeigen"><span class="nun"><b>${l.length + 1}. Stich</b><small>Schon gefallen: ${l.length} · groß zeigen ›</small></span>${l.map((s, i) => `<span class="alt"><small>${i + 1}. an ${s.gewinner === 0 ? 'dich' : SPIELER[s.gewinner]}</small><span>${s.karten.map((k, j) => `<i class="${(s.von + j) % 4 === s.gewinner ? 'sieger' : ''}">${kleineKarte(k)}</i>`).join('')}</span></span>`).join('')}</button>`;
 }
 
+/** Vor der Frage: Ansage und jeder gefallene Stich am Tisch, mit den Karten, die du damals noch hattest. */
+function rueckblick() {
+  const { stiche: alt, hand, spiel, stich, spieler } = r.sicht;
+  const s = schritt ? alt[schritt - 1] : null;
+  const meine = [...alt.slice(Math.max(0, schritt - 1)), ...(stich ? [stich] : [])].flatMap((x) => x.karten.filter((_, i) => (x.von + i) % 4 === 0));
+  const letzter = schritt === alt.length;
+  return `<p class="punkte" aria-label="Rückblick, Teil ${schritt + 1} von ${alt.length + 1}">${['Ansage', ...alt.map((_, i) => `${i + 1}. Stich`)].map((t, i) => `<span class="${i === schritt ? 'da' : i < schritt ? 'war' : ''}">${t}</span>`).join('')}</p>
+<h2>${s ? `${schritt}. Stich` : 'So ging es los'}</h2><p class="satz" role="status">${s ? stichText(s, spiel, spieler) : ansageText(r.sicht)}</p>
+<div class="platzhalter">${tisch({ stich: s, frage: false, rufe: !s })}</div>
+<div class="leiste"><div class="hand schau">${ordneHand([...hand, ...meine], spiel).map((k) => `<div class="${s?.karten.includes(k) ? 'gelegt' : ''}" role="img" aria-label="${kartenName(k)}">${karte(k)}</div>`).join('')}</div>
+<div class="zwei">${alt.length ? `<button class="leise" id="ruck">${schritt ? 'Zurück' : 'Zur Frage'}</button>` : ''}<button class="haupt" id="vor">${letzter ? (alt.length ? `Jetzt der ${alt.length + 1}. Stich` : 'Zur Frage') : `Weiter: ${schritt + 1}. Stich`}</button></div></div>`;
+}
+
 function raetselBild() {
   const h = ordneHand(r.sicht.hand, r.sicht.spiel);
   const knopf = (w, t) => `<button data-w="${w}" aria-pressed="${w === wahl}" class="${w === wahl ? 'an' : ''}">${t}</button>`;
-  return `<h2>${titel(r)}</h2><ul>${lage(r).map((s) => `<li>${s}</li>`).join('')}</ul>
+  return `<h2>${titel(r)}</h2><div class="lagetext">${lage(r).map((s) => `<p>${s}</p>`).join('')}</div>
 ${verlauf()}<div class="platzhalter">${tisch()}</div>
 <div class="leiste">${r.kapitel === 'ansage' ? `<div class="knoepfe">${r.darf.map((w) => knopf(w, ansageName(w))).join('')}</div>` : r.kapitel === 'stoss' ? `<div class="knoepfe">${knopf('stoss', 'Stoß')}${knopf('weiter', 'Kein Stoß')}</div>` : ''}
 ${istKarte() ? `<div class="hand">${h.map((k) => `<button data-w="${k}" aria-pressed="${k === wahl}" class="${k === wahl ? 'an' : ''}" aria-label="${kartenName(k)}"${r.darf.includes(k) ? '' : ' disabled'}>${karte(k)}</button>`).join('')}</div>` : `<div class="hand schau">${h.map((k) => `<div role="img" aria-label="${kartenName(k)}">${karte(k)}</div>`).join('')}</div>`}
@@ -258,8 +277,11 @@ document.addEventListener('click', async (ev) => {
     try { await speicher.vergiss(n); $('wer').querySelector('.falsch').textContent = `Erledigt. ${n} legt beim nächsten Anmelden eine neue PIN fest.`; b.remove(); } catch (e) { $('wer').querySelector('.falsch').textContent = panne(e); }
   }
   else if (b.dataset.zu) zeigeBereich(b.dataset.zu);
-  else if (b.id === 'zeigstiche') { $('stiche').innerHTML = `<h2>Schon gefallen</h2>${stiche()}<button class="haupt" id="zu">Zurück zum Rätsel</button>`; $('stiche').showModal(); }
+  else if (b.id === 'zeigstiche') { $('stiche').innerHTML = `<h2>Schon gefallen</h2>${stiche()}<button class="leise" id="nochmalsehen">Am Tisch nochmal ansehen</button><button class="haupt" id="zu">Zurück zum Rätsel</button>`; $('stiche').showModal(); $('stiche').scrollTop = 0; }
   else if (b.id === 'zu') $('stiche').close();
+  else if (b.id === 'nochmalsehen') { $('stiche').close(); schritt = 0; zeige(); }
+  else if (b.id === 'vor') { schritt = schritt < r.sicht.stiche.length ? schritt + 1 : null; zeige(); $('raetsel').querySelector('#vor, #zurueck').focus({ preventScroll: true }); }
+  else if (b.id === 'ruck') { schritt = schritt ? schritt - 1 : null; zeige(); }
   else if (b.id === 'zurueck' || b.id === 'heim') { r = null; zeige(); }
   else if (b.id === 'nochmal') oeffne(r.nr);
   else if (b.id === 'fertig' && wahl) {

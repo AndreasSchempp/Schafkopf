@@ -14,9 +14,6 @@ export function titel(r) {
   return `${spieler === 0 ? 'Du spielst' : `${SPIELER[spieler]} spielt`} ${spiel.art === 'sau' ? spielName(spiel).replace('Sauspiel', '') .trim() : ein(spiel)}`;
 }
 
-const trumpf = ({ art, farbe }) => (art === 'wenz' ? 'Trumpf sind nur die vier Unter.' : art === 'geier' ? 'Trumpf sind nur die vier Ober.'
-  : art === 'fwenz' ? `Trumpf sind die vier Unter und alle ${FN[farbe]}-Karten.` : `Trumpf sind alle Ober, alle Unter und ${art === 'solo' ? FN[farbe] : 'Herz'}.`);
-
 function lager(r) {
   const { spiel, spieler, stiche, stich, binPartei } = r.sicht;
   if (spiel.art === 'ramsch') return 'Alle haben gepasst. Jeder spielt für sich, und wer am Ende die meisten Augen hat, verliert.';
@@ -43,8 +40,8 @@ export function lage(r) {
   const nach = [1, 2, 3].slice(0, 3 - dran);
   const jetzt = !dran ? 'Du spielst aus.'
     : `${und(stich.karten.map((k, i) => `${SPIELER[(stich.von + i) % 4]} ${i ? 'legt' : 'spielt'} ${kartenName(k)}${i ? '' : ' aus'}`))}. ${nach.length ? `Nach dir ${nach.length === 1 ? 'kommt' : 'kommen'} noch ${namen(nach)}.` : 'Du legst als Letzter.'}`;
-  if (r.kapitel === 'stoss') return [lager(r), trumpf(spiel), dran ? `Im ersten Stich liegt schon: ${und(stich.karten.map((k, i) => `${kartenName(k)} von ${(stich.von + i) % 4 ? SPIELER[(stich.von + i) % 4] : 'dir'}`))}.` : `${SPIELER[vorhand]} ${vorhand === 0 ? 'spielst' : 'spielt'} aus, noch liegt nichts.`, 'Ein Stoß verdoppelt, egal wer gewinnt. Bisher hat niemand gestoßen.'];
-  return [lager(r), trumpf(spiel), jetzt];
+  if (r.kapitel === 'stoss') return [lager(r), dran ? `Im ersten Stich liegt schon: ${und(stich.karten.map((k, i) => `${kartenName(k)} von ${(stich.von + i) % 4 ? SPIELER[(stich.von + i) % 4] : 'dir'}`))}.` : `${SPIELER[vorhand]} ${vorhand === 0 ? 'spielst' : 'spielt'} aus, noch liegt nichts.`, 'Ein Stoß verdoppelt, egal wer gewinnt. Bisher hat niemand gestoßen.'];
+  return [lager(r), jetzt];
 }
 
 export function aufgabe(r) {
