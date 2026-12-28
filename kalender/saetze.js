@@ -9,7 +9,6 @@ const ein = (spiel) => `${spiel.art === 'solo' ? 'ein' : 'einen'} ${spielName(sp
 export function titel(r) {
   const { spiel, spieler } = r.sicht;
   if (r.kapitel === 'ansage') return 'Was sagst du an?';
-  if (r.kapitel === 'stoss') return 'Stoß oder kein Stoß?';
   if (spiel.art === 'ramsch') return 'Ramsch: bloß nicht verlieren';
   return `${spieler === 0 ? 'Du spielst' : `${SPIELER[spieler]} spielt`} ${spiel.art === 'sau' ? spielName(spiel).replace('Sauspiel', '') .trim() : ein(spiel)}`;
 }

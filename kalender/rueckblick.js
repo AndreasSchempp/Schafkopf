@@ -27,8 +27,8 @@ export function ansageText({ ansagen, spiel, spieler, vorhand }) {
   return `${am}${gepasst}${vorne}`;
 }
 
-/** Ein Stich als Satz: ausspielen, zugeben, stechen, drübergehen, abwerfen. */
-export function stichText({ von, karten, gewinner }, spiel, spieler) {
+/** Ein Stich in Teilen: { zeilen (je Karte eine), ergebnis, klar (wenn die gerufene Sau fällt) } */
+export function stichTeile({ von, karten, gewinner }, spiel, spieler) {
   const vor = gruppe(karten[0], spiel);
   const l = karten.map((k, i) => {
     const p = (von + i) % 4;
@@ -42,7 +42,12 @@ export function stichText({ von, karten, gewinner }, spiel, spieler) {
   });
   const i = spiel.art === 'sau' ? karten.indexOf(`${spiel.farbe}A`) : -1;
   const hat = (von + i) % 4;
-  const klar = i < 0 ? '' : ` Die gerufene Sau ist gefallen: ${spieler && hat ? `${wer(hat)} spielt mit ${wer(spieler)}` : `${wer(hat || spieler)} spielt mit dir`}.`;
+  const klar = i < 0 ? '' : `Die gerufene Sau ist gefallen: ${spieler && hat ? `${wer(hat)} spielt mit ${wer(spieler)}` : `${wer(hat || spieler)} spielt mit dir`}.`;
   const a = augen(karten);
-  return `${gross(und(l))}. Der Stich geht an ${gewinner ? SPIELER[gewinner] : 'dich'}, ${a ? `${a} Augen` : 'ohne Augen'}.${klar}`;
+  return { zeilen: l, ergebnis: `geht an ${gewinner ? SPIELER[gewinner] : 'dich'}, ${a ? `${a} Augen` : 'ohne Augen'}`, klar };
+}
+/** Derselbe Stich als Satz. */
+export function stichText(stich, spiel, spieler) {
+  const { zeilen, ergebnis, klar } = stichTeile(stich, spiel, spieler);
+  return `${gross(und(zeilen))}. Der Stich ${ergebnis}.${klar && ` ${klar}`}`;
 }
