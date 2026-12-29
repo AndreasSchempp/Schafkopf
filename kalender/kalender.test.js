@@ -1,11 +1,10 @@
 // Prüft die verpackten Rätsel, ohne eine Lösung zu verraten. Aufruf: node --test kalender/
-import { ansageText, stichText } from './rueckblick.js';
 import { SPIELER, kartenName } from '../bots/src/ui/text.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spiel } from '../bots/src/spiel.js';
 import { PAKET } from './raetsel.js';
-import { lage, titel } from './saetze.js';
+import { geschehen, rolle, titel } from './saetze.js';
 
 const auspacken = (v) => JSON.parse(Buffer.from(Buffer.from(v, 'base64').map((x, i) => x ^ ((i * 7 + 45) & 255))).toString());
 const ALLE = Object.entries(PAKET).map(([nr, v]) => [Number(nr), auspacken(v)]);
@@ -15,7 +14,7 @@ test('31 Türchen und 8 Proberätsel, keines doppelt', () => {
   assert.equal(new Set(ALLE.map(([, x]) => JSON.stringify([x.haende[0], x.zuege]))).size, 39);
 });
 
-test('Jede Lage lässt sich nachspielen, und genau die erlaubten Möglichkeiten stehen zur Wahl', () => {
+test('Jede Lage ist aus der ersten Runde, lässt sich nachspielen, und genau die erlaubten Möglichkeiten stehen zur Wahl', () => {
   for (const [nr, x] of ALLE) {
     const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: x.kapitel === 'stoss' } } });
     // Gefragt wird vor der ersten eigenen Karte; vorher hat noch niemand gestoßen, du auch nicht.
@@ -28,8 +27,18 @@ test('Jede Lage lässt sich nachspielen, und genau die erlaubten Möglichkeiten 
     if (x.kapitel === 'stoss') assert.deepEqual(wahl, o.map((a) => a.art).sort(), `Nr. ${nr}`);
     else if (x.kapitel === 'ansage') { const k = o.map((a) => (a.art === 'weiter' ? 'weiter' : a.spiel.art + a.spiel.farbe)); assert.ok(wahl.every((w) => k.includes(w)), `Nr. ${nr}`); }
     else assert.deepEqual(wahl, o.map((a) => a.karte).sort(), `Nr. ${nr}`);
-    const satz = [titel({ ...x, sicht: s.sicht(0) }), ...lage({ ...x, sicht: s.sicht(0) })].join(' ');
+    const sicht = s.sicht(0);
+    assert.ok(!sicht.stiche?.length, `Nr. ${nr}: nicht aus der ersten Runde`);
+    // Was über die Lage dasteht, ist vollständig: wer angesagt hat, jede Karte auf dem Tisch, wie es weitergeht.
+    const r = { ...x, sicht };
+    const { vorweg, nacheinander, jetzt } = geschehen(r);
+    const satz = [titel(r), rolle(r), ...vorweg, ...nacheinander, jetzt].join('. ');
     assert.ok(!/undefined|null|NaN|  /.test(satz), `Nr. ${nr}: ${satz}`);
+    for (const k of sicht.stich?.karten ?? []) assert.ok(satz.includes(kartenName(k)), `Nr. ${nr}: ${kartenName(k)} fehlt`);
+    if (x.kapitel === 'ansage') {
+      assert.ok(sicht.ansagen.length < 4, `Nr. ${nr}: du sagst schon zum zweiten Mal an`);
+      for (const a of sicht.ansagen) assert.ok(nacheinander.some((z) => z.startsWith(SPIELER[a.platz])), `Nr. ${nr}: Ansage fehlt`);
+    }
   }
 });
 
@@ -52,21 +61,5 @@ test('Richtig ist, was beim Zählen vorn liegt, mit klarem Abstand', () => {
     assert.ok(abstand >= (geld ? 3 : 0.05), `Nr. ${nr}: Abstand ${abstand}`);
     assert.ok(!/Resi|Xaver|Vroni/.test(warum), `Nr. ${nr}: fester Name statt {1}, {2}, {3}`);
     assert.ok(warum.length > 60 && !warum.includes('Platzhalter'), `Nr. ${nr}: Erklärung fehlt`);
-  }
-});
-
-test('Der Rückblick nennt jede gelegte Karte und den richtigen Gewinner', () => {
-  for (const [nr, x] of ALLE) {
-    if (x.kapitel === 'ansage') continue;
-    const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: false } } });
-    for (const [p, a] of x.zuege) s.zug(p, a);
-    const v = s.sicht(0);
-    assert.match(ansageText(v), /aus\.$/, `Nr. ${nr}`);
-    for (const t of v.stiche) {
-      const satz = stichText(t, v.spiel, v.spieler);
-      for (const k of t.karten) assert.ok(satz.includes(kartenName(k)), `Nr. ${nr}: ${kartenName(k)} fehlt`);
-      assert.ok(satz.includes(`geht an ${t.gewinner ? SPIELER[t.gewinner] : 'dich'}`), `Nr. ${nr}`);
-      assert.doesNotMatch(satz, /undefined|null/);
-    }
   }
 });

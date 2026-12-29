@@ -1,5 +1,5 @@
-// Sucht schwere Rätsel für den Kalender: Stellen, an denen die naheliegende Karte (die unser Regel-Bot legt) falsch ist.
-// Aufruf: node kalender/suchen.js Sekunden Ausgabedatei [Startzahl]. Die Funde NICHT ins öffentliche Repo legen, sie enthalten die Lösungen.
+// Sucht schwere Rätsel für den Kalender, alle aus der ersten Runde: Stellen, an denen die naheliegende Karte (die unser Regel-Bot legt) falsch ist.
+// Aufruf: node kalender/suchen.js Sekunden Ausgabedatei [Startzahl] [karten|dagegen|ansage|stoss]. Die Funde NICHT ins öffentliche Repo legen, sie enthalten die Lösungen.
 //
 // Jede Stelle muss mehrere Prüfungen bestehen: viele Kartenverteilungen, die zu den Ansagen passen; dasselbe noch einmal nur mit
 // Verteilungen, in denen die anderen auch genau so gelegt hätten; und der Löser mit offenen Karten.
@@ -71,8 +71,8 @@ function erlaubtSo(haende, lage, streng) {
   return true;
 }
 
-/** Karten in den ersten vier Stichen. Sauspiele sind häufig und werden darum seltener genommen. */
-function karten(start, melde) {
+/** Karten im ersten Stich, an jeder der vier Stellen. Sauspiele sind häufig und werden darum seltener genommen. ohneSolo: nur Sauspiel und Gegenspiel. */
+function karten(start, melde, ohneSolo = false) {
   const s = new Spiel({ start, geber: start % 4, regeln: REGELN });
   const zuege = [];
   const gesagt = [];
@@ -83,9 +83,9 @@ function karten(start, melde) {
     const o = s.optionen();
     const a = bot(x, o);
     if (x.phase === 'karte') {
-      if (x.stiche.length > 3) return;
+      if (x.stiche.length) return;
       const art = x.spiel.art;
-      if (o.length >= 3 && rnd() < (art === 'sau' ? 0.35 : art === 'ramsch' ? 0.3 : 1)) {
+      if (o.length >= 3 && (ohneSolo ? art === 'sau' || (art !== 'ramsch' && x.spieler !== p) : rnd() < (art === 'sau' ? 0.6 : 1))) {
         const lage = { geber: start % 4, zuege: kopie(zuege), platz: p, hand: [...x.hand], spiel: x.spiel, gesagt };
         const k = o.map((y) => y.karte);
         const w = pruefe(lage, k, a.karte, art);
@@ -203,12 +203,12 @@ function stoesse(start, melde) {
 
 if (process.send && process.argv[1]?.endsWith('kalender/suchen.js')) {
   process.on('disconnect', () => process.exit());
-  process.on('message', ({ nr, kerne, ende, start }) => {
+  process.on('message', ({ nr, kerne, ende, start, nur }) => {
     let gesehen = 0;
     const melde = (f) => process.send({ f });
     for (let i = start + nr; Date.now() < ende; i += kerne, gesehen++) {
-      const wahl = gesehen % 6;
-      (wahl === 5 ? ansagen : wahl === 4 ? stoesse : karten)(i, melde);
+      const wahl = nur ?? ['karten', 'karten', 'karten', 'karten', 'stoss', 'ansage'][gesehen % 6];
+      ({ karten, dagegen: (a, b) => karten(a, b, true), ansage: ansagen, stoss: stoesse })[wahl](i, melde);
     }
     process.send({ gesehen });
   });
@@ -221,7 +221,7 @@ if (process.send && process.argv[1]?.endsWith('kalender/suchen.js')) {
   await Promise.all(Array.from({ length: kerne }, (_, nr) => new Promise((ok) => {
     const k = fork(fileURLToPath(import.meta.url));
     k.on('message', (m) => { if (m.f) { funde.push(m.f); writeFileSync(datei, JSON.stringify(funde)); } else { gesehen += m.gesehen; k.kill(); ok(); } });
-    k.send({ nr, kerne, ende, start: Number(process.argv[4] ?? 20270101) });
+    k.send({ nr, kerne, ende, start: Number(process.argv[4] ?? 20270101), nur: process.argv[5] });
   })));
   const zahl = {};
   for (const f of funde) { const n = `${f.kapitel} ${f.spiel?.art ?? ''} ${f.stichNr ?? ''}`; zahl[n] = (zahl[n] ?? 0) + 1; }

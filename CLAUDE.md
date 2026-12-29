@@ -25,6 +25,7 @@ Ramsch und Durchmarsch, „Über Kreuz“, Strafen. Abrechnung je Runde: Saldo, 
 ## Schafkopf-Kalender (`kalender/`)
 
 - 31 Türchen für Januar 2027, Spieler Alex, Patrick, Thomas, Andi. Die Rätsel steigen von mittel (1 bis 10) über schwer (bis 21) bis sehr schwer. Je Rätsel zählt die erste Antwort, verpasste Türchen bleiben offen.
+- Alle Rätsel sind aus der ersten Runde (Wunsch von Andi): ansagen, Stoß geben oder eine Karte im ersten Stich. Der Test prüft das. Alles steht auf einer Seite, ohne Durchklicken und ohne Rollen.
 - `raetsel.js` ist verpackt. **Andi spielt selbst mit: Lösungen nie im Chat, in Commits oder in anderen Dateien nennen.**
 - Ablauf: `suchen.js` (Funde) → `nachzaehlen.js` (frisch gezählt) → Auswahl mit Erklärungen → `packen.js`. Zwischendateien enthalten Lösungen und gehören nicht ins Repo.
 - `baue.py ZIEL` legt die Vorschau samt Dateien aus `bots/` in einen Ordner. Tests: `node --test kalender/kalender.test.js`.

@@ -47,32 +47,23 @@ section{margin-top:34px}#kalender{padding-bottom:110px}#kalender section{margin-
 .platz strong{font:700 26px/1 Titel,Georgia,serif;text-align:right}.klein{font-size:14px;color:var(--mut)}
 
 /* Rätsel */
-#raetsel{padding-bottom:0}.lagetext{font-size:17px;line-height:1.4;margin-bottom:12px}.lagetext p{margin:0 0 4px;color:var(--mut)}.lagetext p:last-child{color:var(--ink);font-weight:700}
-/* Rückblick */
-.punkte{display:flex;gap:5px;margin:0 0 10px;padding:0;list-style:none}.punkte li{flex:1 1 auto;font-size:14px;line-height:1.2;color:var(--mut);border-top:6px solid #2b3678;padding-top:5px}.punkte .war{border-color:#7f8bd0}.punkte .da{border-color:var(--gold);color:var(--gold);font-weight:700}
-.frage .spiel{background:var(--papier);color:var(--tinte);border-radius:12px;padding:8px 14px 10px;margin-bottom:8px;text-align:center}
-/* Was passiert ist: Rahmen blinkt kurz, jede Zeile erscheint, wenn ihre Karte fällt */
-.was{border:3px solid var(--gold);border-radius:12px;padding:8px 12px;margin-bottom:8px;background:#17205c;animation:blinken .5s 2}@keyframes blinken{50%{box-shadow:0 0 0 5px #ffc84588}}
-.was h3{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 10px;margin:0 0 3px;font-size:18px;line-height:1.3;color:var(--gold)}.was h3 b{animation:da .3s 3.2s both}
-.was p{margin:0 -6px;padding:1px 6px;border-radius:6px;font-size:17px;line-height:1.32;animation:zeile .5s calc(var(--n)*.85s) both}.was .klar{color:var(--gold);font-weight:700}
-@keyframes da{from{opacity:0}}@keyframes zeile{from{opacity:0}}
-.frage .lagetext p:last-child{border:3px solid var(--gold);border-radius:12px;padding:7px 12px;background:#17205c;animation:blinken .5s 2}.frage.gewaehlt .lagetext p:last-child{animation:none}
-.zwei .haupt{line-height:1.15}.zwei small{display:block;font-size:14px;font-weight:600}
-.frage .satz{line-height:1.4;margin-bottom:10px}.stich .satz{color:var(--ink);line-height:1.35;margin-top:4px}
-.zwei{display:flex;gap:8px}.zwei .haupt{flex:1}.hand .gelegt{opacity:.35}
-.lage.kommt{animation:legen .5s calc(var(--n)*.85s) both}@keyframes legen{from{opacity:0;transform:translate(-50%,-10%) scale(1.25)}}
-.lage.kommt.sieger .karte{border-radius:8%/5%;animation:glanz .3s 3.2s forwards}@keyframes glanz{to{box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold)}}
+#raetsel{padding-bottom:0}
+.spiel{background:var(--papier);color:var(--tinte);border-radius:12px;padding:8px 14px 10px;margin-bottom:8px;text-align:center}.spiel small{display:block;font:600 16px/1.25 Lauf,system-ui,sans-serif;margin-top:3px}
+/* Was bisher geschah. Bei der Frage blinkt der Rahmen kurz, und jede Zeile erscheint zusammen mit ihrer Karte am Tisch. */
+.was{border:3px solid var(--gold);border-radius:12px;padding:8px 12px;margin-bottom:8px;background:#17205c}
+.was p{margin:0;font-size:17px;line-height:1.35}.was .jetzt{color:var(--gold);font-weight:700}
+.frage .was{animation:blinken .5s 2}@keyframes blinken{50%{box-shadow:0 0 0 5px #ffc84588}}
+.frage .was p,.frage .schild span{animation:da .5s calc(var(--n)*.85s) both}@keyframes da{from{opacity:0}}
+.frage .lage{animation:legen .5s calc(var(--n)*.85s) both}.frage .lage.frei{animation:none}@keyframes legen{from{opacity:0;transform:translate(-50%,-10%) scale(1.25)}}
+.frage.gewaehlt :is(.was,.was p,.schild span,.lage){animation:none}
 .kopf{display:flex;align-items:center;gap:12px;margin-bottom:12px}.kopf span{margin-left:auto;color:var(--mut)}
 .tisch{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:360/318;margin:14px auto;max-width:460px;container-type:inline-size}
 .tisch .szene{position:absolute;inset:0;width:100%;height:100%}
 .schild{position:absolute;transform:translate(-50%,-50%);background:#1c1230e0;border-radius:10px;padding:2px 9px;font-size:14px;font-weight:700;white-space:nowrap;border:2px solid #0000}
+@container (max-width:310px){.schild{font-size:12px;padding:1px 6px}}
 .schild.mit{border-color:#6bb8ff}.schild.gegen{border-color:#ff7b70}
 .lage{position:absolute;width:13.6cqw;transform:translate(-50%,-50%)}.karte{display:block;width:100%;height:auto;border-radius:8%/5%;box-shadow:0 2px 5px #0007}
 .lage.frei{aspect-ratio:5/8;border:2px dashed #fff9;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff}
-.stich{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:var(--blau);border-radius:12px;padding:8px 10px 10px;margin-bottom:8px}
-.stich p{grid-column:1/-1;margin:0;font-size:15px;color:var(--mut)}.stich p b{color:var(--ink)}
-.stich div{text-align:center;font-size:14px;color:var(--mut)}.stich .karte{max-width:50px;margin:2px auto 0}.stich .sieger{color:var(--gold);font-weight:700}
-.stich .sieger .karte{outline:3px solid var(--gold)}
 .leiste{position:sticky;bottom:0;z-index:3;background:var(--nacht);margin:0 -16px;padding:12px 10px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 24px #0008}
 .hand{display:flex;justify-content:center;gap:3px;margin-bottom:10px}.hand button{flex:0 1 68px;border:0;padding:0;background:none;border-radius:6px;transition:transform .15s}
 .hand button:disabled{opacity:.42;cursor:default}.hand .an{transform:translateY(-12px)}.hand .an .karte{outline:4px solid var(--gold)}
@@ -95,13 +86,8 @@ dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px}dialog button{min
 dialog form{display:grid;gap:10px}dialog p{margin:0}dialog input{font:inherit;font-size:24px;text-align:center;min-height:54px;border:2px solid #b9a77d;border-radius:12px;background:#fff;color:var(--tinte);width:100%}#pin{letter-spacing:.5em}#e-link{font-size:16px}
 dialog button.haupt{background:var(--gold);color:#2a1a00}dialog button{min-height:52px}.falsch{color:var(--schlecht);font-weight:700}.falsch:empty{display:none}.warnung{color:var(--gold);font-weight:700}
 /* Frage: alles auf einen Blick. Der Tisch nimmt sich die Höhe, die übrig bleibt. */
-.frage{display:flex;flex-direction:column;min-height:100svh;padding-top:10px}.frage .kopf{margin-bottom:8px}.frage .kopf .leise{min-height:44px}.frage h2{margin-bottom:4px}.frage .lagetext{margin-bottom:8px}
+.frage{display:flex;flex-direction:column;min-height:100svh;padding-top:10px}.frage .kopf{margin-bottom:8px}.frage .kopf .leise{min-height:44px}
 .platzhalter{flex:1 1 200px;min-height:200px;container-type:size;margin-bottom:8px;display:grid;place-items:center}.platzhalter .tisch{margin:0;width:min(100cqw,calc(100cqh*360/318));max-width:none}
-.verlauf{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;width:100%;border:0;border-radius:12px;background:var(--blau);padding:8px 10px;margin-bottom:8px;text-align:left}
-.verlauf small{display:block;font-size:13px;line-height:1.25;color:var(--mut)}.nun{flex:1 0 100%;display:flex;align-items:baseline;justify-content:space-between}.nun b{font:700 22px/1.15 Titel,Georgia,serif;color:var(--gold)}
-.alt{flex:0 1 auto}.alt span{display:flex;gap:2px;margin-top:3px}.alt i{width:22px;border-radius:3px;background:#fffaf0}.alt i svg{display:block;width:100%}.alt .sieger{outline:2px solid var(--gold)}
-#stiche .satz{display:none}#stiche .leise{width:100%}
-#stiche{background:var(--nacht);color:var(--ink);width:min(420px,calc(100vw - 24px));max-height:calc(100svh - 24px);padding:16px;border:1px solid #ffffff30}#stiche .stich{grid-template-columns:repeat(4,1fr);gap:8px}#stiche .stich div{display:block}#stiche .haupt{width:100%;margin-top:6px}
-@media(max-height:700px){.frage .lagetext,.frage .satz{font-size:15px;line-height:1.3}.was{padding:5px 10px}.was p,.frage .lagetext p{font-size:15px;line-height:1.28}.was h3{font-size:16px}.frage .spiel{font-size:20px;padding:4px 10px 6px;margin-bottom:6px}.punkte{margin-bottom:6px}.punkte li{font-size:13px;padding-top:2px}.frage .kopf{margin-bottom:6px}.frage .lagetext p:last-child{padding:4px 10px;border-width:2px}.was{border-width:2px;margin-bottom:6px}.platzhalter{flex-basis:150px;min-height:150px}.frage .hand button,.frage .hand.schau div{flex-basis:46px}.frage .schild{font-size:12px;padding:1px 6px}.verlauf{padding:5px 10px}.frage .leiste{padding-top:8px}.frage .hand,.frage .knoepfe{margin-bottom:8px}}
-@media(min-height:840px){.frage .kopf{margin-bottom:14px}.frage h2{font-size:28px;margin-bottom:8px}.frage .lagetext,.frage .satz{font-size:18px}.verlauf{padding:12px;margin-bottom:12px}.verlauf small{font-size:14px}.alt i{width:25px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.lage.kommt.sieger .karte{box-shadow:0 0 0 3px var(--gold)}}
+@media(max-height:700px){.was{border-width:2px;padding:5px 10px;margin-bottom:6px}.was p{font-size:15px;line-height:1.3}.frage .spiel{font-size:20px;padding:4px 10px 6px;margin-bottom:6px}.frage .spiel small{font-size:14px;margin-top:1px}.frage .kopf{margin-bottom:6px}.platzhalter{flex-basis:150px;min-height:150px}.frage .hand button,.frage .hand.schau div{flex-basis:46px}.frage .schild{font-size:12px;padding:1px 6px}.frage .leiste{padding-top:8px}.frage .hand,.frage .knoepfe{margin-bottom:8px}}
+@media(min-height:840px){.frage .kopf{margin-bottom:14px}.frage h2{font-size:28px;margin-bottom:12px}.spiel small,.was p{font-size:18px}.was{padding:12px 14px;margin-bottom:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -1,5 +1,4 @@
 // Der Kalender: 31 Türchen, dahinter je ein Rätsel mit genau einem Versuch, darunter die Rangliste.
-import { augen } from '../bots/src/karten.js';
 import { Spiel } from '../bots/src/spiel.js';
 import { karte, kleineKarte, symbole } from '../bots/src/ui/kartenbild.js';
 import { LOOKS } from '../bots/src/ui/looks.js';
@@ -8,9 +7,8 @@ import { SPIELER, kartenName, ordneHand, prozent, seiten, sg, spielName } from '
 import { ansageName } from '../bots/src/ui/verdeckt.js';
 import { bild } from './bild.js';
 import { PAKET } from './raetsel.js';
-import { ansageText, stichTeile, stichText } from './rueckblick.js';
 import { FIGUR } from './figuren.js';
-import { aufgabe, frage, lage, titel } from './saetze.js';
+import { aufgabe, frage, geschehen, rolle, titel } from './saetze.js';
 import * as speicher from './speicher.js';
 
 const $ = (i) => document.getElementById(i);
@@ -148,19 +146,16 @@ function stelle(nr) {
   const x = auspacken(nr);
   const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: x.kapitel === 'stoss' } } });
   // Gefragt wird vor der ersten eigenen Karte; vorher hat noch niemand gestoßen, du auch nicht.
-    const weiter = (bisDu) => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && !(bisDu && s.amZug === 0)) s.zug(s.amZug, { art: 'weiter' }); };
+  const weiter = (bisDu) => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && !(bisDu && s.amZug === 0)) s.zug(s.amZug, { art: 'weiter' }); };
   for (const [p, a] of x.zuege) { weiter(); s.zug(p, a); }
   weiter(true);
   const sicht = s.sicht(0);
   return { ...x, nr, sicht, darf: Object.keys(x.wahl), team: seiten(sicht) };
 }
 
-let schritt = null;          // Rückblick: 0 = Ansage, 1 = erster Stich ... null = die Frage
-
 function oeffne(nr) {
   r = stelle(nr);
   wahl = null;
-  schritt = r.kapitel === 'ansage' ? null : 0;
   zeige();
 }
 
@@ -177,59 +172,44 @@ function zeige() {
     const a = r.nr > 0 ? meine()[r.nr] : r.geantwortet;
     $('raetsel').classList.toggle('frage', !a);
     $('raetsel').classList.remove('gewaehlt');
-    $('raetsel').innerHTML = `<div class="kopf"><button class="leise" id="zurueck">‹ Kalender</button><span>${r.nr > 0 ? `${r.nr}. Januar, ${stufe(r.nr)}` : `Probe ${-r.nr}, ${stufe(r.nr)}`}</span></div>${a ? aufloesung(a) : schritt === null ? raetselBild() : rueckblick()}`;
+    $('raetsel').innerHTML = `<div class="kopf"><button class="leise" id="zurueck">‹ Kalender</button><span>${r.nr > 0 ? `${r.nr}. Januar, ${stufe(r.nr)}` : `Probe ${-r.nr}, ${stufe(r.nr)}`}</span></div>${a ? aufloesung(a) : raetselBild()}`;
   }
   scrollTo(0, 0);
 }
 
 const PLATZ = [[50, 81, 50, 95.5], [15, 66, 17, 49], [50, 57, 50, 41], [85, 66, 83, 49]];   // Karte x y, Schild x y in Prozent
 let stube = '';
-/** ohne Angabe die Lage bei der Frage, im Rückblick ein früherer Stich */
-function tisch({ stich = r.sicht.stich, frage = true, rufe = r.kapitel === 'ansage' } = {}) {
+/** Der Tisch vor deiner Karte. --n sagt, als wievielte Zeile die Karte oder Ansage im Rahmen erscheint, damit beides zusammenpasst. */
+function tisch() {
   stube ||= szene({ wer: () => SPIELER.slice(1).map((n) => FIGUR[n]), wand: LOOKS.silvester.wand }).replace(/viewBox="[^"]*" width="\d+" height="\d+"/, 'viewBox="0 46 360 318"');
-  const st = stich ?? { von: 0, karten: [] };
-  const da = Object.fromEntries(st.karten.map((k, i) => [(st.von + i) % 4, k]));
+  const { ansagen, spiel } = r.sicht;
+  const st = r.sicht.stich ?? { von: 0, karten: [] };
+  const vorweg = geschehen(r).vorweg.length;
   return `<div class="tisch">${stube}${PLATZ.map(([x, y, sx, sy], p) => {
-    const ort = (a, b) => `style="left:${a}%;top:${b}%"`;
-    const gesagt = rufe ? r.sicht.ansagen.filter((a) => a.platz === p).slice(0, 1).map((a) => (a.art === 'weiter' ? ': weiter' : `: ${spielName({ art: a.art })}`)).join('') : '';
-    const seite = rufe || r.team[p] === null || r.sicht.spiel.art === 'ramsch' ? '' : r.team[p] ? ' mit' : ' gegen';
-    const k = da[p] ? `<div class="lage${stich && !frage ? ' kommt' : ''}${!frage && stich?.gewinner === p ? ' sieger' : ''}" style="left:${x}%;top:${y}%;--n:${(p - st.von + 4) % 4}" role="img" aria-label="${SPIELER[p]}: ${kartenName(da[p])}">${karte(da[p])}</div>` : p === 0 && frage && istKarte() ? `<div class="lage frei" ${ort(x, y)}>?</div>` : '';
-    return `${k}<div class="schild${seite}" ${ort(sx, sy)}>${SPIELER[p]}${gesagt}</div>`;
+    const ort = (a, b) => `left:${a}%;top:${b}%`;
+    const i = ansagen.findIndex((a) => a.platz === p);
+    const gesagt = r.kapitel === 'ansage' && i >= 0 ? `<span style="--n:${vorweg + i}">: ${ansagen[i].art === 'weiter' ? 'weiter' : spielName({ art: ansagen[i].art })}</span>` : '';
+    const seite = r.kapitel === 'ansage' || r.team[p] === null || spiel.art === 'ramsch' ? '' : r.team[p] ? ' mit' : ' gegen';
+    const j = (p - st.von + 4) % 4;
+    const k = st.karten[j];
+    const lage = k ? `<div class="lage" style="${ort(x, y)};--n:${vorweg + j}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}</div>` : p === 0 && istKarte() ? `<div class="lage frei" style="${ort(x, y)}">?</div>` : '';
+    return `${lage}<div class="schild${seite}" style="${ort(sx, sy)}">${SPIELER[p]}${gesagt}</div>`;
   }).join('')}</div>`;
 }
 const istKarte = () => r.kapitel !== 'ansage' && r.kapitel !== 'stoss';
 
-const stiche = () => r.sicht.stiche.map((s, i) => `<div class="stich"><p><b>${i + 1}. Stich</b>, ${augen(s.karten)} Augen ${s.gewinner === 0 ? 'für dich' : `für ${SPIELER[s.gewinner]}`}</p>${s.karten.map((k, j) => { const p = (s.von + j) % 4; return `<div class="${p === s.gewinner ? 'sieger' : ''}" role="img" aria-label="${SPIELER[p]}: ${kartenName(k)}">${karte(k)}${SPIELER[p]}</div>`; }).join('')}<p class="satz">${stichText(s, r.sicht.spiel, r.sicht.spieler)}</p></div>`).join('');
-
-/** Über dem Tisch: der wievielte Stich läuft und was schon gefallen ist. Antippen zeigt groß, wer was gelegt hat. */
-function verlauf() {
-  const l = r.sicht.stiche ?? [];
-  if (r.kapitel === 'ansage' || !l.length) return '';
-  return `<button class="verlauf" id="zeigstiche" aria-label="Es läuft der ${l.length + 1}. Stich. Schon gefallene Stiche groß zeigen"><span class="nun"><b>${l.length + 1}. Stich</b><small>Schon gefallen: ${l.length} · groß zeigen ›</small></span>${l.map((s, i) => `<span class="alt"><small>${i + 1}. an ${s.gewinner === 0 ? 'dich' : SPIELER[s.gewinner]}</small><span>${s.karten.map((k, j) => `<i class="${(s.von + j) % 4 === s.gewinner ? 'sieger' : ''}">${kleineKarte(k)}</i>`).join('')}</span></span>`).join('')}</button>`;
-}
-
-/** Vor der Frage: Ansage und jeder gefallene Stich am Tisch, mit den Karten, die du damals noch hattest. */
-function rueckblick() {
-  const { stiche: alt, hand, spiel, stich, spieler } = r.sicht;
-  const s = schritt ? alt[schritt - 1] : null;
-  const meine = [...alt.slice(Math.max(0, schritt - 1)), ...(stich ? [stich] : [])].flatMap((x) => x.karten.filter((_, i) => (x.von + i) % 4 === 0));
-  const noch = alt.length + 1 - schritt;                 // so oft tippen bis zur Frage
-  const t = s && stichTeile(s, spiel, spieler);
-  const zeile = (z, n, klasse = '') => `<p class="${klasse}" style="--n:${n}">${z[0].toUpperCase()}${z.slice(1)}</p>`;
-  const was = s ? `<h3>${schritt}. Stich<b>${t.ergebnis}</b></h3>${t.zeilen.map((z, n) => zeile(z, n)).join('')}${t.klar && zeile(t.klar, 4, 'klar')}`
-    : `<h3>Die Ansage</h3>${ansageText(r.sicht).split(/(?<=\D\.) /).map((z, n) => zeile(z, n)).join('')}`;
-  return `<ol class="punkte" aria-label="Schritt ${schritt + 1} von ${alt.length + 2}, am Ende kommt die Frage">${['Ansage', ...alt.map((_, n) => `${n + 1}. Stich`), 'Frage'].map((x, n) => `<li class="${n === schritt ? 'da' : n < schritt ? 'war' : ''}">${x}</li>`).join('')}</ol>
-<h2 class="spiel">${titel(r)}</h2><div class="was" role="status">${was}</div>
-<div class="platzhalter">${tisch({ stich: s, frage: false, rufe: !s })}</div>
-<div class="leiste"><div class="hand schau">${ordneHand([...hand, ...meine], spiel).map((k) => `<div class="${s?.karten.includes(k) ? 'gelegt' : ''}" role="img" aria-label="${kartenName(k)}">${karte(k)}</div>`).join('')}</div>
-<div class="zwei">${alt.length ? `<button class="leise" id="ruck">${schritt ? 'Zurück' : 'Überspringen'}</button>` : ''}<button class="haupt" id="vor">${noch > 1 ? `Weiter<small>noch ${noch}-mal bis zur Frage</small>` : 'Zur Frage'}</button></div></div>`;
+/** Was gespielt wird und was bisher geschah. Die Zeilen erscheinen nacheinander, zusammen mit den Karten am Tisch. */
+function bisher() {
+  const { vorweg, nacheinander, jetzt } = geschehen(r);
+  const seite = rolle(r);
+  return `<h2 class="spiel">${titel(r)}${seite && `<small>${seite}</small>`}</h2>
+<div class="was" role="status">${[...vorweg, ...nacheinander].map((z, n) => `<p style="--n:${n}">${z[0].toUpperCase()}${z.slice(1)}</p>`).join('')}<p class="jetzt" style="--n:${vorweg.length + nacheinander.length}">${jetzt}</p></div>`;
 }
 
 function raetselBild() {
   const h = ordneHand(r.sicht.hand, r.sicht.spiel);
   const knopf = (w, t) => `<button data-w="${w}" aria-pressed="${w === wahl}" class="${w === wahl ? 'an' : ''}">${t}</button>`;
-  return `<h2 class="${r.kapitel === 'ansage' ? '' : 'spiel'}">${titel(r)}</h2><div class="lagetext">${lage(r).map((s) => `<p>${s}</p>`).join('')}</div>
-${verlauf()}<div class="platzhalter">${tisch()}</div>
+  return `${bisher()}<div class="platzhalter">${tisch()}</div>
 <div class="leiste">${r.kapitel === 'ansage' ? `<div class="knoepfe">${r.darf.map((w) => knopf(w, ansageName(w))).join('')}</div>` : r.kapitel === 'stoss' ? `<div class="knoepfe">${knopf('stoss', 'Stoß')}${knopf('weiter', 'Kein Stoß')}</div>` : ''}
 ${istKarte() ? `<div class="hand">${h.map((k) => `<button data-w="${k}" aria-pressed="${k === wahl}" class="${k === wahl ? 'an' : ''}" aria-label="${kartenName(k)}"${r.darf.includes(k) ? '' : ' disabled'}>${karte(k)}</button>`).join('')}</div>` : `<div class="hand schau">${h.map((k) => `<div role="img" aria-label="${kartenName(k)}">${karte(k)}</div>`).join('')}</div>`}
 <button class="haupt" id="fertig"${wahl ? '' : ' disabled'}>${wahl ? frage(r, wahl) : aufgabe(r)}</button></div>`;
@@ -246,13 +226,13 @@ function aufloesung(a) {
   const zahl = (w) => (geld ? `${sg(wert(w))} Cent` : prozent(wert(w)));
   const max = Math.max(...liste.map((w) => Math.abs(wert(w)))) || 1;
   const zeile = (w) => `<div class="wahl${geld ? ' ohne' : ''}${r.gut.includes(w) ? ' gut' : ''}">${geld ? '' : `<span class="mk">${kleineKarte(w)}</span>`}<span>${wahlName(w)}${w === a.wahl ? '<small>deine Wahl</small>' : ''}${geld ? '' : `<span class="bahn" style="display:block"><i style="width:${(100 * wert(w)) / max}%"></i></span>`}</span><strong>${zahl(w)}</strong></div>`;
-  const weg = (r.sicht.stiche ?? []).flatMap((s) => s.karten).concat(r.sicht.stich?.karten ?? []);
+  const weg = r.sicht.stich?.karten ?? [];
   const was = geld ? 'So viel bringt es im Schnitt:' : r.kapitel === 'ramsch' ? 'So oft verlierst du den Ramsch damit nicht:' : `So oft ${allein() ? 'gewinnst du' : 'gewinnt deine Seite'} damit:`;
   return `<div class="urteil${a.ok ? ' ok' : ''}"><h2>${a.ok ? 'Richtig!' : 'Leider daneben'}</h2><p>${a.ok ? `${wahlName(a.wahl)}: ${zahl(a.wahl)}` : `Besser: <b>${r.gut.map(wahlName).join(' oder ')}</b>. Das sind ${zahl(liste[0])} statt ${zahl(a.wahl)}.`}</p></div>
 <h2>Warum?</h2><p>${mitNamen(r.warum)}</p>
 <h2>Alles im Vergleich</h2><p>${was}</p>${liste.map(zeile).join('')}
 <section><h2>So könnten die Karten liegen</h2><p>Ein Beispiel von vielen, das zu allem passt.${weg.length ? ' Blass ist, was schon gefallen war.' : ''}</p>${r.haende.map((h, p) => `<div class="rest"><b>${SPIELER[p]}</b><div class="mini">${ordneHand(h, r.sicht.spiel).map((k) => `<span class="${weg.includes(k) ? 'weg' : ''}" role="img" aria-label="${kartenName(k)}">${kleineKarte(k)}</span>`).join('')}</div></div>`).join('')}</section>
-<section><h2>Die Lage nochmal</h2>${tisch()}${stiche()}</section>
+<section><h2>Die Lage nochmal</h2>${bisher()}${tisch()}</section>
 <p class="klein">Gezählt über ${r.runden.toLocaleString('de-DE')} Kartenverteilungen, die zu allem passen, was du wissen konntest. Zu Ende gespielt haben unsere Bots, jeder nur mit seinen eigenen Karten.</p>
 <div class="ende">${r.nr < 0 ? '<button class="leise" id="nochmal">Nochmal versuchen</button>' : ''}<button class="haupt" id="heim">Zum Kalender</button></div>`;
 }
@@ -283,11 +263,6 @@ document.addEventListener('click', async (ev) => {
     try { await speicher.vergiss(n); $('wer').querySelector('.falsch').textContent = `Erledigt. ${n} legt beim nächsten Anmelden eine neue PIN fest.`; b.remove(); } catch (e) { $('wer').querySelector('.falsch').textContent = panne(e); }
   }
   else if (b.dataset.zu) zeigeBereich(b.dataset.zu);
-  else if (b.id === 'zeigstiche') { $('stiche').innerHTML = `<h2>Schon gefallen</h2>${stiche()}<button class="leise" id="nochmalsehen">Am Tisch nochmal ansehen</button><button class="haupt" id="zu">Zurück zum Rätsel</button>`; $('stiche').showModal(); $('stiche').scrollTop = 0; }
-  else if (b.id === 'zu') $('stiche').close();
-  else if (b.id === 'nochmalsehen') { $('stiche').close(); schritt = 0; zeige(); }
-  else if (b.id === 'vor') { schritt = schritt < r.sicht.stiche.length ? schritt + 1 : null; zeige(); $('raetsel').querySelector('#vor, #zurueck').focus({ preventScroll: true }); }
-  else if (b.id === 'ruck') { schritt = schritt ? schritt - 1 : null; zeige(); }
   else if (b.id === 'zurueck' || b.id === 'heim') { r = null; zeige(); }
   else if (b.id === 'nochmal') oeffne(r.nr);
   else if (b.id === 'fertig' && wahl) {
