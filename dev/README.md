@@ -16,6 +16,7 @@ Firestore (Projekt „Schafkopf-Liste“, Bereich `rooms/<Raumcode>/`).
 | `index.html` | **ausgelieferte Online-Version** (wird von `build.py --release` erzeugt, nie von Hand ändern) |
 | `sw.js` | Service Worker; Cache-Name wird bei jedem Release hochgezählt |
 | `firestore.rules` | Sicherheitsregeln, von Hand in die Firebase-Konsole kopieren |
+| `erklaert/` | Präsentation: wie die App entstand und funktioniert (eigene Seite, unabhängig vom Build) |
 
 ## Einrichten
 

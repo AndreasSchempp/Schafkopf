@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Schafkopf-Tabelle erklärt</title>
+<meta name="claude:search" content="Präsentation auf Deutsch: wie eine Schafkopf-Abrechnungs-App mit KI entstand und technisch funktioniert. Folien zum Wischen mit einblendbaren Details, Technik-Ebene mit übersetztem Code, Live-Demos, erklärten Fachbegriffen, und drei Längen. Filzgrün mit Senfgelb.">
+<meta name="robots" content="noindex"><link rel="icon" href="../icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Barlow+Condensed:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a12);--ink:light-dark(#13261b,#eaf3ec);--feld:light-dark(#14472d,#113a25);--fink:#f3fbf5;--akz:light-dark(#e0a100,#f2bd2c);--akzink:#1a1400;--linie:light-dark(#b9cfc0,#3b5747);--fl:light-dark(#e6f1e9,#173023);--titel:"Barlow Condensed",Impact,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}html{font-size:clamp(16px,1.2vw + .4vh,27px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+#deck{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}#deck::-webkit-scrollbar{display:none}
+.f{position:relative;flex:0 0 100%;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:clamp(20px,4vh,56px) max(18px,calc((100% - 66rem)/2)) 40px}
+.f[hidden]{display:none}.g{background:var(--feld);color:var(--fink);--fl:#ffffff1f;--linie:#ffffff59}
+h1,h2,h3{font-family:var(--titel);line-height:1.06;margin:0 0 .45em;text-wrap:balance}h1{font-size:clamp(38px,3.3rem,84px)}h2{font-size:clamp(31px,2.45rem,64px)}h3{font-size:1.3rem;margin-top:1em}
+p,ul,ol{margin:0 0 .9em;max-width:64ch}li{margin:.3em 0}a{color:inherit}ul,ol{padding-left:1.3em}
+code{font:.87em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}.lead{font-size:1.15rem}.kl{font-size:max(14px,.82rem);opacity:.85}
+.zwei{display:grid;gap:18px 3rem;align-items:center;margin-bottom:14px}@media(min-width:820px){.zwei{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}}
+button{font:600 max(16px,.9rem) Figtree,system-ui,sans-serif;min-height:44px;padding:.35em 1em;border-radius:8px;border:1.5px solid currentColor;background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true],.pri{background:var(--akz);border-color:var(--akz);color:var(--akzink)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--akz);outline-offset:2px}.reihe{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.w{all:unset;cursor:pointer;border-bottom:2px dotted var(--akz)}.w:focus-visible{outline:3px solid var(--akz)}
+.tief{margin:0 0 12px;scroll-margin-top:12px}.tief>summary{display:flex;align-items:center;gap:.6em;cursor:pointer;min-height:48px;padding:.4em 1em;border:1.5px solid var(--linie);border-radius:10px;font-weight:600;list-style:none}
+.tief>summary::-webkit-details-marker{display:none}.tief>summary::before{content:"+";font:700 1.5rem/1 var(--titel);color:var(--akz);width:.7em}.tief[open]>summary::before{content:"–"}.tief[open]>summary{margin-bottom:14px}
+.tief>div{padding:0 4px 6px}
+.code{margin:0 0 18px;border-radius:10px;overflow:hidden;background:#12161c;color:#e9eef5}.code>p{margin:0;padding:9px 14px;font-size:max(13px,.76rem);color:#a9b6c6;max-width:none}
+.code div{padding:10px 14px;border-top:1px solid #2c3541}.code pre{margin:0;font:max(14px,.8rem)/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#ffd479}.code span{display:block;font-size:max(15px,.85rem)}
+@media(min-width:820px){.code div{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}}
+.kasten{background:var(--fl);border-radius:12px;padding:14px 16px;margin:0 0 12px}.kasten h3{margin:0 0 .3em}.kasten>:last-child{margin-bottom:0}
+.drei{display:grid;gap:12px;margin-bottom:14px}.drei>.kasten{margin:0}@media(min-width:700px){.drei{grid-template-columns:repeat(3,minmax(0,1fr))}}
+svg{width:100%;height:auto;display:block;max-height:62vh}svg text{font:14px Figtree,system-ui,sans-serif;fill:currentColor}svg .t{font-weight:700;font-size:16px}svg .s{font-size:12.5px}
+.notiz{display:none}.mitnotiz .notiz{display:block;background:var(--akz);color:var(--akzink);border-radius:10px;padding:12px 16px;margin:14px 0 0}.notiz p{margin:0 0 .5em}.notiz p:last-child{margin:0}
+#bar{display:flex;align-items:center;gap:6px;padding:6px max(10px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-bottom));background:var(--bg);border-top:1.5px solid var(--linie)}
+#bar button{border-color:transparent}#bar button[aria-pressed=true]{border-color:var(--akz)}#wo{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bar .pf{min-width:52px;font-size:1.4rem;padding:0;border-color:var(--linie)}
+#bau g:focus:not(:focus-visible){outline:none}#bau g:focus{outline-offset:0}#bt .w{border-bottom-width:1px}#bt>div{padding:.5em .9em;border-radius:10px;margin-bottom:6px;font-size:max(15px,.84rem);line-height:1.4;cursor:pointer}#bt>div.an{background:var(--fl)}#bt b{color:var(--akz)}
+.neu{border:1.5px solid var(--linie);border-radius:12px;padding:10px 16px 12px;margin:0 0 14px;font-size:max(15px,.82rem);line-height:1.4}.neu>p{margin:0 0 6px;font-weight:700}.neu dl,dialog dl{margin:0;display:grid;gap:8px 2rem}@media(min-width:820px){.neu dl{grid-template-columns:repeat(2,minmax(0,1fr))}}dt{font-weight:700}dd{margin:0}
+#fort{height:4px;background:var(--linie)}#fort i{display:block;height:100%;background:var(--akz)}
+dialog{border:0;border-radius:14px;padding:22px;width:min(44rem,calc(100% - 28px));max-height:86%;background:var(--bg);color:var(--ink);overflow-y:auto}dialog::backdrop{background:#000a}
+dialog ol{list-style:none;padding:0}dialog li button{width:100%;text-align:left;border-color:var(--linie)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="deck">
+
+<section class="f g" id="start" data-l="1" data-t="Start">
+<div class="zwei">
+<div><h1>Eine App, gebaut mit ganz normalen Sätzen</h1>
+<p class="lead">Wie aus einer Frage im Chat unsere Schafkopf-Tabelle wurde, wie sie funktioniert und wie wir sie gemeinsam weiterbauen.</p>
+<p>Wie viel Zeit ist?</p>
+<div class="reihe" id="laenge"><button data-n="1">5 Minuten</button><button data-n="2">15 Minuten</button><button data-n="3">Alles, 30 Minuten</button></div>
+<button class="pri" id="los">Präsentation starten</button> <a href="../" style="margin-left:.6em">Zur App</a></div>
+<div style="text-align:center"><img src="spielen.webp" alt="Startseite der App mit Stand und Eingabe" width="780" height="1520" style="width:auto;max-width:78%;height:auto;max-height:64vh;border:7px solid #0a1d12;border-radius:30px"><p class="kl" style="margin:8px auto 0">Echte App, Beispielspiele</p></div>
+</div>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="anfang" data-b="claude code commit" data-l="2" data-t="Vom ersten Satz zu Version 0.65">
+<h2>Am Anfang stand ein einziger Satz</h2>
+<div class="kasten zitat" style="background:var(--akz);color:var(--akzink)"><p class="lead" style="max-width:none">„Kannst du mir ein kleines Tool bauen in das wir unseren schadkopfergebbisse eintragen können? Spiel für Spiel?“</p><p class="kl">Die erste Nachricht an Claude, Tippfehler inklusive</p></div>
+<div class="drei" style="margin-bottom:16px" id="zahlen"></div>
+<details class="tief d"><summary>Details: die Etappen</summary><div><ul>
+<li><b>Zuerst:</b> eine einfache Seite direkt in Claude.</li>
+<li><b>27. November:</b> die Online-Variante mit gemeinsamer Datenbank.</li>
+<li><b>4. Dezember:</b> der Code zieht zu GitHub um. Neue Versionen lade ich noch von Hand hoch.</li>
+<li><b>10. Dezember:</b> Claude schiebt zum ersten Mal selbst eine Version hoch.</li>
+<li><b>18. Dezember:</b> Quelltext, Bauanleitung und 39 Tests liegen im Repo.</li>
+<li><b>Ab 23. Dezember:</b> Bots zum Üben und ein Rätselkalender kommen dazu.</li></ul></div></details>
+<details class="tief t"><summary>Technik: woher die Zahlen kommen</summary><div><p>Aus der Historie des Repos <a href="https://github.com/AndreasSchempp/Schafkopf/commits/main">Schafkopf auf GitHub</a>, Stand 25. Dezember. 7 der 60 Commits sind Uploads von Hand, 53 stammen von Claude. Darin stecken auch die Bots und der Kalender. Die 3.213 Zeilen sind nur der Quelltext der Tabelle.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="ergebnis" data-b="webapp" data-l="1" data-t="Was die App kann">
+<div class="zwei"><div><h2>Einer trägt ein, alle sehen den Stand</h2>
+<p class="lead">Die App ersetzt den Zettel am Tisch. Sie rechnet jedes Spiel aus und zeigt sofort, wer vorn liegt und wer am Ende zahlt.</p>
+<ul><li>Wer spielt, mit wem, gewonnen oder verloren</li><li>Den Preis rechnet die App nach unseren Hausregeln</li><li>Jeder kann auf seinem Handy mitlesen und eintragen</li></ul></div>
+<div style="text-align:center"><img src="abend.webp" alt="Abendstand und Spielzettel in der App" width="780" height="1520" style="width:auto;max-width:80%;height:auto;max-height:66vh;border:7px solid #0a1d12;border-radius:30px"></div></div>
+<details class="tief d"><summary>Details: was alles drinsteckt</summary><div><div class="drei"><div class="kasten"><h3>Spielen</h3><p>Sauspiel, Wenz, Geier, Solo, Ramsch, Über Kreuz. Dazu Laufende, Schneider, Schwarz, Klopfen, Stoß und Retour.</p></div><div class="kasten"><h3>Abrechnen</h3><p>Je Runde: Minus plus Zuschlag nach Platz (4, 3 und 2 €), aufgerundet auf volle Euro. Bei Gleichstand zählt der schlechtere Platz.</p></div><div class="kasten"><h3>Nachschauen</h3><p>Alle Abende, Statistik, Termine, Export als PDF oder Text für WhatsApp, Papierkorb und Sicherungen.</p></div></div></div></details>
+<details class="tief t"><summary>Technik: wie ein Spiel berechnet wird</summary><div><div class="code"><p>dev/src/app.html, Funktion gameDeltas, gekürzt</p>
+<div><pre>var v = gameValue(f,s),
+    sign = f.won ? 1 : -1;</pre><span>v ist der Preis des Spiels. sign ist plus bei gewonnen, minus bei verloren.</span></div>
+<div><pre>if (f.type==='sau')
+  d[i] = (i===f.decl || i===f.part)
+    ? sign*v : -sign*v;</pre><span>Sauspiel: Spieler und Partner bekommen v, die beiden anderen zahlen v. Oder umgekehrt.</span></div>
+<div><pre>else
+  d[i] = (i===f.decl)
+    ? sign*3*v : -sign*v;</pre><span>Solo: Einer gegen drei, deshalb dreifach. Die Summe am Tisch ist immer null.</span></div></div></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f g" id="aufbau" data-b="api https" data-k="claude github pages browser firebase firestore datenbank" data-l="1" data-t="Fünf Bausteine">
+<h2>Fünf Bausteine und wie sie miteinander reden</h2>
+<div class="reihe" id="bm"><button data-m="0">Die Bausteine</button><button data-m="1">Die Verbindungen</button><button data-m="2">Die Freigaben</button></div>
+<div class="zwei"><svg viewBox="0 0 380 330" id="bau" role="group" aria-label="Aufbau: Ich gebe Claude Wünsche, Claude legt Code bei GitHub ab, die Handys laden die App von dort und tauschen Spiele mit Firebase aus">
+<defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="15" markerHeight="15" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="var(--akz)"/></marker></defs>
+</svg><div id="bt"></div></div>
+<details class="tief d"><summary>Details: wer baut, wer betreibt</summary><div class="drei"><div class="kasten"><h3>Bauen</h3><p>Ich, Claude und GitHub. Das passiert nur, wenn sich etwas ändern soll.</p></div><div class="kasten"><h3>Betreiben</h3><p>GitHub, die Handys und Firebase. Claude ist dabei nicht beteiligt. Die App läuft auch ohne KI.</p></div><div class="kasten"><h3>Kein eigener Server</h3><p>GitHub verteilt Dateien, Firebase speichert Daten, gerechnet wird auf jedem Handy selbst.</p></div></div></details>
+<details class="tief t"><summary>Technik: so sieht jede Verbindung im Code aus</summary><div><div class="code"><p>Je eine Zeile pro Verbindung, gekürzt</p><div><pre>git push origin main</pre><span>Verbindung 2: Claude schickt den neuen Stand zu GitHub.</span></div><div><pre>GET /Schafkopf/index.html</pre><span>Verbindung 3: Das Handy fordert die App an. GET heißt: gib mir.</span></div><div><pre>firebase.initializeApp(st.config);</pre><span>Verbindung 4, Teil 1: Die App meldet sich bei unserem Firebase-Projekt. Die Adresse dafür stammt aus dem Einladungslink.</span></div><div><pre>gcol.onSnapshot(function (snap) { … })</pre><span>Verbindung 4, Teil 2: Die App bittet um eine Meldung bei jeder Änderung.</span></div></div><p>Alles auf dem Handy heißt <button class="w" data-w="frontend">Frontend</button>, alles auf einem Server <button class="w" data-w="backend">Backend</button>. Das Ablegen von Dateien im Netz heißt <button class="w" data-w="hosting">Hosting</button>. Der Ablageort des Codes heißt <button class="w" data-w="repo">Repository</button>.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="vibe" data-b="vibe screenshot stoss test" data-l="1" data-t="Vibe Coding">
+<h2>Vibe Coding: sagen statt programmieren</h2>
+<p>Ein echtes Beispiel vom 17. Dezember, von der Beschwerde bis zur neuen Version.</p>
+<div class="reihe" id="vs"></div><div class="kasten" id="vt" aria-live="polite" style="min-height:9.5em"></div>
+<div class="reihe"><button id="vz">Zurück</button><button id="vn" class="pri">Nächster Schritt</button></div>
+<details class="tief d"><summary>Details: was gutes Vibe Coding ausmacht</summary><div><ul><li><b>Ein Thema pro Runde.</b> Kleine Schritte lassen sich leicht testen und zurücknehmen.</li><li><b>Das Ergebnis beschreiben, nicht die Technik.</b> „Ältere Runden sollen mitzählen“ genügt.</li><li><b>Screenshots schicken.</b> Oft sagen sie mehr als eine Erklärung.</li><li><b>Tests verlangen.</b> Wer den Code nicht liest, braucht ein Sicherheitsnetz.</li><li><b>Keine Passwörter</b> in Chat oder Code.</li></ul></div></details>
+<details class="tief t"><summary>Technik: der Test, den Claude dazu schrieb</summary><div><div class="code"><p>dev/tests/test_v65.js, zwei von sechs Prüfungen, gekürzt</p>
+<div><pre>await pg.click('#c-decl-3');</pre><span>Der Test steuert einen echten Browser und tippt bei „Wer spielt?“ auf Andi.</span></div>
+<div><pre>ok(await pg.isDisabled('#c-koW-3'),
+   'Stoß nur Gegner');</pre><span>Prüfe: Ist Andi bei „Stoß von“ gesperrt? Wenn nicht, melde einen Fehler.</span></div>
+<div><pre>ok(await pg.isDisabled('#c-reW-1'),
+   'Retour nur Spielerseite');</pre><span>Prüfe: Ist Thomas bei „Retour von“ gesperrt? Er ist ja Gegner.</span></div></div><p>Das Werkzeug heißt <button class="w" data-w="playwright">Playwright</button>. Alte Tests laufen bei neuen Versionen wieder mit.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f g" id="sprachen" data-b="browser html css js" data-l="2" data-t="Drei Sprachen">
+<h2>Jede Webseite besteht aus drei Sprachen</h2>
+<div class="reihe" id="spr"><button data-s="h" aria-pressed="true">HTML</button><button data-s="c" aria-pressed="false">CSS</button><button data-s="j" aria-pressed="false">JavaScript</button></div>
+<style>#mini{background:#fff;color:#000;border-radius:12px;padding:16px;min-height:9.5em;font-family:"Times New Roman",serif}#mini button{all:revert;font-size:1rem}#mini.css{background:#f3fbf5;color:#13261b;font-family:Figtree,sans-serif}#mini.css .z{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #b9cfc0;padding-bottom:8px}#mini.css b{font-size:1.5rem}#mini.css button{all:unset;cursor:pointer;margin-top:14px;background:#14472d;color:#fff;border-radius:8px;padding:.6em 1em;font-weight:600}</style>
+<div class="zwei"><div id="mini"></div><p class="lead" id="minit" aria-live="polite"></p></div>
+<details class="tief d"><summary>Details: wer macht was</summary><div class="drei"><div class="kasten"><h3>HTML</h3><p>Sagt, was da ist: Überschrift, Knopf, Tabelle. Das Gerüst.</p></div><div class="kasten"><h3>CSS</h3><p>Sagt, wie es aussieht: Farben, Größen, Abstände. Der Anstrich.</p></div><div class="kasten"><h3>JavaScript</h3><p>Sagt, was passiert: rechnen, speichern, reagieren. Die Elektrik.</p></div></div></details>
+<details class="tief t"><summary>Technik: dreimal derselbe Knopf</summary><div><div class="code"><p>Vereinfachtes Beispiel</p><div><pre>&lt;button id="add"&gt;Eintragen&lt;/button&gt;</pre><span>HTML: ein Knopf mit Beschriftung und einem Namen (id).</span></div><div><pre>#add { background: #14472d; }</pre><span>CSS: Das Element mit dem Namen add bekommt einen grünen Hintergrund.</span></div><div><pre>add.onclick = function () { … }</pre><span>JavaScript: Wenn jemand tippt, führe das in den Klammern aus.</span></div></div><p>Die ganze Tabelle steckt in einer Datei, <code>index.html</code>, ohne Baukasten wie React. Das nennt man <button class="w" data-w="vanilla">Vanilla JS</button>.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="daten" data-b="variable liste" data-l="3" data-t="Daten und Anzeige">
+<h2>Gespeichert werden Spiele, nicht der Stand</h2>
+<p>Der Stand wird jedes Mal neu aus der Liste ausgerechnet. Deshalb stimmt er auch, wenn man ein Spiel löscht.</p>
+<div class="reihe"><button id="z1">Andi gewinnt Solo</button><button id="z2">Andi verliert Solo</button><button id="zw">Letztes löschen</button></div>
+<div class="zwei" style="align-items:start"><div class="code"><p>Daten im Speicher</p><div style="display:block"><pre id="zd"></pre></div></div><div class="kasten" id="za" aria-live="polite"></div></div>
+<details class="tief d"><summary>Details: warum das so schlau ist</summary><div><p>Stünde der Stand extra in den Daten, könnten Liste und Stand auseinanderlaufen, zum Beispiel nach einer Korrektur. So gibt es nur eine Wahrheit: die Liste der Spiele. Die Anzeige ist ein Abbild davon. Dieses Prinzip steckt in fast jeder modernen App.</p></div></details>
+<details class="tief t"><summary>Technik: die Rechenfunktion</summary><div><div class="code"><p>dev/src/app.html, Funktion totals, leicht vereinfacht</p><div><pre>var t = [0,0,0,0,0];</pre><span>Fünf Nullen, eine für jeden möglichen Spieler.</span></div><div><pre>plays().forEach(function (g) {</pre><span>Geh jedes Spiel durch und nenne es g.</span></div><div><pre>  g.d.forEach(function (c,i) {
+    t[i] += c;
+  });</pre><span>g.d sind die Beträge des Spiels. Zähle jeden beim passenden Spieler dazu.</span></div><div><pre>});
+return t;</pre><span>Gib den fertigen Stand zurück.</span></div></div></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="sync" data-b="datenbank firebase abo" data-l="1" data-t="Alle Handys gleich">
+<h2>Die Datenbank hält alle Handys gleich</h2>
+<div class="reihe"><button id="da" class="pri">Auf Handy A eintragen</button><button id="db">Auf Handy B eintragen</button><button id="off" aria-pressed="false">Handy B ohne Netz</button></div>
+<div class="drei"><div class="kasten"><h3>Handy A</h3><div id="ha"></div></div><div class="kasten" style="background:var(--feld);color:var(--fink)"><h3>Firebase</h3><div id="hd"></div></div><div class="kasten"><h3>Handy B</h3><div id="hb"></div></div></div>
+<p class="lead" id="dt" aria-live="polite" style="margin-top:14px;min-height:3em"></p>
+<details class="tief d"><summary>Details: was ohne Netz passiert</summary><div><ul><li>Fällt das Netz während des Abends aus, bleibt der Eintrag auf dem Handy sichtbar.</li><li>Nach acht Sekunden meldet die App: „Noch nicht gespeichert.“ Man soll nicht doppelt eintragen.</li><li>Sobald das Netz zurück ist, wird nachgeschickt. Die App muss dafür offen bleiben.</li></ul></div></details>
+<details class="tief t"><summary>Technik: speichern und abonnieren</summary><div><div class="code"><p>dev/src/app.html, Funktion useDb, gekürzt</p><div><pre>gcol = db.collection('games');</pre><span>Eine Collection ist wie ein Ordner. Hier liegen die Spiele der laufenden Runde.</span></div><div><pre>gcol.doc().set(g);</pre><span>Lege ein neues Dokument an und schreib das Spiel hinein.</span></div><div><pre>gcol.onSnapshot(function (snap) {</pre><span>Abonniere den Ordner: Melde dich bei jeder Änderung.</span></div><div><pre>  games = snap.docs.map(…);
+  renderAll();
+});</pre><span>Übernimm die neue Liste und zeichne alles neu.</span></div></div></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f g" id="reise" data-b="server https firestore" data-l="2" data-t="Der Weg eines Spiels">
+<h2>Der Weg eines Spiels, Schritt für Schritt</h2>
+<div class="zwei"><div><div class="kasten" id="rt" aria-live="polite" style="min-height:10em"></div><div class="reihe"><button id="rz">Zurück</button><button id="rn" class="pri">Nächster Schritt</button></div></div>
+<svg viewBox="0 0 380 280" role="img" aria-label="Ein Spiel wandert von Handy A zu Firestore und von dort an alle Handys">
+<g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="20" width="96" height="60" rx="10"/><rect x="190" y="10" width="180" height="120" rx="12"/><rect x="10" y="200" width="96" height="56" rx="10"/><rect x="142" y="200" width="96" height="56" rx="10"/><rect x="274" y="200" width="96" height="56" rx="10"/><path d="M106 50H190M280 130L58 200M280 130L190 200M280 130L322 200" stroke-dasharray="4 5" opacity=".6"/></g>
+<text x="58" y="55" text-anchor="middle" class="t">Handy A</text><text x="280" y="34" text-anchor="middle" class="t">Firestore</text><text x="148" y="42" text-anchor="middle" class="s">HTTPS</text>
+<rect class="rp" x="204" y="46" width="152" height="32" rx="6" fill="#ffffff1f"/><text x="280" y="67" text-anchor="middle">Regeln prüfen</text><rect class="rp" x="204" y="86" width="152" height="32" rx="6" fill="#ffffff1f"/><text x="280" y="107" text-anchor="middle">Speichern</text>
+<text x="58" y="233" text-anchor="middle" class="t">Handy B</text><text x="190" y="233" text-anchor="middle" class="t">Handy C</text><text x="322" y="233" text-anchor="middle" class="t">Handy D</text><g id="punkte"></g></svg></div>
+<details class="tief d"><summary>Details: warum es so schnell geht</summary><div><p>Es gibt zwei Wege, auf dem Laufenden zu bleiben. Beim <b>Pull</b> fragt das Handy ständig nach: „Gibt es etwas Neues?“ Beim <b>Push</b> hält der Server die Leitung offen und meldet sich selbst. Firestore arbeitet mit Push.</p></div></details>
+<details class="tief t"><summary>Technik: so sieht ein Spiel in der Datenbank aus</summary><div><div class="code"><p>Echtes Format der App im Beispiel, gekürzt</p><div><pre>{ "type": "sau",</pre><span>Spielart: Sauspiel.</span></div><div><pre>  "decl": 3, "part": 0,</pre><span>Spieler Nummer 3 ist Andi, Partner Nummer 0 ist Patrick. Gezählt wird ab null.</span></div><div><pre>  "won": true, "v": 10,</pre><span>Gewonnen, Preis 10 Cent. Gerechnet wird in Cent, um Rundungsfehler zu vermeiden.</span></div><div><pre>  "d": [10,-10,-10,10,0] }</pre><span>Was jeder bekommt oder zahlt. Der fünfte Platz ist für einen fünften Spieler.</span></div></div><p>Das Format heißt <button class="w" data-w="json">JSON</button>.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="api" data-b="api protokoll json" data-l="3" data-t="APIs und Protokolle">
+<div class="zwei"><div><h2>Eine API ist wie eine Speisekarte</h2><p class="lead">Sie legt fest, was man bestellen kann, wie man bestellt und was zurückkommt. Wie die Küche arbeitet, muss der Gast nicht wissen.</p><p>Unsere App bestellt bei der <button class="w" data-w="api">API</button> von Firestore: „Speichere dieses Spiel“ und „Sag mir, wenn sich etwas ändert“.</p></div>
+<div id="stapel"></div></div>
+<details class="tief d"><summary>Details: was die vier Schichten tun</summary><div><ul><li><b>JSON</b> ist der Inhalt, also das Spiel als Text.</li><li><b>HTTP</b> regelt Anfrage und Antwort, die Sprache des Webs.</li><li><b>TLS</b> verschlüsselt alles. Das ist das „s“ in HTTPS.</li><li><b>DNS</b> findet zum Namen die Adresse des Servers, wie ein Telefonbuch.</li></ul><p>Jede Schicht verlässt sich auf die darunter. Darum heißt es Protokollstapel.</p></div></details>
+<details class="tief t"><summary>Technik: SDK und REST im Vergleich</summary><div><p>Die Tabelle nutzt ein <button class="w" data-w="sdk">SDK</button>, eine fertige Bibliothek von Google. Mein Trainings-Dashboard spricht dagegen direkt mit einer REST-API, der von intervals.icu:</p><div class="code"><p>Vereinfachtes Beispiel</p><div><pre>GET /api/v1/athlete/0/activities</pre><span>GET heißt lesen. Dahinter steht, was gelesen werden soll. Ein Schlüssel weist den Absender aus.</span></div><div><pre>200 OK</pre><span>Alles gut, hier sind die Daten als JSON.</span></div><div><pre>404 Not Found</pre><span>Das gibt es nicht.</span></div><div><pre>429 Too Many Requests</pre><span>Zu viele Anfragen, bitte langsamer.</span></div></div></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f g" id="sicher" data-b="raumcode pin backup" data-l="2" data-t="Sicherheit">
+<h2>Der Einladungslink ist der Schlüssel</h2>
+<p class="lead">Wer den Link hat, sitzt mit am Tisch: Er darf lesen und eintragen. Wer ihn nicht hat, findet unseren Raum nicht.</p>
+<div class="drei"><div class="kasten"><h3>Der Raumcode</h3><p>14 zufällige Zeichen. Das sind rund 757 Trillionen Möglichkeiten.</p></div><div class="kasten"><h3>Die Regeln</h3><p>Sie liegen auf dem Server von Google. Das Handy kann sie nicht umgehen.</p></div><div class="kasten"><h3>Der Notausgang</h3><p>Sicherungen und Protokoll kann über die App niemand löschen.</p></div></div>
+<details class="tief d"><summary>Details: wo die Grenzen liegen</summary><div><ul><li><b>Kein Login.</b> Die Tabelle weiß nicht sicher, wer etwas einträgt. Man wählt nur seinen Namen.</li><li><b>Die Admin-PIN ist eine Bremse, kein Schloss.</b> Sie wird auf dem Handy geprüft, nicht auf dem Server.</li><li><b>Den Link nie öffentlich posten.</b> Er enthält alles, was man zum Mitmachen braucht.</li></ul><p>Für Schafkopf-Cents unter Freunden reicht das. Für Bankdaten nicht.</p></div></details>
+<details class="tief t"><summary>Technik: die Regeln im Original</summary><div><div class="code"><p>firestore.rules, gekürzt</p><div><pre>function okRoom(room) {
+  return room.size() &gt;= 10; }</pre><span>Ein Raumcode muss mindestens zehn Zeichen haben. Eine Liste aller Räume gibt es nicht.</span></div><div><pre>allow read: if okRoom(room)
+  &amp;&amp; col in ['meta','games', …];</pre><span>Lesen darf, wer den Raum kennt, und nur in den bekannten Ordnern.</span></div><div><pre>allow delete: if okRoom(room)
+  &amp;&amp; col in ['games','rounds','trash'];</pre><span>Löschen geht nur bei Spielen, Runden und Papierkorb.</span></div></div><p>Im Link stecken die Adresse des Firebase-Projekts und der Raumcode. Im öffentlichen Code auf GitHub steht beides nicht.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="live" data-b="quelltext build push pages" data-l="2" data-t="Vom Code ins Netz">
+<h2>Vom Quelltext auf alle Handys</h2>
+<div id="kette"></div>
+<details class="tief d"><summary>Details: warum die vielen Schritte</summary><div><p>Jeder Schritt fängt eine andere Art Fehler ab. Das Bauen sorgt dafür, dass jede Version gleich entsteht. Die Tests prüfen, ob Altes noch funktioniert. Mit den <button class="w" data-w="commit">Commits</button> lässt sich jeder frühere Stand zurückholen. GitHub Pages braucht nach dem Hochladen etwa eine Minute, dann zeigen die Handys einen Update-Hinweis.</p></div></details>
+<details class="tief t"><summary>Technik: die Befehle dahinter</summary><div><div class="code"><p>Aus dev/README.md, der Ablauf einer Veröffentlichung</p><div><pre>node run-tests.js</pre><span>Starte alle 39 Tests. Alles muss grün sein.</span></div><div><pre>python3 build.py --release</pre><span>Baue die Online-Version und zähle den Zwischenspeicher hoch, damit die Handys das Neue laden.</span></div><div><pre>git commit -m "Beta 0.65: …"</pre><span>Speichere den Stand mit Beschreibung.</span></div><div><pre>git push origin main</pre><span>Lade ihn zu GitHub hoch. Ab hier läuft alles von selbst.</span></div></div></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f g" id="pwa" data-b="pwa store" data-l="3" data-t="App ohne App Store">
+<h2>Eine App ganz ohne App Store</h2>
+<p class="lead">Die Tabelle ist eine Webseite, die sich wie eine App verhält: eigenes Symbol auf dem Startbildschirm, eigenes Fenster, eine Version für iPhone und Android.</p>
+<div class="drei"><div class="kasten"><h3>Kein Store</h3><p>Keine Prüfung, keine Gebühr, kein Herunterladen. Der Link genügt.</p></div><div class="kasten"><h3>Immer aktuell</h3><p>Neue Versionen kommen beim nächsten Öffnen.</p></div><div class="kasten"><h3>Der Preis dafür</h3><p>Weniger Zugriff auf das Handy als bei einer Store-App.</p></div></div>
+<details class="tief d"><summary>Details: zwei kleine Dateien machen es möglich</summary><div><p><code>manifest.webmanifest</code> nennt Name, Farbe und Symbol. <code>sw.js</code> hebt eine Kopie der App auf dem Handy auf. Ist das Netz weg, kommt die Oberfläche aus dieser Kopie. Der gemeinsame Stand braucht aber eine Verbindung zu Firebase.</p></div></details>
+<details class="tief t"><summary>Technik: der Service Worker</summary><div><div class="code"><p>sw.js, gekürzt</p><div><pre>self.addEventListener('fetch', …</pre><span>Fang jede Anfrage der App ab, bevor sie ins Netz geht.</span></div><div><pre>fetch(r).then(function (res) {
+  c.put(r, res.clone());</pre><span>Frag zuerst das Internet und leg eine Kopie der Antwort ab.</span></div><div><pre>}).catch(function () {
+  return caches.match(r);</pre><span>Kein Netz? Dann nimm die Kopie.</span></div></div><p>So eine Seite heißt <button class="w" data-w="pwa">PWA</button>.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="team" data-b="github issue zweig pr" data-l="2" data-t="Gemeinsam weiterbauen">
+<h2>Wir können sie zu viert weiterbauen</h2>
+<div class="reihe" id="ts"><button data-i="0">1 Wünschen</button><button data-i="1">2 Mitbauen</button><button data-i="2">3 Alle dürfen alles</button></div>
+<div class="zwei"><div class="kasten" id="tt" aria-live="polite" style="min-height:11em"></div>
+<svg viewBox="0 0 380 170" role="img" aria-label="Ein Zweig geht von main ab und kommt nach der Freigabe zurück"><text x="16" y="24" class="t">main: die App, die alle nutzen</text><path d="M16 50H364" stroke="currentColor" stroke-width="4"/><path d="M70 50C100 50 90 112 130 112H200C240 112 230 50 262 50" fill="none" stroke="var(--akz)" stroke-width="3.5"/><g fill="currentColor"><circle cx="40" cy="50" r="8"/><circle cx="70" cy="50" r="8"/><circle cx="330" cy="50" r="8"/></g><g fill="var(--akz)"><circle cx="140" cy="112" r="8"/><circle cx="190" cy="112" r="8"/><circle cx="262" cy="50" r="12"/></g><path d="M256 50l4 5 8-10" fill="none" stroke="var(--akzink)" stroke-width="2.5"/><text x="165" y="142" text-anchor="middle">eigener Zweig zum Ausprobieren</text><text x="276" y="80" class="s">Pull Request,</text><text x="276" y="97" class="s">Andi gibt frei</text></svg></div>
+<details class="tief d"><summary>Details: was wir dafür vereinbaren sollten</summary><div><ul><li><b>Einer gibt frei.</b> Sonst widersprechen sich Änderungen.</li><li><b>Firebase bleibt bei einem.</b> Dort lassen sich Daten ohne Prüfung ändern.</li><li><b>Tests vor jeder Freigabe.</b> Die Abrechnung darf nie kaputtgehen.</li><li><b>Regeln aufschreiben.</b> Eine kurze Datei im Repo: Wie meldet man einen Wunsch, wer entscheidet?</li></ul></div></details>
+<details class="tief t"><summary>Technik: so wird es eingerichtet</summary><div><ol><li>Jeder legt ein kostenloses GitHub-Konto an.</li><li>Einladen unter <code>Settings → Collaborators</code>.</li><li>Schutzregel für <code>main</code> unter <code>Settings → Branches</code>: Änderungen nur per <button class="w" data-w="pr">Pull Request</button> mit Freigabe.</li><li>Tests bei jedem Pull Request automatisch starten, mit einer <button class="w" data-w="actions">GitHub Action</button>.</li></ol><p>Bisher schiebt Claude Änderungen an der Tabelle direkt auf <code>main</code>. Pull Requests wären also neu.</p></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f g" id="schluss" data-l="1" data-t="Das Wichtigste">
+<h2>Drei Dinge zum Mitnehmen</h2>
+<div class="drei" style="margin-bottom:18px"><div class="kasten"><h3>Beschreiben ist das neue Programmieren</h3><p>Man muss wissen, was man will. Den Code schreibt die KI.</p></div><div class="kasten"><h3>Die Regeln kennt nur der Mensch</h3><p>In der ersten Fassung hatte Claude unsere Tarife geraten. Richtig wurden sie erst durch uns.</p></div><div class="kasten"><h3>Klein anfangen, oft testen</h3><p>65 kleine Versionen statt eines großen Wurfs.</p></div></div>
+<details class="tief d"><summary>Details: wo KI an Grenzen stößt</summary><div><ul><li><b>Sie rät, wenn etwas fehlt.</b> Man muss nachprüfen, vor allem Zahlen und Regeln.</li><li><b>Sie sieht das Handy nicht.</b> Ob etwas gut zu bedienen ist, merkt man erst am Tisch.</li><li><b>Es wird schnell viel.</b> Jede Funktion will später gepflegt werden.</li></ul></div></details>
+<details class="tief t"><summary>Technik: alle Begriffe zum Nachschlagen</summary><div><div class="reihe" id="alle"></div></div></details>
+<aside class="notiz"></aside>
+</section>
+
+<section class="f" id="fragen" data-l="3" data-t="Fragen aus dem Publikum">
+<h2>Fragen, die sicher kommen</h2><div id="fr"></div>
+<aside class="notiz"></aside>
+</section>
+</main>
+<div id="fort"><i></i></div>
+<nav id="bar" aria-label="Steuerung"><button class="pf" id="vor" aria-label="Vorige Folie">‹</button><button id="wo" aria-label="Übersicht öffnen"></button><button class="pf" id="nach" aria-label="Nächste Folie">›</button></nav>
+<dialog id="dlg"></dialog>
+<script>{
+const $=i=>document.getElementById(i),A=(s,e=document)=>[...e.querySelectorAll(s)],deck=$('deck'),alle=A('.f'),dlg=$('dlg');
+let stufe=2,cur=0;try{stufe=+localStorage.getItem('sk-laenge')||2}catch(e){}
+const S=()=>alle.filter(f=>!f.hidden),ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function zeig(){const s=S();$('wo').textContent=`${cur+1}/${s.length} ${s[cur].dataset.t}`;$('fort').firstChild.style.width=(cur+1)/s.length*100+'%';$('vor').disabled=!cur;$('nach').disabled=cur==s.length-1;try{history.replaceState(null,'','#'+s[cur].id)}catch(e){}}
+function geh(n,sofort){const s=S();cur=Math.max(0,Math.min(s.length-1,n));deck.scrollTo({left:cur*deck.clientWidth,behavior:sofort||ruhig?'instant':'smooth'});zeig()}
+function laenge(n){stufe=n;alle.forEach(f=>f.hidden=+f.dataset.l>n);A('#laenge button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n==n));try{localStorage.setItem('sk-laenge',n)}catch(e){}neueWorte();zeig()}
+let ruhe;deck.addEventListener('scroll',()=>{clearTimeout(ruhe);ruhe=setTimeout(()=>{const n=Math.round(deck.scrollLeft/deck.clientWidth);if(n!=cur&&S()[n]){cur=n;zeig()}},90)});
+const groesse=new ResizeObserver(()=>geh(cur,true));
+A('#laenge button').forEach(b=>b.onclick=()=>{cur=0;laenge(+b.dataset.n)});$('los').onclick=()=>geh(1);$('vor').onclick=()=>geh(cur-1);$('nach').onclick=()=>geh(cur+1);
+const klapp=k=>{const d=S()[cur].querySelector('.tief.'+k);if(d)d.open=!d.open};
+A('.tief').forEach(d=>d.addEventListener('toggle',()=>{if(d.open&&d.closest('.f')===S()[cur])d.scrollIntoView({block:'nearest',inline:'nearest',behavior:ruhig?'instant':'smooth'})}));
+function auf(h){dlg.innerHTML=h+'<button class="pri" data-zu>Schließen</button>';if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
+$('wo').onclick=()=>auf('<h2>Übersicht</h2><div class="reihe"><button data-lex>Alle Begriffe</button><button data-voll>Vollbild</button></div><ol>'+S().map((f,i)=>`<li><button data-geh="${i}" ${i==cur?'aria-pressed="true"':''}>${i+1}. ${f.dataset.t}</button></li>`).join('')+'</ol><p class="kl">Tasten: Pfeile blättern, D Details, T Technik, F Vollbild.</p>');
+const voll=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
+dlg.onclick=e=>{const b=e.target.closest('button');if(e.target===dlg||b&&'zu'in b.dataset)dlg.close();else if(b&&b.dataset.geh){dlg.close();geh(+b.dataset.geh)}else if(b&&'lex'in b.dataset)auf('<h2>Alle Begriffe</h2><dl>'+az().map(lesb).join('')+'</dl><br>');else if(b&&'voll'in b.dataset){dlg.close();voll()}};
+addEventListener('keydown',e=>{if(dlg.open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+ if(k=='ArrowRight'||k=='PageDown'){e.preventDefault();geh(cur+1)}else if(k=='ArrowLeft'||k=='PageUp'){e.preventDefault();geh(cur-1)}else if(k=='d')klapp('d');else if(k=='t')klapp('t');else if(k=='f')voll()});
+const W={
+claude:['Claude','Eine KI der Firma Anthropic. Man schreibt ihr wie in einem Chat, sie antwortet und kann programmieren.','Claude'],
+ki:['KI','Künstliche Intelligenz. Hier: ein Programm, das Sprache versteht und Texte oder Code schreibt.','KI'],
+vibe:['Vibe Coding','Programmieren, indem man einer KI in normaler Sprache beschreibt, was man will.','Vibe Coding'],
+github:['GitHub','Internet-Plattform von Microsoft, auf der Programmcode liegt. Merkt sich jede Änderung.','GitHub'],
+pages:['GitHub Pages','Zusatzdienst von GitHub: stellt die Dateien eines Projekts als Webseite ins Netz.','GitHub Pages'],
+firebase:['Firebase','Baukasten von Google für Apps. Wir nutzen daraus die Datenbank Firestore.','Firebase'],
+firestore:['Firestore','Die Datenbank in Firebase. Sie speichert Spiele und meldet Änderungen sofort allen Handys.','Firestore'],
+datenbank:['Datenbank','Ein geordneter Speicher für Daten, auf den viele Geräte gleichzeitig zugreifen können.','Datenbank'],
+code:['Code','Die Anweisungen, aus denen ein Programm besteht. Geschrieben in einer Programmiersprache.','Code'],
+quelltext:['Quelltext','Der Code in der Form, in der man ihn liest und ändert. Daraus entsteht die fertige App.','Quelltext'],
+repo:['Repository, kurz Repo','Der Projektordner bei GitHub, samt kompletter Änderungsgeschichte.','Repositor(?:y|ies)|Repos?'],
+konsole:['Firebase-Konsole','Die Verwaltungsseite von Firebase im Browser. Dort legt der Besitzer Projekt und Regeln fest.','Firebase-Konsole'],
+git:['Git','Das Programm hinter GitHub. Es speichert alle Stände eines Projekts und führt sie zusammen.','Git'],
+commit:['Commit','Ein gespeicherter Stand mit Datum und Beschreibung, wie ein Speicherpunkt im Spiel.','Commits?'],
+push:['Hochladen (Push)','Neue Commits vom Arbeitsrechner zu GitHub schicken.',''],
+main:['main','Der Hauptzweig: die Fassung, die alle benutzen.','main'],
+zweig:['Zweig (Branch)','Eine Kopie des Projekts zum Ausprobieren. Die echte App bleibt dabei unberührt.','Zweig'],
+pr:['Pull Request','Die Bitte, einen Zweig in die Hauptfassung zu übernehmen. Vorher kann jemand prüfen.','Pull Requests?'],
+issue:['Issue','Ein Zettel an der Pinnwand des Projekts: ein Wunsch oder ein Fehler.','Issues?'],
+actions:['GitHub Action','Ein Ablauf, den GitHub selbst startet, etwa Tests bei jeder Änderung.','GitHub Actions?'],
+build:['Bauen (Build)','Aus dem Quelltext automatisch die fertige App zusammensetzen.',''],
+test:['Test','Ein kleines Programm, das prüft, ob die App noch richtig arbeitet.','Tests?'],
+playwright:['Playwright','Ein Werkzeug von Microsoft, das einen Browser fernsteuert, um Webseiten zu testen.','Playwright'],
+webapp:['Web-App','Eine App, die im Browser läuft. Man öffnet sie über einen Link statt über den App Store.','Web-App'],
+pwa:['PWA','Progressive Web-App: eine Webseite, die sich wie eine App auf dem Startbildschirm ablegen lässt.','PWA'],
+store:['App Store','Der Laden von Apple für Apps, bei Android heißt er Play Store. Apps werden dort vorher geprüft.',''],
+sw:['Service Worker','Ein kleines Programm der Webseite, das im Hintergrund eine Kopie der App bereithält.','Service Worker'],
+browser:['Browser','Das Programm, das Webseiten anzeigt, zum Beispiel Safari oder Chrome.','Browser'],
+html:['HTML','Die Sprache für den Aufbau einer Webseite: Was ist da?','HTML'],
+css:['CSS','Die Sprache für das Aussehen: Farben, Größen, Abstände.','CSS'],
+js:['JavaScript','Die Sprache für das Verhalten: rechnen, speichern, reagieren.','JavaScript'],
+vanilla:['Vanilla JS','JavaScript ohne fertigen Baukasten. Weniger Komfort, dafür nichts, was veraltet.','Vanilla JS'],
+react:['React','Ein verbreiteter Baukasten für Web-Apps, entwickelt bei Facebook.','React'],
+variable:['Speicher','Hier der Arbeitsspeicher: Dort hält die App ihre Daten, solange sie offen ist.',''],
+liste:['Liste','Mehrere Einträge hintereinander. Im Code stehen sie in eckigen Klammern.',''],
+server:['Server','Ein Rechner im Internet, der auf Anfragen wartet und antwortet.','Servers?'],
+frontend:['Frontend','Alles, was auf dem Gerät läuft und was man sieht. Hier fast die ganze App.','Frontend'],
+backend:['Backend','Alles, was auf einem Server läuft. Hier nur Firebase.','Backend'],
+hosting:['Hosting','Dateien im Internet unter einer Adresse bereitstellen.','Hosting'],
+abo:['Abonnieren','Das Handy sagt der Datenbank: Melde dich, sobald sich etwas ändert.','abonniert'],
+pushpull:['Push und Pull','Pull: Das Gerät fragt nach. Push: Der Server meldet sich von selbst.','Pull|Push'],
+collection:['Collection und Dokument','So ordnet Firestore Daten: Die Collection ist der Ordner, das Dokument ein Blatt darin.','Collection|Dokument'],
+api:['API','Eine vereinbarte Schnittstelle, über die Programme miteinander reden.','APIs?'],
+rest:['REST-API','Eine API, die über normale Web-Adressen angesprochen wird.','REST-API'],
+sdk:['SDK','Ein fertiger Werkzeugkasten, der eine API bequem nutzbar macht.','SDK'],
+json:['JSON','Ein einfaches Textformat für Daten: Name, Doppelpunkt, Wert.','JSON'],
+protokoll:['Protokoll','Eine feste Regel, wie zwei Rechner miteinander reden.','Protokollstapel'],
+http:['HTTP','Das Protokoll für Anfrage und Antwort im Web.','HTTP'],
+https:['HTTPS','Die verschlüsselte Übertragung im Web. Unterwegs kann niemand mitlesen.','HTTPS'],
+tls:['TLS','Das Verfahren, das die Übertragung verschlüsselt.','TLS'],
+dns:['DNS','Das Telefonbuch des Internets: findet zum Namen den richtigen Server.','DNS'],
+intervals:['intervals.icu','Eine Webseite für Trainingsdaten, zum Beispiel vom Radfahren.','intervals\\.icu'],
+raumcode:['Raumcode','Das zufällige Kennwort unserer Runde. Es steckt im Einladungslink.','Raumcodes?'],
+pin:['Admin-PIN','Eine Zahl, die heikle Funktionen der App sperrt, etwa das Löschen.','Admin-PIN'],
+backup:['Sicherung (Backup)','Eine Kopie der Daten für den Notfall.','Sicherungen'],
+screenshot:['Screenshot','Ein Foto vom Bildschirm.','Screenshots?'],
+sauspiel:['Sauspiel','Das normale Spiel beim Schafkopf: zwei gegen zwei. Der Partner ergibt sich aus dem gerufenen Ass, der Sau.','Sauspiel'],
+solo:['Solo','Einer spielt allein gegen drei.','Solo'],
+wenz:['Wenz und Geier','Einzelspiele mit wenigen Trümpfen: beim Wenz nur die Unter, beim Geier nur die Ober.','Wenz|Geier'],
+ramsch:['Ramsch','Jeder gegen jeden. Es verliert, wer die meisten Punkte hat.','Ramsch'],
+kreuz:['Über Kreuz','Hausregel: Die gegenüber Sitzenden spielen zusammen.','Über Kreuz'],
+laufende:['Laufende','Die höchsten Trümpfe ohne Lücke in einer Hand. Sie machen das Spiel teurer.','Laufende'],
+schneider:['Schneider und Schwarz','Schneider: sehr hoch verloren. Schwarz: gar keinen Stich gemacht. Beides kostet extra.','Schneider|Schwarz'],
+klopfen:['Klopfen','Wer klopft, verdoppelt den Preis des Spiels.','Klopfen'],
+stoss:['Stoß und Retour','Beim Stoß verdoppeln die Gegner den Preis, beim Retour antwortet die Spielerseite und verdoppelt noch einmal.','Stoß|Retour']};
+const lesb=k=>`<div><dt>${W[k][0]}</dt><dd>${W[k][1]}</dd></div>`,az=()=>Object.keys(W).sort((a,b)=>W[a][0].localeCompare(W[b][0],'de'));
+$('alle').innerHTML=az().map(k=>`<button data-w="${k}">${W[k][0]}</button>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){e.stopPropagation();const w=W[b.dataset.w];auf(`<h2>${w[0]}</h2><p class="lead">${w[1]}</p>`)}},true);
+// Begriffe im Text antippbar machen, je Abschnitt einmal
+const wk=Object.keys(W).filter(k=>W[k][2]).sort((a,b)=>W[b][2].length-W[a][2].length),muster=new RegExp('(?<![\\p{L}\\d-])(?:'+wk.map(k=>'('+W[k][2]+')').join('|')+')(?![\\p{L}\\d]|-\\p{L})','gu');
+function wort(e){const da=new Set(A('[data-w]',e).map(b=>b.dataset.w)),tw=document.createTreeWalker(e,NodeFilter.SHOW_TEXT),ns=[];while(tw.nextNode())ns.push(tw.currentNode);
+ for(const n of ns){const p=n.parentElement;if(p.closest('pre,code,button,a,h1,h2,h3,summary,svg,.notiz,.neu,.zitat,#mini,#bt>div>b,#stapel b')||e.classList.contains('f')&&p.closest('.tief,[data-dyn]'))continue;
+  let i=0,f=null;for(const m of n.data.matchAll(muster)){const k=wk[m.slice(1).findIndex(x=>x!==undefined)];if(da.has(k))continue;da.add(k);f??=document.createDocumentFragment();const b=document.createElement('button');b.className='w';b.dataset.w=k;b.textContent=m[0];f.append(n.data.slice(i,m.index),b);i=m.index+m[0].length}
+  if(f){f.append(n.data.slice(i));n.replaceWith(f)}}}
+for(const i of['vt','tt','rt','dt','minit','kette']){const e=$(i);e.dataset.dyn='';const o=new MutationObserver(()=>{wort(e);o.takeRecords()});o.observe(e,{childList:true})}
+alle.forEach(f=>{const d=document.createElement('div');d.className='neu';d.hidden=true;(f.querySelector('.tief')||f.querySelector('.notiz')).before(d)});
+function neueWorte(){const da=new Set();S().forEach(f=>{(f.dataset.k||'').split(' ').forEach(k=>da.add(k));const n=(f.dataset.b||'').split(' ').filter(k=>k&&!da.has(k));n.forEach(k=>da.add(k));const d=f.querySelector('.neu');d.hidden=!n.length;d.innerHTML=n.length?`<p>Neue Begriffe</p><dl>${n.map(lesb).join('')}</dl>`:''})}
+$('zahlen').innerHTML=[['65','Versionen der Tabelle'],['3.213','Zeilen Quelltext'],['60','gespeicherte Stände, 53 davon von Claude']].map(z=>`<div class="kasten"><b style="font:700 3.2rem/1 var(--titel)">${z[0]}</b><p>${z[1]}</p></div>`).join('');
+// Bausteine
+const B=[['Andi','Idee und Test',10,16,'Ich beschreibe in normalen Sätzen, was fehlt oder stört, und probiere das Ergebnis am Handy aus.'],['Claude','schreibt Code',242,16,'Eine KI der Firma Anthropic. Man schreibt ihr wie in einem Chat. Sie versteht den Wunsch, schreibt das Programm und testet es.'],['GitHub','Code und Adresse',242,136,'Eine Internet-Plattform von Microsoft, auf der Programmcode liegt. Sie merkt sich jede Änderung, man kann immer zurück. Ihr Zusatzdienst GitHub Pages macht daraus eine Webseite mit eigener Adresse.'],['Handys','führen App aus',10,136,'Öffnen die App im Browser, also in Safari oder Chrome, und rechnen Preise, Stand und Abrechnung selbst.'],['Firebase','merkt sich Spiele',10,256,'Ein Baukasten von Google für Apps. Wir nutzen daraus Firestore, eine Datenbank im Internet: Sie speichert jedes Spiel und meldet es sofort allen Handys.']];
+// Pfeil, Beschriftung, Kreis, Titel, was fließt, Schnittstelle, Freigabe
+const P=[['M142 45H232','Wunsch',187,26,'middle',187,45,'Andi → Claude','Mein Wunsch als Text oder Screenshot.','Der Chat in der Claude-App, verschlüsselt über HTTPS. Die Schnittstelle ist hier einfach unsere Sprache.','Mein Claude-Konto mit Abo.'],
+['M307 74V130','Code',324,106,'start',307,102,'Claude → GitHub','Der geänderte Code als Commit.','Das Programm Git überträgt ihn per Push, ebenfalls über HTTPS.','Ich verbinde mein GitHub-Konto einmal mit Claude und erlaube das Schreiben in unserem Repo.'],
+['M238 163H148','lädt App',193,144,'middle',193,163,'GitHub → Handys','Die fertige App, eine einzige Datei.','Ein normaler Webseiten-Aufruf über HTTPS: Das Handy fragt, GitHub Pages antwortet.','Keine für die Mitspieler, die Adresse ist öffentlich. Ich musste GitHub Pages einmal einschalten.'],
+['M75 194V252','Spiele, live',92,228,'start',75,223,'Handys ↔ Firebase','Jedes Spiel als kleines Datenpaket, in beide Richtungen.','Die API von Firestore. Die App spricht sie über das SDK von Google an. Die Leitung bleibt offen, deshalb kommt Neues sofort an.','Der Einladungslink auf jedem Handy. Dazu die Regeln, die ich in der Firebase-Konsole veröffentliche.'],
+['M75 134V80','Feedback',92,112,'start',75,107,'Handys → Andi','Was am Tisch auffällt oder fehlt.','Ganz ohne Technik: im Gespräch oder als Screenshot.','Keine.']];
+const F=[['Einmal, durch mich','Claude-Konto anlegen und GitHub-Konto damit verbinden. Schreiben im Repo erlauben. GitHub Pages einschalten. Firebase-Projekt anlegen und die Regeln veröffentlichen.'],['Einmal pro Handy','Einladungslink öffnen und den eigenen Namen wählen. Danach merkt sich das Handy den Zugang.'],['Bewusst nicht verbunden','GitHub und Firebase kennen sich nicht. Claude braucht zum Programmieren keinen Zugang zu unseren Spielen.'],['Nie weitergeben','Den Einladungslink an Fremde und die Passwörter für GitHub, Google und Claude.']];
+$('bau').insertAdjacentHTML('beforeend',P.map((p,i)=>`<g data-p="${i}" tabindex="0" role="button" aria-label="Verbindung ${i+1}: ${p[7]}" style="cursor:pointer"><path d="${p[0]}" stroke="transparent" stroke-width="30"/><path class="li" d="${p[0]}" stroke="var(--akz)" stroke-width="2.5" marker-end="url(#pa)" ${i==3?'marker-start="url(#pa)"':''} ${i==4?'stroke-dasharray="5 4"':''}/><circle cx="${p[5]}" cy="${p[6]}" r="11" stroke="var(--akz)" stroke-width="2"/><text x="${p[5]}" y="${p[6]+4.5}" text-anchor="middle" style="font-size:13px;font-weight:700">${i+1}</text><text x="${p[2]}" y="${p[3]}" text-anchor="${p[4]}" class="s">${p[1]}</text></g>`).join(''));
+$('bau').insertAdjacentHTML('beforeend',B.map((b,i)=>`<g data-i="${i}" tabindex="0" role="button" aria-label="${b[0]}" style="cursor:pointer"><rect x="${b[2]}" y="${b[3]}" width="130" height="58" rx="10" stroke="var(--akz)" stroke-width="2.5"/><text x="${b[2]+65}" y="${b[3]+25}" text-anchor="middle" class="t">${b[0]}</text><text x="${b[2]+65}" y="${b[3]+44}" text-anchor="middle" class="s">${b[1]}</text></g>`).join(''));
+let modus=0,wahl=0;
+function bau(m,w=0){modus=m;wahl=w;A('#bm button').forEach((b,i)=>b.setAttribute('aria-pressed',i==m));
+ A('#bau g[data-i]').forEach((g,j)=>{const an=!m&&w==j;g.firstChild.setAttribute('fill',an?'var(--akz)':'transparent');g.style.color=an?'var(--akzink)':''});
+ A('#bau g[data-p]').forEach((g,j)=>{const an=m==1&&w==j,c=g.querySelector('circle');g.querySelector('.li').setAttribute('stroke-width',an?5:2.5);c.setAttribute('fill',an?'var(--akz)':'var(--feld)');c.nextSibling.style.fill=an?'var(--akzink)':''});
+ $('bt').innerHTML=m==0?B.map((b,i)=>`<div data-i="${i}" class="${i==w?'an':''}"><b>${b[0]}</b> ${b[4]}</div>`).join(''):m==1?P.map((p,i)=>`<div data-i="${i}" class="${i==w?'an':''}"><b>${i+1} ${p[7]}</b>${i==w?`<br><strong>Was fließt:</strong> ${p[8]}<br><strong>Schnittstelle:</strong> ${p[9]}<br><strong>Freigabe:</strong> ${p[10]}`:` ${p[8]}`}</div>`).join(''):F.map(f=>`<div class="an"><b>${f[0]}</b><br>${f[1]}</div>`).join('');wort($('bt'))}
+$('bt').onclick=e=>{const d=e.target.closest('[data-i]');if(d&&!e.target.closest('.w'))bau(modus,+d.dataset.i)};A('#bm button').forEach((b,i)=>b.onclick=()=>bau(i));
+A('#bau g[data-i],#bau g[data-p]').forEach(g=>{const los=()=>'p'in g.dataset?bau(1,+g.dataset.p):bau(0,+g.dataset.i);g.onclick=los;g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();los()}}});bau(0);
+// Vibe Coding
+const V=[['Wunsch','„Das geht nicht“','Drei Wörter und ein Screenshot. Mehr hat Claude nicht bekommen.'],['Ursache','Claude sucht den Fehler','Auf dem Bild war Thomas bei „Stoß“ und bei „Retour“ zugleich markiert. Das ist unmöglich. Die App wusste an der Stelle noch nicht, wer spielt, und ließ deshalb alle Namen zu.'],['Änderung','Claude ändert den Code','Die Namen erscheinen jetzt erst, wenn feststeht, wer spielt. Stoß geht nur von den Gegnern, Retour nur von der Spielerseite.'],['Test','Claude prüft sich selbst','Ein neuer Test mit sechs Prüfungen spielt genau diesen Fall durch. Dazu laufen ältere Tests noch einmal.'],['Live','Beta 0.65 ist da','Claude lädt die Version hoch. Beim nächsten Öffnen zeigt die App den Update-Hinweis.']];let v=0;
+$('vs').innerHTML=V.map((x,i)=>`<button data-i="${i}">${i+1} ${x[0]}</button>`).join('');
+function vibe(n){v=n;A('#vs button').forEach((b,i)=>b.setAttribute('aria-pressed',i==n));$('vt').innerHTML=`<h3 style="font-size:1.8rem">${V[n][1]}</h3><p class="lead">${V[n][2]}</p>`;$('vz').disabled=!n;$('vn').disabled=n==V.length-1}
+A('#vs button').forEach((b,i)=>b.onclick=()=>vibe(i));$('vz').onclick=()=>vibe(v-1);$('vn').onclick=()=>vibe(v+1);vibe(0);
+// Drei Sprachen
+const an={h:1,c:0,j:0};let st=0;
+function mini(){const m=$('mini');m.className=an.c?'css':'';m.innerHTML=an.h?`<div class="z"><span>Stand Andi</span> <b>${st} Cent</b></div><button>+10 Cent</button>`:'';if(an.h&&an.j)m.querySelector('button').onclick=()=>{st+=10;mini()};$('minit').textContent=!an.h?'Ohne HTML ist nichts da. CSS und JavaScript haben nichts, worauf sie wirken können.':(an.c?'CSS macht es ansehnlich. ':'Nur das Gerüst, noch ohne Gestaltung. ')+(an.j?'JavaScript reagiert: Tippe auf den Knopf.':'Der Knopf tut noch nichts, denn JavaScript fehlt.')}
+A('#spr button').forEach(b=>b.onclick=()=>{const k=b.dataset.s;an[k]=an[k]?0:1;b.setAttribute('aria-pressed',!!an[k]);mini()});mini();
+// Daten
+let G=[1];function daten(){$('zd').textContent='games = [\n'+G.map(w=>`  { type: "solo", won: ${!!w}, d: [${w?'-30,-30,-30,90':'30,30,30,-90'}] }`).join(',\n')+'\n]';const s=G.reduce((a,w)=>a+(w?90:-90),0),e=c=>(c>0?'+':c<0?'−':'')+(Math.abs(c)/100).toFixed(2).replace('.',',')+' €';$('za').innerHTML=['Andi','Patrick','Thomas','Alex'].map((n,i)=>`<p style="display:flex;justify-content:space-between;margin:0 0 6px;max-width:none"><span>${n}</span><b>${e(i?-s/3:s)}</b></p>`).join('')+'<p class="kl">Ausgerechnet aus der Liste, nirgends gespeichert.</p>'}
+const neu=w=>{G=[...G,w].slice(-5);daten()};$('z1').onclick=()=>neu(1);$('z2').onclick=()=>neu(0);$('zw').onclick=()=>{G=G.slice(0,-1);daten()};daten();
+// Sync
+let D=['Spiel 1'],hA=['Spiel 1'],hB=['Spiel 1'],wa=[],nr=1,weg=false;
+function sync(t){const l=(a,w=[])=>[...a.map(x=>[x,'']),...w.map(x=>[x,' (wartet)'])].map(x=>`<p style="margin:0 0 4px">${x[0]+x[1]}</p>`).join('')||'<p>leer</p>';$('ha').innerHTML=l(hA);$('hd').innerHTML=l(D);$('hb').innerHTML=l(hB,wa);$('dt').textContent=t}
+const voll5=()=>{if(nr>=5){D=[];hA=[];hB=[];wa=[];nr=0}};
+$('da').onclick=()=>{voll5();const s='Spiel '+ ++nr;D.push(s);hA=[...D];if(!weg)hB=[...D];sync(weg?s+' liegt in der Datenbank. Handy B erfährt es erst, wenn es wieder Netz hat.':s+' geht an Firebase. Firebase meldet es sofort beiden Handys.')};
+$('db').onclick=()=>{voll5();const s='Spiel '+ ++nr;if(weg){wa.push(s);sync(s+' wartet auf Handy B, bis das Netz zurück ist.')}else{D.push(s);hA=[...D];hB=[...D];sync(s+' geht an Firebase. Firebase meldet es sofort beiden Handys.')}};
+$('off').onclick=()=>{weg=!weg;$('off').setAttribute('aria-pressed',weg);if(weg)sync('Handy B hat kein Netz. Jetzt auf beiden etwas eintragen.');else{D.push(...wa);const n=wa.length;wa=[];hA=[...D];hB=[...D];sync(n?'Netz zurück: Handy B schickt Wartendes nach und holt, was fehlt.':'Netz zurück: Beide Handys zeigen dasselbe.')}};
+sync('Beide Handys haben die Datenbank abonniert. Nachgestellt, ohne echte Verbindung.');
+// Reise
+const R=[['Tippen','Andi trägt ein Spiel ein. Die App macht daraus ein kleines Datenpaket.',[[58,70]]],['Senden','Das Paket geht verschlüsselt durchs Internet zu Google.',[[148,50]]],['Prüfen','Der Server prüft: Ist der Raumcode gültig? Ist das hier erlaubt?',[[214,62]]],['Speichern','Das Spiel liegt jetzt als eigenes Dokument in der Datenbank.',[[214,102]]],['Melden','Firestore benachrichtigt jedes Handy, das den Raum abonniert hat.',[[169,165],[235,165],[301,165]]],['Anzeigen','Jedes Handy rechnet den Stand neu aus und zeichnet die Anzeige.',[[58,246],[190,246],[322,246]]]];let r=0;
+$('punkte').innerHTML=[0,1,2].map(()=>`<circle r="8" fill="var(--akz)" style="transition:transform .5s"/>`).join('');
+function reise(n){r=n;const p=R[n][2];A('#punkte circle').forEach((c,i)=>{const q=p[i]||p[0];c.style.transform=`translate(${q[0]}px,${q[1]}px)`});$('rt').innerHTML=`<p class="kl">Schritt ${n+1} von 6</p><h3 style="font-size:1.8rem">${R[n][0]}</h3><p class="lead">${R[n][1]}</p>`;$('rz').disabled=!n;$('rn').disabled=n==5}
+$('rz').onclick=()=>reise(r-1);$('rn').onclick=()=>reise(r+1);reise(0);
+$('stapel').innerHTML=[['JSON','der Inhalt'],['HTTP','Anfrage und Antwort'],['TLS','Verschlüsselung'],['DNS','findet den Server']].map((x,i)=>`<div class="kasten" style="display:flex;gap:1em;align-items:baseline;margin:0 ${(3-i)*5}% 6px;${i?'':'background:var(--akz);color:var(--akzink)'}"><b style="font:700 1.6rem var(--titel)">${x[0]}</b><span>${x[1]}</span></div>`).join('');
+$('kette').innerHTML='<div class="drei" style="margin-bottom:16px">'+[['Schreiben','Claude ändert den Quelltext.'],['Bauen','Ein Skript macht daraus die fertige App.'],['Testen','39 Tests klicken die App im Browser durch.'],['Speichern','Ein Commit hält den Stand mit Datum fest.'],['Hochladen','Der Stand geht zu GitHub.'],['Ausliefern','Nach etwa einer Minute ist er online.']].map((x,i)=>`<div class="kasten"><h3><span style="background:var(--akz);color:var(--akzink);border-radius:6px;padding:0 .4em">${i+1}</span> ${x[0]}</h3><p>${x[1]}</p></div>`).join('')+'</div>';
+const T=[['Wünsche melden','Die anderen schreiben Wünsche und Fehler als <b>Issue</b> auf, eine Art Ticket bei GitHub. Andi setzt sie mit Claude um. Dafür braucht man nur ein kostenloses Konto. <b>Guter Einstieg.</b>'],['Selbst mitbauen','Jeder baut mit seiner eigenen KI auf einem eigenen Zweig. Fertiges kommt als <b>Pull Request</b>. Erst wenn Andi freigibt, landet es in der App. <b>Für alle, die Lust haben.</b>'],['Alle dürfen alles','Jeder ändert die App direkt. Das ist schnell, aber ein Fehler steht sofort bei allen auf dem Handy, womöglich mitten am Spielabend. <b>Nicht empfohlen.</b>']];
+function team(n){A('#ts button').forEach((b,i)=>b.setAttribute('aria-pressed',i==n));$('tt').innerHTML=`<h3>${T[n][0]}</h3><p>${T[n][1]}</p>`}A('#ts button').forEach((b,i)=>b.onclick=()=>team(i));team(0);
+$('fr').innerHTML=[['Was kostet das?','GitHub Pages ist für öffentliche Repos <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits">kostenlos</a>. Firestore ist es bis <a href="https://firebase.google.com/docs/firestore/quotas">20.000 Schreib- und 50.000 Lesevorgänge am Tag</a>. Ein Abend mit 60 Spielen braucht grob geschätzt 300 Schreibvorgänge. Bezahlt wird nur das Abo für die KI.'],['Was, wenn die KI einen Fehler macht?','Dann helfen drei Netze: Tests vor der Veröffentlichung, jeder frühere Stand bei GitHub und Sicherungen der Daten in der Datenbank.'],['Kann ich so etwas auch?','Ja. Der erste Schritt ist eine Nachricht im Chat, ganz ohne GitHub und Datenbank. Die kamen bei uns erst dazu, als mehrere Handys mitmachen sollten.'],['Ist der Code öffentlich?','Ja, der Code schon. Die Spiele und der Einladungslink liegen nicht bei GitHub.'],['Was, wenn Google oder GitHub ausfällt?','Ohne GitHub lässt sich die App nicht frisch laden, ohne Firebase gibt es keinen gemeinsamen Stand. Für den Abend hilft dann der gute alte Zettel.'],['Kann die KI unsere Spiele sehen?','Im Betrieb nicht, die App läuft ohne KI. Nur wer in der Historie „Mit Claude auswerten“ antippt, gibt die Spiele des Abends an Claude weiter.'],['Warum keine richtige App aus dem Store?','Eine Web-App läuft auf iPhone und Android, ist sofort aktualisiert und braucht keine Prüfung durch Apple oder Google.']].map(q=>`<details class="tief"><summary>${q[0]}</summary><div><p class="lead">${q[1]}</p></div></details>`).join('');
+A('.f,.tief').forEach(wort);
+const ziel=location.hash.slice(1),zf=alle.find(f=>f.id==ziel);if(zf&&+zf.dataset.l>stufe)stufe=3;laenge(stufe);if(zf)cur=S().indexOf(zf);groesse.observe(deck);geh(cur,true);
+addEventListener('hashchange',()=>{const i=S().findIndex(f=>f.id==location.hash.slice(1));if(i>=0&&i!=cur)geh(i)});
+}</script>
+</body></html>
