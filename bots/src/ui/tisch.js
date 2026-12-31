@@ -7,6 +7,7 @@ import { karte } from './kartenbild.js';
 import { szene } from './szene.js';
 import { lookName, naechsterLook } from './looks.js';
 import { rechneLos } from './rechnung.js';
+import { rueckblickHtml } from './rueckblick.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
 import { FN, SPIELER, empfehlung, endstand, ergebnisText, kartenName, ordneHand, prozent, rechenweg, seiten, sg, spielName, teams } from './text.js';
@@ -39,6 +40,7 @@ let ansage = { art: null, tout: false, farbe: null };
 let sichtTeil = '';     // im Ergebnis aufgeklappt: '' | 'zettel' | 'stiche'
 let neuGefragt = false;
 const CHECK_RUNDEN = 600;
+let rueck = null;       // Rückblick zum fertigen Spiel: { schluessel, stand, offen, halt }
 let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
 {
   pausiert = wieder;
@@ -185,6 +187,7 @@ function zurueck() {
 }
 function aufraeumen() {
   checkZu();
+  rueckZu();
   sagt = {}; blase = null; kunde = null; pause = 0; ruhe = 0; halt = null; gewaehlt = null; sichtTeil = ''; neuGefragt = false;
   ansage = { art: null, tout: false, farbe: null };
 }
@@ -232,6 +235,63 @@ function zeigeCheck() {
   const minus = weiter?.cent < 0 ? '<p class="klein">Auch Weiter kann im Schnitt Geld kosten: Dann spielt meist ein anderer, und du zahlst mit, wenn er gewinnt.</p>' : '';
   setze($('check'), `${zu}<h2>${titel}</h2>${spiel?.ich ? `<div class="gross"><b>${prozent(spiel.quote)}</b><span>${top.aktion.spiel ? 'gewinnst' : 'würdest'} du mit ${mitSpielName(spiel)}${top.aktion.spiel ? '' : ' gewinnen'}</span></div>` : ''}${vergleich}
 <details><summary>Mehr Zahlen</summary>${minus}${spiel?.ich ? `<p class="klein">Ans Spiel kommst du damit in ${prozent(spiel.ich)}.</p>` : ''}<table><tbody>${da.map((z) => `<tr class="${z === top ? 'rat' : ''}"><td>${kurz(z)}</td><td>${z.aktion.spiel && z !== spiel && z.quote !== null ? `gewinnt ${prozent(z.quote)}` : ''}</td><td>${sg(z.cent)} Cent</td></tr>`).join('')}</tbody></table>${schlecht.length ? `<p class="klein">Lohnt sich nicht: ${schlecht.join(', ')}</p>` : ''}${st.streng ? '' : '<p class="klein">Nur grob: So eine Ansage kommt selten vor.</p>'}</details>`);
+}
+
+/* ---------- Rückblick nach dem Spiel ---------- */
+
+const MERKZETTEL = 'sk-rueckblick';
+/** { spiele, hinweise, letztes, anders: [{ schluessel, hinweis }] }. Bleibt nur auf diesem Gerät. */
+function merkzettel() {
+  const leer = { spiele: 0, hinweise: 0, letztes: '', anders: [] };
+  try { const m = { ...leer, ...JSON.parse(localStorage.getItem(MERKZETTEL)) }; return Array.isArray(m.anders) ? m : leer; } catch { return leer; }
+}
+function merke(m) { try { localStorage.setItem(MERKZETTEL, JSON.stringify(m)); } catch { /* gilt dann nur bis zum Schließen */ } }
+function rueckZu() { rueck?.halt?.(); rueck = null; }
+
+/** Startet die Rechnung einmal je Spiel. Ohne eigene Entscheidung (Bot, nicht ausgespielt) gibt es nichts zu sagen. */
+function rueckAuf(s) {
+  if (rueck || s.wiederholung !== null) return;
+  const protokoll = partie.protokoll();
+  if (!protokoll?.zuege.some((z) => z.p === 0 && !z.bot && z.darf?.length > 1)) return;
+  rueck = { schluessel: `${partie.speichern().start}-${s.nr}`, stand: null, offen: false, halt: null };
+  const meiner = rueck;
+  rueck.halt = rechneLos({ protokoll }, (stand) => {
+    if (rueck !== meiner || rueck.stand?.fertig) return;
+    rueck.stand = stand;
+    if (!stand.fertig) return;
+    rueck.halt();
+    const m = merkzettel();
+    if (stand.geprueft && m.letztes !== rueck.schluessel) merke({ ...m, spiele: m.spiele + 1, hinweise: m.hinweise + (stand.hinweis ? 1 : 0), letztes: rueck.schluessel });
+    zeigeRueck(partie.stand());
+  });
+}
+function zeigeRueck(s) {
+  const el = $('rueck');
+  if (!el) return;
+  el.hidden = !rueck && s.wiederholung === null;
+  if (el.hidden) return;
+  const m = merkzettel();
+  setze(el, rueckblickHtml({
+    stand: rueck?.stand, offen: rueck?.offen, anders: m.anders.some((x) => x.schluessel === rueck?.schluessel), verloren: s.sicht.ergebnis.betraege[0] < 0,
+    zweiter: s.wiederholung, summe: { spiele: m.spiele, hinweise: m.hinweise, anders: m.anders.length },
+  }));
+}
+/** "Sehe ich anders" an- und ausschalten. */
+function widersprich() {
+  const m = merkzettel();
+  const ohne = m.anders.filter((x) => x.schluessel !== rueck.schluessel);
+  merke({ ...m, anders: ohne.length < m.anders.length ? ohne : [...ohne, { schluessel: rueck.schluessel, hinweis: rueck.stand.hinweis }].slice(-60) });
+  zeigeRueck(partie.stand());
+}
+function abHier() {
+  const { nr } = rueck.stand.hinweis;
+  clearTimeout(uhr);
+  setzeBot(null);
+  aufraeumen();
+  partie.wiederhole(nr, (e) => { if (e.aktion.art !== 'karte' || Object.keys(sagt).length) melde(e); });
+  sichere();
+  weiter();
+  scrollTo(0, 0);
 }
 
 /* ---------- Anzeige ---------- */
@@ -361,7 +421,7 @@ function zeigeErgebnis(s) {
     ? `<div class="waage"><div class="${a.sieg ? 'sieg' : ''}"><span>${a.name}</span><b>${a.augen}</b></div><div class="${b.sieg ? 'sieg' : ''}"><span>${b.name}</span><b>${b.augen}</b></div><i style="--a:${a.augen / 1.2}%"></i></div>`
     : stand.length ? `<div class="endstand">${stand.map((z) => `<div class="${z.wir ? 'wir' : ''}${z.sieg ? ' sieg' : ''}"><span>${z.name}</span><i style="--a:${z.augen / 1.2}%"></i><b>${z.augen}</b></div>`).join('')}</div>` : '';
   let h = `${blase ? `<div class="blase e${blase.platz}">${blase.text}</div>` : ''}<h2 class="${s.sicht.ergebnis.betraege[0] > 0 ? 'plus' : s.sicht.ergebnis.betraege[0] < 0 ? 'minus' : ''}">${t.titel}</h2><p>${t.text}</p>${augen}
-${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i ? '+' : ''} <b>${z.wert}</b> ${z.name}</span>`).join('')}<span>= <b>${Math.abs(s.sicht.ergebnis.betraege[0])} Cent</b></span></p>` : ''}<div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
+${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i ? '+' : ''} <b>${z.wert}</b> ${z.name}</span>`).join('')}<span>= <b>${Math.abs(s.sicht.ergebnis.betraege[0])} Cent</b></span></p>` : ''}<div id="rueck" class="rueck" aria-live="polite" hidden></div><div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
 <div class="akt zweite"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-bot">${auto ? 'Selbst spielen' : 'Bot spielen lassen'}</button></div>`;
   if (sichtTeil === 'stiche') {
     h += `<div class="stiche">${s.sicht.stiche.map((x) => `<div>${x.karten.map((k, i) => `<span class="${(x.von + i) % 4 === x.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${SPIELER[x.von]} ${x.von === 0 ? 'spielst' : 'spielt'} aus, Stich: ${SPIELER[x.gewinner]}</span></div>`).join('') || '<p>Dieses Spiel wurde nicht ausgespielt.</p>'}</div>`;
@@ -371,6 +431,8 @@ ${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i
 <tfoot><tr><td>Stand</td>${s.saldo.map((b) => `<td>${sg(b)}</td>`).join('')}</tr></tfoot></table>${s.zettel.length > 8 ? '<p class="mut">Gezeigt sind die letzten acht Spiele.</p>' : ''}
 <div class="akt still">${partie.kannZurueck ? '<button id="f-zurueck">‹ Zug zurück</button>' : ''}<button id="f-neu">${neuGefragt ? 'Wirklich alles auf null?' : 'Neuer Abend'}</button></div>`;
   $('fertig').innerHTML = h;
+  rueckAuf(s);
+  zeigeRueck(s);
 }
 
 /* ---------- Eingaben ---------- */
@@ -429,6 +491,9 @@ $('fertig').onclick = (ev) => {
   if (!id) return;
   if (id !== 'f-neu') neuGefragt = false;
   if (id === 'f-zurueck') { zurueck(); return; }
+  if (id === 'f-rueck') { rueck.offen = true; zeigeRueck(partie.stand()); return; }
+  if (id === 'f-anders') { widersprich(); return; }
+  if (id === 'f-nochmal') { abHier(); return; }
   if (id === 'f-stiche') { sichtTeil = sichtTeil === 'stiche' ? '' : 'stiche'; zeige(); return; }
   if (id === 'f-neu' && !neuGefragt) { neuGefragt = true; zeige(); return; }
   if (id === 'f-bot') { if (auto) { setzeBot(null); zeige(); } else $('botwahl').showModal(); return; }

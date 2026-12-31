@@ -33,9 +33,11 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
    c. **Rätsel** – umgesetzt, wartet auf Okay; nur verdeckt und nur aus der ersten Runde, drei Kapitel: Was sagst du an?, Du spielst, Du spielst dagegen. Offene Endspiele und ganze Spiele hat Andi verworfen (bis Commit 486bfa7 vorhanden)
    d. Regeln und Spielweisen einstellen
 
+6. **Trainer** – erster Schritt umgesetzt, wartet auf Okay: der **Rückblick** nach jedem Spiel. Andi spielt etwa 20 Spiele und tippt „Sehe ich anders“, wenn er anderer Meinung ist. Erst wenn die Hinweise taugen, kommen Üben eigener Fehler und Mitzählen dazu. Ansagen beurteilt er nicht: Dort war kein Vorteil messbar.
+
 **Merkliste (von Andi zurückgestellt):** Über Kreuz wieder ins Spiel nehmen. Das Regelwerk kann es noch (`erlaubt.kreuz: true`), es fehlen Knopf und `Partie`.
 
-Ideen für später: Trainer (wo hätte der Bot anders gespielt?), Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
+Ideen für später: Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
 
 ## Konfigurierbar
 
@@ -65,6 +67,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
 | `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
+| `src/rueckblick.js`, `src/ui/rueckblick.js` | Rückblick nach dem Spiel: Rechnung und Anzeige. Kennt nur `partie.protokoll()` (was Platz 0 sah und hörte), nie die echten Karten der anderen. Lieber schweigen als falsch kritisieren: Ein Hinweis braucht drei Prüfungen. Der Löser bleibt draußen |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
 | `src/ui/abgleich.js` | Ändert am Tisch nur, was sich wirklich geändert hat (sonst ruckelt es am Handy). Keine CSS-Filter auf Karten verwenden |
 | `src/chancen.js` | "Wie gut ist mein Blatt?" beim Ansagen: nur eigene Sicht, zählt nur Verteilungen, die zu den gehörten Ansagen passen |

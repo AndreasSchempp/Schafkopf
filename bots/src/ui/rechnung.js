@@ -1,10 +1,12 @@
 // Lange Rechnungen: als Hintergrundprozess (Worker), damit die Seite flüssig bleibt, oder in kleinen Häppchen
 // direkt in der Seite, wenn das nicht geht. Auftrag: { hand, sitz, runden } für den Blatt-Prüfer
-// oder { sicht, runden } für die Frage am Spieltisch.
+// { sicht, runden } für die Frage am Spieltisch oder { protokoll } für den Rückblick nach dem Spiel.
 import { besterRuf, blattPruefer } from '../auswertung.js';
 import { chancen } from '../chancen.js';
+import { rueckblick } from '../rueckblick.js';
 
-export function rechnung({ hand, sitz, sicht, runden }) {
+export function rechnung({ hand, sitz, sicht, runden, protokoll }) {
+  if (protokoll) return rueckblick(protokoll);
   const p = sicht ? chancen(sicht) : blattPruefer(hand, { sitz, start: 1, kurz: true });
   const ruf = sicht ? null : besterRuf(hand);
   let n = 0;

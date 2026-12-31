@@ -108,3 +108,11 @@
 .buch h3{margin:14px 0 2px;font-size:17px}.buch h3:first-child{margin-top:0}.buch details p{margin:0 0 14px;line-height:1.4}.buch .mut{padding-top:12px;border-top:1px solid var(--line)}.buch a{color:inherit}
 .aktion .los{min-height:44px;padding:0 28px;font-size:18px;font-weight:700}.raum.pause>.aktion{bottom:163px}.pause>.meldung{visibility:hidden}
 .aktion .gleich .eng{flex:0 0 auto;min-width:44px;padding:0 10px}.aktion .gleich .fest{white-space:normal;line-height:1.15}.aktion .farben:not(:has(:nth-child(4))){display:flex}.aktion .farben:not(:has(:nth-child(4))) button{flex:0 1 84px}.aktion .farben button[aria-pressed=true]{background:#fff;color:#2a1c12;outline:3px solid #ffd873;outline-offset:-1px}
+
+/* Rückblick nach dem Spiel */
+.rueck{border-block:1px solid var(--line);padding:12px 0;margin-bottom:14px;line-height:1.35}.rueck p{margin:0 0 10px}.rueck>p:last-child{margin:0}.rueck .mut{color:var(--mut);font-size:15px}
+#f-rueck{display:block;width:100%;min-height:48px;text-align:left;border:0;background:none;color:var(--ink);padding:0;font-size:inherit;line-height:1.35}#f-rueck u{text-underline-offset:3px;font-weight:700}
+.rueck h3{font:700 23px/1.1 Titel,Georgia,serif;margin:0 0 6px}.rueck h4{font-size:17px;margin:14px 0 2px}
+.rkarten{display:flex;gap:12px}.rkarten figure{margin:0;width:64px;text-align:center;font-size:15px;font-weight:700}.rkarten .karte,.rwahl .karte{display:block;width:100%;height:auto;border-radius:5px;box-shadow:0 1px 5px #0005}
+.rwahl{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-weight:700}.rwahl+p{margin-top:12px}.rwahl small{display:block;font-size:15px;font-weight:400;color:var(--mut)}.rwahl strong{font-size:27px;font-variant-numeric:lining-nums}.rwahl.gut strong{color:var(--pos)}.rwahl.schlecht strong{color:var(--neg)}
+.rueck .akt{display:grid;gap:9px}

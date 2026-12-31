@@ -1,0 +1,227 @@
+// Rückblick nach dem Spiel: Gab es eine Karte, bei der eine andere klar besser gewesen wäre?
+// Grundlage ist nur, was Platz 0 in diesem Moment wissen konnte (partie.protokoll()). Die echten Karten der anderen
+// kommen hier nie an: Sie werden immer wieder neu verteilt, passend zu Ansagen, Stoß und gelegten Karten.
+//
+// Lieber schweigen als falsch kritisieren. Ein Hinweis muss drei Prüfungen bestehen:
+// 1. grob zählen, 2. mit neuen Verteilungen nachzählen, 3. noch einmal gegen Mitspieler, die anders spielen als unsere
+// Bots.
+import { DECK, augen, zufall } from './karten.js';
+import { ansagbar, gruppe, rang, stichGewinner } from './regeln.js';
+import { regelBot } from './bots/regel.js';
+import { Spiel } from './spiel.js';
+
+const WEITER = { art: 'weiter' };
+const bot = regelBot();
+export const STUFEN = { grob: 60, genau: 200, fremd: 160 };
+/** Ab wann ist es ein Hinweis? sieg = so viel öfter gewonnen, sicher = Vielfaches des Zufallsfehlers. */
+const KLAR = { sieg: 0.1, sicher: 2.5, fremd: 0.05 };
+const mittel = (l) => l.reduce((a, b) => a + b, 0) / l.length;
+
+/** Die Lage vor dem eigenen Zug Nummer i im Protokoll. */
+function lageVor({ geber, regeln, hand, zuege, spiel, spieler }, i) {
+  const davor = zuege.slice(0, i);
+  const gelegt = [[], [], [], []];
+  const leer = [0, 1, 2, 3].map(() => new Set());          // Farben (oder Trumpf), die jemand sicher nicht mehr hat
+  let stich = [];
+  for (const { p, a } of davor) {
+    if (a.art !== 'karte') continue;
+    gelegt[p].push(a.karte);
+    if (stich.length && gruppe(a.karte, spiel) !== gruppe(stich[0], spiel)) leer[p].add(gruppe(stich[0], spiel));
+    stich = stich.length === 3 ? [] : [...stich, a.karte];
+  }
+  return { geber, regeln, hand, spiel, spieler, davor, gelegt, leer, stich };
+}
+
+/** Hätte der Bot mit diesem Blatt genauso angesagt? Liefert seine Ansage oder null. Die Farbe zählt nur, wenn sie bekannt wurde. */
+function sagtSo({ p, a, frage }, hand, { spieler, spiel, regeln }) {
+  const hoch = Math.max(-1, ...frage.sicht.ansagen.filter((y) => y.art !== 'weiter').map((y) => rang({ art: y.art, farbe: 'E', zusatz: y.zusatz }, regeln)));
+  const spiele = ansagbar(hand, regeln).filter((y) => rang(y, regeln) > hoch).map((x) => ({ art: 'spiel', spiel: x }));
+  const optionen = frage.muss && spiele.length ? spiele : [WEITER, ...spiele];
+  const b = bot({ ...frage.sicht, hand }, optionen);
+  if (b.art !== a.art) return null;
+  if (a.art !== 'spiel') return b;
+  if (b.spiel.art !== a.spiel.art || (b.spiel.zusatz ?? '') !== (a.spiel.zusatz ?? '')) return null;
+  return p === spieler && b.spiel.farbe !== spiel.farbe && a.spiel.art === spiel.art ? null : b;
+}
+
+/** Liefert bei jedem Aufruf eine passende Verteilung { haende, ansagen } oder null, wenn sich in max Versuchen keine findet. */
+function zieher(lage, start) {
+  const rnd = zufall(start);
+  const { gelegt, leer, hand, davor } = lage;
+  const fremd = DECK.filter((k) => !hand.includes(k) && !gelegt.flat().includes(k));
+  const grp = new Map(fremd.map((k) => [k, gruppe(k, lage.spiel)]));
+  // Die seltensten Ansagen zuerst prüfen: Dann scheitern unpassende Verteilungen früh.
+  const ansagen = davor.map((z, i) => ({ ...z, i })).filter((z) => z.p !== 0 && z.frage).sort((x, y) => (x.a.art === 'weiter') - (y.a.art === 'weiter'));
+  return (max = 15000) => {
+    versuch: for (let v = 0; v < max; v++) {
+      for (let i = fremd.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [fremd[i], fremd[j]] = [fremd[j], fremd[i]]; }
+      const haende = [[...hand]];
+      let von = 0;
+      for (let p = 1; p < 4; p++) {
+        const teil = fremd.slice(von, von += 8 - gelegt[p].length);
+        if (leer[p].size && teil.some((k) => leer[p].has(grp.get(k)))) continue versuch;
+        haende.push([...gelegt[p], ...teil]);
+      }
+      const gesagt = {};
+      for (const z of ansagen) { const b = sagtSo(z, haende[z.p], lage); if (!b) continue versuch; gesagt[z.i] = b; }
+      if (stelle(lage, { haende, gesagt }, true)) return { haende, gesagt };
+    }
+    return null;
+  };
+}
+
+/** Spielt eine ausgedachte Verteilung bis vor meinen Zug nach. null, wenn sie nicht zum Gesehenen passt. */
+function stelle(lage, { haende, gesagt }, pruefen = false) {
+  const s = new Spiel({ haende, geber: lage.geber, regeln: lage.regeln });
+  /** Wer gefragt wurde und nicht gestoßen hat, hätte es mit diesem Blatt auch nicht getan. */
+  const schweigen = (bis) => {
+    while (!s.fertig && s.sicht(s.amZug).phase === 'stoss') {
+      const q = s.amZug;
+      if (bis && ['stoss', 'retour'].includes(bis.a.art) && bis.p === q) return !pruefen || q === 0 || bot(s.sicht(q), s.optionen()).art === bis.a.art;
+      if (pruefen && q !== 0 && bot(s.sicht(q), s.optionen()).art !== 'weiter') return false;
+      s.zug(q, WEITER);
+    }
+    return true;
+  };
+  try {
+    for (let i = 0; i < lage.davor.length; i++) {
+      const z = lage.davor[i];
+      if (!schweigen(z)) return null;
+      s.zug(z.p, gesagt[i] ?? z.a);
+    }
+    if (!schweigen(null) || s.amZug !== 0) return null;
+  } catch { return null; }                              // Zug wäre mit diesen Karten nicht erlaubt gewesen
+  return s;
+}
+
+/** Legt eine Karte, spielt zu Ende und merkt sich, was sie gebracht hat. */
+function ausspielen(lage, verteilung, karte, andere) {
+  const s = stelle(lage, verteilung);
+  const nr = s.sicht(0).stiche.length;
+  s.zug(0, { art: 'karte', karte });
+  while (!s.fertig) { const p = s.amZug; const x = s.sicht(p); s.zug(p, p === 0 ? bot(x, s.optionen()) : andere(x, s.optionen())); }
+  const { ergebnis: e, stiche, spiel } = s.sicht(0);
+  const sieg = spiel.art === 'ramsch' ? e.betraege[0] > 0 : e.gewinner.includes(0);
+  const wir = spiel.art === 'ramsch' ? [0] : sieg ? e.gewinner : [0, 1, 2, 3].filter((p) => !e.gewinner.includes(p));
+  const spaeter = {};                                   // Karten, mit denen ich danach selbst noch gestochen habe
+  stiche.slice(nr + 1).forEach((t) => { if (t.gewinner === 0) spaeter[t.karten[(4 - t.von) % 4]] = augen(t.karten); });
+  return {
+    cent: e.betraege[0], sieg, spaeter, stich: wir.includes(stiche[nr].gewinner), stichAugen: augen(stiche[nr].karten),
+    ende: stiche.filter((t) => wir.includes(t.gewinner)).reduce((a, t) => a + augen(t.karten), 0),
+  };
+}
+
+/** Wie viel besser ist a als b in denselben Verteilungen? { cent, fehler, sieg } */
+function vergleiche(a, b) {
+  const d = a.map((x, i) => x.cent - b[i].cent);
+  const cent = mittel(d);
+  return { cent, fehler: Math.sqrt(d.reduce((q, x) => q + (x - cent) ** 2, 0) / Math.max(1, d.length - 1) / d.length), sieg: mittel(a.map((x) => +x.sieg)) - mittel(b.map((x) => +x.sieg)) };
+}
+
+/** Was sich über eine Karte sagen lässt. behalten = die andere Karte, die ich dafür noch in der Hand habe. */
+function bild(l, behalten) {
+  const spaeter = l.map((x) => x.spaeter[behalten]).filter((x) => x !== undefined);
+  const mit = l.filter((x) => x.stich);
+  return {
+    sieg: mittel(l.map((x) => +x.sieg)), stich: mit.length / l.length, stichAugen: mit.length ? mittel(mit.map((x) => x.stichAugen)) : 0,
+    ende: mittel(l.map((x) => x.ende)), spaeter: spaeter.length / l.length, spaeterAugen: spaeter.length ? mittel(spaeter) : 0,
+  };
+}
+
+/**
+ * Augen, die ohne Rechnen feststehen: Lege ich als Letzter und weiß, wer zu mir gehört, kann ich mitzählen.
+ * { nachher: unsere Augen mit diesem Stich, noetig } oder null.
+ */
+function gezaehlt(lage, karte, sicht) {
+  if (lage.stich.length !== 3 || !sicht.partei || sicht.spiel.art === 'ramsch') return null;
+  const t = [...sicht.stich.karten, karte];
+  if (stichGewinner(t, sicht.spiel) !== 3) return null;
+  const wir = [0, 1, 2, 3].filter((p) => sicht.partei.includes(p) === sicht.binPartei);
+  return { nachher: sicht.stiche.filter((x) => wir.includes(x.gewinner)).reduce((a, x) => a + augen(x.karten), 0) + augen(t), noetig: sicht.binPartei ? 61 : 60 };
+}
+
+/**
+ * Prüft alle eigenen Karten eines fertigen Spiels. schritt(ms) rechnet etwa so lange, stand() zeigt { fertig, anteil, hinweis }.
+ * hinweis = null oder die eine Stelle, an der am meisten drin war.
+ */
+export function rueckblick(protokoll, { start = 1 } = {}) {
+  const arbeit = ablauf();
+  let fertig = false;
+  let hinweis = null;
+  let anteil = 0;
+  let geprueft = 0;
+
+  function* ablauf() {
+    const stellen = protokoll.zuege.map((z, i) => ({ ...z, i })).filter((z) => z.p === 0 && z.a.art === 'karte' && !z.bot && z.darf.length > 1);
+    const verdacht = [];
+    for (const [n, z] of stellen.entries()) {
+      const lage = lageVor(protokoll, z.i);
+      const zieh = zieher(lage, start + z.i * 101);
+      const l = Object.fromEntries(z.darf.map((k) => [k, []]));
+      let v = null;
+      for (let r = 0; r < STUFEN.grob; r++) {
+        v = zieh();
+        if (!v) break;
+        for (const k of z.darf) l[k].push(ausspielen(lage, v, k, bot));
+        yield;
+      }
+      anteil = 0.6 * (n + 1) / stellen.length;
+      if (!v) continue;                                 // zu ungewöhnlich gelaufen, um etwas zu behaupten
+      geprueft++;
+      const wert = (k) => mittel(l[k].map((x) => x.cent));
+      const best = z.darf.reduce((a, b) => (wert(b) > wert(a) ? b : a), z.a.karte);
+      if (best === z.a.karte) continue;
+      const d = vergleiche(l[best], l[z.a.karte]);
+      if (d.sieg >= 0.07 && d.cent > 1.5 * d.fehler) verdacht.push({ z, lage, best, d });
+    }
+    // Das Größte zuerst: Der erste Verdacht, der alle Prüfungen besteht, wird der Hinweis.
+    verdacht.sort((a, b) => b.d.cent - a.d.cent);
+    for (const [n, x] of verdacht.entries()) {
+      const h = yield* nachpruefen(x);
+      anteil = 0.6 + 0.4 * (n + 1) / verdacht.length;
+      if (h) { hinweis = h; break; }
+    }
+    anteil = 1;
+  }
+
+  function* zaehle({ z, lage, best }, n, saat, andere) {
+    const zieh = zieher(lage, saat);
+    const l = { gut: [], wahl: [] };
+    for (let r = 0; r < n; r++) {
+      const v = zieh();
+      if (!v) return null;
+      l.gut.push(ausspielen(lage, v, best, andere));
+      l.wahl.push(ausspielen(lage, v, z.a.karte, andere));
+      yield;
+    }
+    return l;
+  }
+
+  function* nachpruefen(x) {
+    const { z, lage, best } = x;
+    const saat = start + 5000 + z.i * 101;
+    const l = yield* zaehle(x, STUFEN.genau, saat, bot);
+    if (!l) return null;
+    const d = vergleiche(l.gut, l.wahl);
+    if (d.sieg < KLAR.sieg || d.cent < KLAR.sicher * d.fehler) return null;
+    const rnd = zufall(saat + 1);
+    const anders = (sicht, o) => (rnd() < 0.2 ? o[Math.floor(rnd() * o.length)] : bot(sicht, o));
+    const f = yield* zaehle(x, STUFEN.fremd, saat + 2, anders);
+    if (!f || vergleiche(f.gut, f.wahl).sieg < KLAR.fremd) return null;
+    const sicht = stelle(lage, zieher(lage, saat)()).sicht(0);
+    return {
+      nr: z.nr, stich: sicht.stiche.length + 1, spiel: lage.spiel, spieler: lage.spieler, binPartei: sicht.binPartei, tisch: { von: sicht.stich.von, karten: [...sicht.stich.karten] },
+      hand: [...sicht.hand], wahl: z.a.karte, best, cent: d.cent, bild: { wahl: bild(l.wahl, best), best: bild(l.gut, z.a.karte) },
+      zaehlen: gezaehlt(lage, z.a.karte, sicht),
+    };
+  }
+
+  return {
+    schritt(ms) {
+      const ende = performance.now() + ms;
+      while (!fertig && performance.now() < ende) fertig = arbeit.next().done;
+      return fertig;
+    },
+    stand: () => ({ fertig, anteil, geprueft, hinweis }),
+  };
+}

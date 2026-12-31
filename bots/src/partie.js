@@ -11,6 +11,8 @@ export class Partie {
   #start; #regeln; #bots; #nr = 0; #spiel;
   #saldo = [0, 0, 0, 0]; #zettel = []; #aktionen = []; #gebucht = false;
   #seit = 0;                     // sichtbare Bot-Schritte seit der letzten eigenen Aktion
+  #protokoll = []; #hand = [];   // was am Tisch zu sehen und zu hören war, für den Rückblick
+  #erster = null;                // nur beim Wiederholen: das Ergebnis des ersten Versuchs, das zählt
 
   constructor({ start = 1, regeln = {}, bots = [regelBot(), regelBot(), regelBot()] } = {}) {
     this.#start = start >>> 0;
@@ -26,6 +28,32 @@ export class Partie {
     this.#aktionen = [];
     this.#gebucht = false;
     this.#seit = 0;
+    this.#protokoll = [];
+    this.#hand = [];
+  }
+
+  /** Vor dem Zug aufrufen. Schreibt nur auf, was Platz 0 mitbekommt; fremde Blätter kommen hier nie hinein. */
+  #notiere(p, a, bot = false) {
+    const sicht = this.#spiel.sicht(p);
+    if (sicht.phase === 'stoss' && a.art === 'weiter') return;      // Schweigen hört niemand
+    const o = this.#spiel.optionen();
+    const z = { p, a: structuredClone(a) };
+    if (p === 0) { z.nr = this.#aktionen.length; z.bot = bot; if (sicht.phase === 'karte') z.darf = o.map((x) => x.karte); }
+    else if (sicht.phase === 'ansage') {
+      const { hand, ...offen } = sicht;
+      z.frage = { sicht: structuredClone(offen), muss: !o.some((x) => x.art === 'weiter') };
+      if (a.spiel) delete z.a.spiel.farbe;
+    }
+    if (sicht.phase !== 'klopfen' && !this.#hand.length) this.#hand = [...this.#spiel.sicht(0).hand];
+    this.#protokoll.push(z);
+  }
+
+  /** Nach dem Spiel: alles, was Platz 0 wissen konnte, der Reihe nach. null, solange gespielt wird oder nichts ausgespielt wurde. */
+  protokoll() {
+    if (!this.fertig) return null;
+    const { spiel, spieler, vorhand, regeln, stiche } = this.#spiel.sicht(0);
+    if (!spiel || !stiche.length) return null;
+    return structuredClone({ geber: (vorhand + 3) % 4, regeln, hand: this.#hand, spiel, spieler, zuege: this.#protokoll });
   }
 
   #vorEigenerKarte() {
@@ -50,7 +78,7 @@ export class Partie {
     if (dran && sicht.phase === 'stoss') karten = erlaubteKarten(sicht.hand, sicht.stich.karten, sicht.spiel, this.#regeln);
     return {
       sicht, dran, optionen, karten, fertig: this.fertig, nr: this.#nr + 1, geber: (3 + this.#nr) % 4,
-      saldo: [...this.#saldo], zettel: structuredClone(this.#zettel),
+      saldo: [...this.#saldo], zettel: structuredClone(this.#zettel), wiederholung: this.#erster ? this.#erster.betraege[0] : null,
     };
   }
 
@@ -64,6 +92,7 @@ export class Partie {
       const platz = s.amZug;
       const sicht = s.sicht(platz);
       const aktion = platz === 0 ? WEITER : this.#bots[platz](sicht, s.optionen());
+      if (platz !== 0) this.#notiere(platz, aktion);
       s.zug(platz, aktion);
       this.#buche();
       if (sicht.phase === 'stoss' && aktion.art === 'weiter') continue;
@@ -84,7 +113,10 @@ export class Partie {
       this.#spiel.zug(0, WEITER);
       while (!this.dran) { const e = this.schritt(); if (e) ereignisse.push(e); }
     }
-    this.#spiel.zug(0, aktion);
+    if (!this.#spiel.optionen().some((o) => o.art === aktion?.art && (o.karte ?? null) === (aktion.karte ?? null))) throw new Error('Nicht erlaubt');
+    this.#notiere(0, aktion, bot);
+    const bisher = this.#protokoll.length - 1;
+    try { this.#spiel.zug(0, aktion); } catch (e) { this.#protokoll.length = Math.max(0, bisher); throw e; }
     this.#aktionen.push({ ...structuredClone(aktion), ...(bot && { bot }) });
     this.#seit = 0;
     this.#buche();
@@ -115,27 +147,35 @@ export class Partie {
    * Nimmt die letzte eigene Aktion zurück, auch noch nach dem Spielende. Dazu wird das Spiel neu gegeben und bis
    * davor nachgespielt; die Bots sind berechenbar und machen dasselbe. sieh bekommt jede Aktion, die wieder fällt.
    */
-  zurueck(sieh = () => {}) {
+  zurueck(sieh = () => {}, bis = this.#aktionen.length - 1) {
     if (!this.kannZurueck) throw new Error('Nichts zum Zurücknehmen');
     if (this.#gebucht) { const z = this.#zettel.pop(); z.betraege.forEach((b, p) => { this.#saldo[p] -= b; }); }
-    const nochmal = this.#aktionen.slice(0, -1);
+    const nochmal = this.#aktionen.slice(0, bis);
     this.#gib();
     const bots = () => { for (let e = this.schritt(); e; e = this.schritt()) sieh(e); };
     for (const a of nochmal) { bots(); this.#nochmal(a).forEach(sieh); sieh({ platz: 0, aktion: a }); }
     bots();
   }
 
+  /** Nach dem Spiel ab der eigenen Aktion nr noch einmal spielen. Gezählt wird weiter der erste Versuch. */
+  wiederhole(nr, sieh) {
+    if (!this.fertig || !(nr >= 0 && nr < this.#aktionen.length)) throw new Error('Hier geht keine Wiederholung');
+    this.#erster ??= this.#zettel.at(-1);
+    this.zurueck(sieh, nr);
+  }
+
   #buche() {
     if (!this.#spiel.fertig || this.#gebucht) return;
     this.#gebucht = true;
     const { spiel, spieler, ergebnis } = this.#spiel.sicht(0);
-    ergebnis.betraege.forEach((b, p) => { this.#saldo[p] += b; });
-    this.#zettel.push({ nr: this.#nr + 1, art: spiel?.art ?? null, farbe: spiel?.farbe ?? '', zusatz: spiel?.zusatz ?? '', spieler, betraege: [...ergebnis.betraege], bot: this.#aktionen.some((a) => a.bot) });
+    (this.#erster ?? ergebnis).betraege.forEach((b, p) => { this.#saldo[p] += b; });
+    this.#zettel.push(this.#erster ?? { nr: this.#nr + 1, art: spiel?.art ?? null, farbe: spiel?.farbe ?? '', zusatz: spiel?.zusatz ?? '', spieler, betraege: [...ergebnis.betraege], bot: this.#aktionen.some((a) => a.bot) });
   }
 
   naechstes() {
     if (!this.fertig) throw new Error('Das Spiel läuft noch');
     this.#nr++;
+    this.#erster = null;
     this.#gib();
   }
 
@@ -143,7 +183,7 @@ export class Partie {
   speichern() {
     const fertigGebucht = this.#gebucht ? 1 : 0;
     return {
-      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit,
+      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit, ...(this.#erster && { erster: structuredClone(this.#erster) }),
       zettel: structuredClone(this.#zettel.slice(0, this.#zettel.length - fertigGebucht)),
     };
   }
@@ -157,6 +197,7 @@ export class Partie {
     p.#zettel = structuredClone(d.zettel);
     p.#saldo = [0, 1, 2, 3].map((i) => p.#zettel.reduce((s, z) => s + z.betraege[i], 0));
     if (!p.#saldo.every(Number.isFinite)) throw new Error('Unbekannter Spielstand');
+    if (Array.isArray(d.erster?.betraege) && d.erster.betraege.length === 4 && d.erster.betraege.every(Number.isFinite)) p.#erster = structuredClone(d.erster);
     p.#gib();
     try {
       for (const a of d.kreuz ? [] : d.aktionen) {       // Über Kreuz gibt es nicht mehr: neu geben

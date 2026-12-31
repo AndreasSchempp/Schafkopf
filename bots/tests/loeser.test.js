@@ -51,6 +51,6 @@ test('Löser: erlaubte Karten wie am echten Tisch, wenn die Rufsau weg ist', () 
 });
 
 test('Eisernes Gesetz: Kein Bot und nicht der Spieltisch benutzen den Löser', () => {
-  const dateien = [...readdirSync(new URL('../src/bots/', import.meta.url)).map((f) => `../src/bots/${f}`), '../src/partie.js', '../src/spiel.js', '../src/auswertung.js', '../src/ui/tisch.js'];
+  const dateien = [...readdirSync(new URL('../src/bots/', import.meta.url)).map((f) => `../src/bots/${f}`), '../src/partie.js', '../src/spiel.js', '../src/auswertung.js', '../src/rueckblick.js', '../src/ui/rueckblick.js', '../src/ui/rechnung.js', '../src/ui/tisch.js'];
   for (const f of dateien) assert.ok(!/loeser|raetsel/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), f);
 });
