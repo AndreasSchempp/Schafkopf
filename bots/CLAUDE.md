@@ -67,7 +67,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
 | `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
-| `src/rueckblick.js`, `src/ui/rueckblick.js` | Rückblick nach dem Spiel: Rechnung und Anzeige. Kennt nur `partie.protokoll()` (was Platz 0 sah und hörte), nie die echten Karten der anderen. Lieber schweigen als falsch kritisieren: Ein Hinweis braucht drei Prüfungen. Der Löser bleibt draußen |
+| `src/rueckblick.js`, `src/ui/rueckblick.js` | Rückblick nach dem Spiel: Rechnung und Anzeige. Kennt nur `partie.protokoll()` (was Platz 0 sah und hörte), nie die echten Karten der anderen. Lieber schweigen als falsch kritisieren: Ein Hinweis braucht drei Prüfungen. Zwei Sorten: Gewinnchance verschenkt, oder Augen verschenkt in einem Spiel, das eher verloren geht (nach einem Spiel von Andi ergänzt). Der Löser bleibt draußen |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
 | `src/ui/abgleich.js` | Ändert am Tisch nur, was sich wirklich geändert hat (sonst ruckelt es am Handy). Keine CSS-Filter auf Karten verwenden |
 | `src/chancen.js` | "Wie gut ist mein Blatt?" beim Ansagen: nur eigene Sicht, zählt nur Verteilungen, die zu den gehörten Ansagen passen |

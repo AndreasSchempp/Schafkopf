@@ -15,6 +15,8 @@ const bot = regelBot();
 export const STUFEN = { grob: 60, genau: 200, fremd: 160 };
 /** Ab wann ist es ein Hinweis? sieg = so viel öfter gewonnen, sicher = Vielfaches des Zufallsfehlers. */
 const KLAR = { sieg: 0.1, sicher: 2.5, fremd: 0.05 };
+/** Auch in einem verlorenen Spiel kann man Augen verschenken. Zählt nur, wo sie etwas wert sind (siehe augenKlar). */
+const VERSCHENKT = { augen: 5, sicher: 2.5, fremd: 3 };
 const mittel = (l) => l.reduce((a, b) => a + b, 0) / l.length;
 
 /** Die Lage vor dem eigenen Zug Nummer i im Protokoll. */
@@ -106,17 +108,26 @@ function ausspielen(lage, verteilung, karte, andere) {
   const spaeter = {};                                   // Karten, mit denen ich danach selbst noch gestochen habe
   stiche.slice(nr + 1).forEach((t) => { if (t.gewinner === 0) spaeter[t.karten[(4 - t.von) % 4]] = augen(t.karten); });
   return {
-    cent: e.betraege[0], sieg, spaeter, stich: wir.includes(stiche[nr].gewinner), stichAugen: augen(stiche[nr].karten),
+    cent: e.betraege[0], sieg, schneider: !sieg && !!e.stufen, spaeter, stich: wir.includes(stiche[nr].gewinner), stichAugen: augen(stiche[nr].karten),
     ende: stiche.filter((t) => wir.includes(t.gewinner)).reduce((a, t) => a + augen(t.karten), 0),
   };
 }
 
 /** Wie viel besser ist a als b in denselben Verteilungen? { cent, fehler, sieg } */
 function vergleiche(a, b) {
-  const d = a.map((x, i) => x.cent - b[i].cent);
-  const cent = mittel(d);
-  return { cent, fehler: Math.sqrt(d.reduce((q, x) => q + (x - cent) ** 2, 0) / Math.max(1, d.length - 1) / d.length), sieg: mittel(a.map((x) => +x.sieg)) - mittel(b.map((x) => +x.sieg)) };
+  const paar = (f) => {
+    const d = a.map((x, i) => f(x) - f(b[i]));
+    const m = mittel(d);
+    return [m, Math.sqrt(d.reduce((q, x) => q + (x - m) ** 2, 0) / Math.max(1, d.length - 1) / d.length)];
+  };
+  const [cent, fehler] = paar((x) => x.cent);
+  const [ende, endeFehler] = paar((x) => x.ende);
+  return { cent, fehler, ende, endeFehler, quote: mittel(b.map((x) => +x.sieg)), sieg: mittel(a.map((x) => +x.sieg)) - mittel(b.map((x) => +x.sieg)) };
 }
+
+/** Augen verschenkt in einem Spiel, das eher verloren geht (Schneider!). Wer ohnehin gewinnt, hört nichts: Das wäre kleinlich. */
+const augenKlar = (d, spiel, sicher) => spiel.art !== 'ramsch' && !spiel.zusatz && d.ende >= VERSCHENKT.augen && d.ende > sicher * d.endeFehler
+  && d.sieg > -0.02 && d.quote < 0.5 && d.cent >= 0;
 
 /** Was sich über eine Karte sagen lässt. behalten = die andere Karte, die ich dafür noch in der Hand habe. */
 function bild(l, behalten) {
@@ -124,7 +135,7 @@ function bild(l, behalten) {
   const mit = l.filter((x) => x.stich);
   return {
     sieg: mittel(l.map((x) => +x.sieg)), stich: mit.length / l.length, stichAugen: mit.length ? mittel(mit.map((x) => x.stichAugen)) : 0,
-    ende: mittel(l.map((x) => x.ende)), spaeter: spaeter.length / l.length, spaeterAugen: spaeter.length ? mittel(spaeter) : 0,
+    ende: mittel(l.map((x) => x.ende)), schneider: mittel(l.map((x) => +x.schneider)), spaeter: spaeter.length / l.length, spaeterAugen: spaeter.length ? mittel(spaeter) : 0,
   };
 }
 
@@ -150,6 +161,7 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
   let hinweis = null;
   let anteil = 0;
   let geprueft = 0;
+  let chance = null;                                    // Gewinnchance der besten Karte bei der ersten eigenen Wahl
 
   function* ablauf() {
     const stellen = protokoll.zuege.map((z, i) => ({ ...z, i })).filter((z) => z.p === 0 && z.a.art === 'karte' && !z.bot && z.darf.length > 1);
@@ -170,12 +182,18 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
       geprueft++;
       const wert = (k) => mittel(l[k].map((x) => x.cent));
       const best = z.darf.reduce((a, b) => (wert(b) > wert(a) ? b : a), z.a.karte);
-      if (best === z.a.karte) continue;
-      const d = vergleiche(l[best], l[z.a.karte]);
-      if (d.sieg >= 0.07 && d.cent > 1.5 * d.fehler) verdacht.push({ z, lage, best, d });
+      chance ??= Math.max(...z.darf.map((k) => mittel(l[k].map((x) => +x.sieg))));
+      if (best !== z.a.karte) {
+        const d = vergleiche(l[best], l[z.a.karte]);
+        if (d.sieg >= 0.07 && d.cent > 1.5 * d.fehler) { verdacht.push({ z, lage, best, d, art: 'sieg' }); continue; }
+      }
+      const ende = (k) => mittel(l[k].map((x) => x.ende));
+      const mehr = z.darf.reduce((a, b) => (ende(b) > ende(a) ? b : a), z.a.karte);
+      const d = vergleiche(l[mehr], l[z.a.karte]);
+      if (mehr !== z.a.karte && augenKlar(d, lage.spiel, 1.5)) verdacht.push({ z, lage, best: mehr, d, art: 'augen' });
     }
     // Das Größte zuerst: Der erste Verdacht, der alle Prüfungen besteht, wird der Hinweis.
-    verdacht.sort((a, b) => b.d.cent - a.d.cent);
+    verdacht.sort((a, b) => (a.art === 'augen') - (b.art === 'augen') || (a.art === 'sieg' ? b.d.cent - a.d.cent : b.d.ende - a.d.ende));
     for (const [n, x] of verdacht.entries()) {
       const h = yield* nachpruefen(x);
       anteil = 0.6 + 0.4 * (n + 1) / verdacht.length;
@@ -198,19 +216,21 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
   }
 
   function* nachpruefen(x) {
-    const { z, lage, best } = x;
+    const { z, lage, best, art } = x;
     const saat = start + 5000 + z.i * 101;
     const l = yield* zaehle(x, STUFEN.genau, saat, bot);
     if (!l) return null;
     const d = vergleiche(l.gut, l.wahl);
-    if (d.sieg < KLAR.sieg || d.cent < KLAR.sicher * d.fehler) return null;
+    if (art === 'sieg' ? d.sieg < KLAR.sieg || d.cent < KLAR.sicher * d.fehler : !augenKlar(d, lage.spiel, VERSCHENKT.sicher)) return null;
     const rnd = zufall(saat + 1);
     const anders = (sicht, o) => (rnd() < 0.2 ? o[Math.floor(rnd() * o.length)] : bot(sicht, o));
     const f = yield* zaehle(x, STUFEN.fremd, saat + 2, anders);
-    if (!f || vergleiche(f.gut, f.wahl).sieg < KLAR.fremd) return null;
+    if (!f) return null;
+    const g = vergleiche(f.gut, f.wahl);
+    if (art === 'sieg' ? g.sieg < KLAR.fremd : g.ende < VERSCHENKT.fremd || g.cent < 0) return null;
     const sicht = stelle(lage, zieher(lage, saat)()).sicht(0);
     return {
-      nr: z.nr, stich: sicht.stiche.length + 1, spiel: lage.spiel, spieler: lage.spieler, binPartei: sicht.binPartei, tisch: { von: sicht.stich.von, karten: [...sicht.stich.karten] },
+      art, nr: z.nr, stich: sicht.stiche.length + 1, spiel: lage.spiel, spieler: lage.spieler, binPartei: sicht.binPartei, tisch: { von: sicht.stich.von, karten: [...sicht.stich.karten] },
       hand: [...sicht.hand], wahl: z.a.karte, best, cent: d.cent, bild: { wahl: bild(l.wahl, best), best: bild(l.gut, z.a.karte) },
       zaehlen: gezaehlt(lage, z.a.karte, sicht),
     };
@@ -222,6 +242,6 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
       while (!fertig && performance.now() < ende) fertig = arbeit.next().done;
       return fertig;
     },
-    stand: () => ({ fertig, anteil, geprueft, hinweis }),
+    stand: () => ({ fertig, anteil, geprueft, chance, hinweis }),
   };
 }

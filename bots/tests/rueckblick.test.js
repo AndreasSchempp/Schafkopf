@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Partie } from '../src/partie.js';
 import { regelBot } from '../src/bots/regel.js';
 import { rueckblick } from '../src/rueckblick.js';
+import { Spiel } from '../src/spiel.js';
+import { STANDARD_REGELN } from '../src/konfig.js';
 import { rueckblickHtml, warum } from '../src/ui/rueckblick.js';
 
 const ich = regelBot();
@@ -101,4 +103,30 @@ test('Rückblick: Texte', () => {
   assert.match(rueckblickHtml({ stand: { fertig: true, geprueft: 5, hinweis: null }, verloren: true }), /kein klarer Fehler, trotz der Niederlage/);
   assert.match(rueckblickHtml({ stand: { fertig: true, geprueft: 0, hinweis: null } }), /lieber nichts/);
   assert.match(rueckblickHtml({ stand: null, zweiter: -40 }), /Zweiter Versuch.*−40 Cent/);
+});
+
+/** Andis Spiel vom 31.12.: kaum zu gewinnen, aber im 4. Stich eine leere Karte auf den Stich des Partners. */
+test('Rückblick: verschenkte Augen fallen auch in einem verlorenen Spiel auf', () => {
+  const stiche = [[2, 'S7 S8 SZ SA'], [1, 'EO H7 HZ HA'], [1, 'HO HK H9 GA'], [1, 'H8 SO SU E9'], [2, 'E8 E7 EZ HU'], [1, 'EU GK GO GZ'], [3, 'EA G9 G7 EK'], [3, 'GU G8 S9 SK']].map(([von, k]) => [von, k.split(' ')]);
+  const haende = [[], [], [], []];
+  stiche.forEach(([von, k]) => k.forEach((c, i) => haende[(von + i) % 4].push(c)));
+  const s = new Spiel({ haende, geber: 1, regeln: STANDARD_REGELN });
+  const karten = stiche.flatMap((x) => x[1]);
+  const zuege = [];
+  while (!s.fertig) {
+    const p = s.amZug; const x = s.sicht(p); const o = s.optionen();
+    const a = x.phase === 'karte' ? { art: 'karte', karte: karten.shift() } : p === 0 ? { art: 'weiter' } : ich(x, o);
+    const { hand, ...sicht } = x;
+    if (x.phase !== 'stoss') zuege.push({ p, a: { ...a, ...(a.spiel && { spiel: { ...a.spiel, farbe: undefined } }) }, ...(p === 0 ? { nr: zuege.length, darf: x.phase === 'karte' ? o.map((y) => y.karte) : undefined } : x.phase === 'ansage' ? { frage: { sicht, muss: !o.some((y) => y.art === 'weiter') } } : {}) });
+    s.zug(p, a);
+  }
+  const { spiel, spieler, regeln, ergebnis } = s.sicht(0);
+  assert.deepEqual([spiel.art, spiel.farbe, spieler, ergebnis.augenPartei], ['sau', 'S', 3, 115]);
+  const r = rueckblick({ geber: 1, regeln, hand: haende[0], spiel, spieler, zuege });
+  while (!r.schritt(1000));
+  const { hinweis: h } = r.stand();
+  assert.deepEqual([h.art, h.stich, h.wahl, h.best], ['augen', 4, 'E9', 'GZ']);
+  const html = rueckblickHtml({ stand: r.stand(), offen: true });
+  assert.match(html, /Augen, die ihr am Ende im Schnitt habt/);
+  assert.doesNotMatch(html, /undefined|NaN|null/);
 });
