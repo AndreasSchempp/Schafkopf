@@ -11,7 +11,9 @@ import { regelBot } from './bots/regel.js';
 import { Spiel } from './spiel.js';
 
 const WEITER = { art: 'weiter' };
-const bot = regelBot();
+const normal = regelBot();
+/** Ein Regel-Bot je Platz, jeder in seiner Spielweise (stile aus dem Protokoll). Auf dem eigenen Platz der normale. */
+const botsAus = (stile) => [0, 1, 2, 3].map((p) => (stile?.[p] && p ? regelBot({ spielweise: stile[p] }) : normal));
 export const STUFEN = { grob: 60, genau: 200, fremd: 160 };
 /** Ab wann ist es ein Hinweis? sieg = so viel öfter gewonnen, sicher = Vielfaches des Zufallsfehlers. */
 const KLAR = { sieg: 0.1, sicher: 2.5, fremd: 0.05 };
@@ -20,7 +22,7 @@ const VERSCHENKT = { augen: 5, sicher: 2.5, fremd: 3 };
 const mittel = (l) => l.reduce((a, b) => a + b, 0) / l.length;
 
 /** Die Lage vor dem eigenen Zug Nummer i im Protokoll. */
-function lageVor({ geber, regeln, hand, zuege, spiel, spieler }, i) {
+function lageVor({ geber, regeln, hand, zuege, spiel, spieler }, i, bots) {
   const davor = zuege.slice(0, i);
   const gelegt = [[], [], [], []];
   const leer = [0, 1, 2, 3].map(() => new Set());          // Farben (oder Trumpf), die jemand sicher nicht mehr hat
@@ -31,15 +33,15 @@ function lageVor({ geber, regeln, hand, zuege, spiel, spieler }, i) {
     if (stich.length && gruppe(a.karte, spiel) !== gruppe(stich[0], spiel)) leer[p].add(gruppe(stich[0], spiel));
     stich = stich.length === 3 ? [] : [...stich, a.karte];
   }
-  return { geber, regeln, hand, spiel, spieler, davor, gelegt, leer, stich };
+  return { geber, regeln, hand, spiel, spieler, bots, davor, gelegt, leer, stich };
 }
 
 /** Hätte der Bot mit diesem Blatt genauso angesagt? Liefert seine Ansage oder null. Die Farbe zählt nur, wenn sie bekannt wurde. */
-function sagtSo({ p, a, frage }, hand, { spieler, spiel, regeln }) {
+function sagtSo({ p, a, frage }, hand, { spieler, spiel, regeln, bots }) {
   const hoch = Math.max(-1, ...frage.sicht.ansagen.filter((y) => y.art !== 'weiter').map((y) => rang({ art: y.art, farbe: 'E', zusatz: y.zusatz }, regeln)));
   const spiele = ansagbar(hand, regeln).filter((y) => rang(y, regeln) > hoch).map((x) => ({ art: 'spiel', spiel: x }));
   const optionen = frage.muss && spiele.length ? spiele : [WEITER, ...spiele];
-  const b = bot({ ...frage.sicht, hand }, optionen);
+  const b = bots[p]({ ...frage.sicht, hand }, optionen);
   if (b.art !== a.art) return null;
   if (a.art !== 'spiel') return b;
   if (b.spiel.art !== a.spiel.art || (b.spiel.zusatz ?? '') !== (a.spiel.zusatz ?? '')) return null;
@@ -79,8 +81,8 @@ function stelle(lage, { haende, gesagt }, pruefen = false) {
   const schweigen = (bis) => {
     while (!s.fertig && s.sicht(s.amZug).phase === 'stoss') {
       const q = s.amZug;
-      if (bis && ['stoss', 'retour'].includes(bis.a.art) && bis.p === q) return !pruefen || q === 0 || bot(s.sicht(q), s.optionen()).art === bis.a.art;
-      if (pruefen && q !== 0 && bot(s.sicht(q), s.optionen()).art !== 'weiter') return false;
+      if (bis && ['stoss', 'retour'].includes(bis.a.art) && bis.p === q) return !pruefen || q === 0 || lage.bots[q](s.sicht(q), s.optionen()).art === bis.a.art;
+      if (pruefen && q !== 0 && lage.bots[q](s.sicht(q), s.optionen()).art !== 'weiter') return false;
       s.zug(q, WEITER);
     }
     return true;
@@ -101,7 +103,7 @@ function ausspielen(lage, verteilung, karte, andere) {
   const s = stelle(lage, verteilung);
   const nr = s.sicht(0).stiche.length;
   s.zug(0, { art: 'karte', karte });
-  while (!s.fertig) { const p = s.amZug; const x = s.sicht(p); s.zug(p, p === 0 ? bot(x, s.optionen()) : andere(x, s.optionen())); }
+  while (!s.fertig) { const p = s.amZug; const x = s.sicht(p); s.zug(p, p === 0 ? normal(x, s.optionen()) : (andere ?? lage.bots[p])(x, s.optionen())); }
   const { ergebnis: e, stiche, spiel } = s.sicht(0);
   const sieg = spiel.art === 'ramsch' ? e.betraege[0] > 0 : e.gewinner.includes(0);
   const wir = spiel.art === 'ramsch' ? [0] : sieg ? e.gewinner : [0, 1, 2, 3].filter((p) => !e.gewinner.includes(p));
@@ -166,15 +168,16 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
   function* ablauf() {
     const stellen = protokoll.zuege.map((z, i) => ({ ...z, i })).filter((z) => z.p === 0 && z.a.art === 'karte' && !z.bot && z.darf.length > 1);
     const verdacht = [];
+    const bots = botsAus(protokoll.stile);
     for (const [n, z] of stellen.entries()) {
-      const lage = lageVor(protokoll, z.i);
+      const lage = lageVor(protokoll, z.i, bots);
       const zieh = zieher(lage, start + z.i * 101);
       const l = Object.fromEntries(z.darf.map((k) => [k, []]));
       let v = null;
       for (let r = 0; r < STUFEN.grob; r++) {
         v = zieh();
         if (!v) break;
-        for (const k of z.darf) l[k].push(ausspielen(lage, v, k, bot));
+        for (const k of z.darf) l[k].push(ausspielen(lage, v, k));
         yield;
       }
       anteil = 0.6 * (n + 1) / stellen.length;
@@ -218,12 +221,12 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
   function* nachpruefen(x) {
     const { z, lage, best, art } = x;
     const saat = start + 5000 + z.i * 101;
-    const l = yield* zaehle(x, STUFEN.genau, saat, bot);
+    const l = yield* zaehle(x, STUFEN.genau, saat);
     if (!l) return null;
     const d = vergleiche(l.gut, l.wahl);
     if (art === 'sieg' ? d.sieg < KLAR.sieg || d.cent < KLAR.sicher * d.fehler : !augenKlar(d, lage.spiel, VERSCHENKT.sicher)) return null;
     const rnd = zufall(saat + 1);
-    const anders = (sicht, o) => (rnd() < 0.2 ? o[Math.floor(rnd() * o.length)] : bot(sicht, o));
+    const anders = (sicht, o) => (rnd() < 0.2 ? o[Math.floor(rnd() * o.length)] : lage.bots[sicht.platz](sicht, o));
     const f = yield* zaehle(x, STUFEN.fremd, saat + 2, anders);
     if (!f) return null;
     const g = vergleiche(f.gut, f.wahl);

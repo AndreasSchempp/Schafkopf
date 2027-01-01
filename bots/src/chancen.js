@@ -10,8 +10,9 @@ const normal = regelBot();
 const PROBE = 80;               // nach so vielen Runden fallen hoffnungslose Spiele weg
 const name = (a) => (a.art === 'spiel' ? a.spiel.art : 'weiter');
 
-export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln }, { start = 1, gruendlich = false } = {}) {   // gruendlich (für Rätsel): jede rufbare Sau, und nichts fällt vorzeitig weg
+export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln, stile = [] }, { start = 1, gruendlich = false } = {}) {   // gruendlich (für Rätsel): jede rufbare Sau, und nichts fällt vorzeitig weg
   const geber = (vorhand + 3) % 4;
+  const bots = [0, 1, 2, 3].map((p) => (stile[p] && p !== platz ? regelBot({ spielweise: stile[p] }) : normal));      // Mitspieler, deren Art man kennt
   const rnd = zufall(start);
   const fremde = DECK.filter((k) => !hand.includes(k));
   let streng = true;            // nur passende Verteilungen; bei sehr seltenen Ansagen geht das nicht
@@ -33,7 +34,7 @@ export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln }, { st
     for (const x of ansagen) {
       const passt = (a) => name(a) === x.art && (a.spiel?.zusatz ?? '') === (x.zusatz ?? '');
       const o = s.optionen();
-      let a = s.amZug === platz ? null : normal(s.sicht(s.amZug), o);
+      let a = s.amZug === platz ? null : bots[s.amZug](s.sicht(s.amZug), o);
       if (!a || !passt(a)) {
         if (a && streng) return null;
         a = o.find(passt);
@@ -60,7 +61,7 @@ export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln }, { st
       const sicht = s.sicht(p);
       // Einmal überboten, bleibe ich bei "weiter"
       const a = p === platz && sicht.phase === 'ansage' ? o.find((x) => x.art === 'weiter') : null;
-      s.zug(p, a ?? normal(sicht, o));
+      s.zug(p, a ?? bots[p](sicht, o));
     }
     const e = s.ergebnis;
     const ich = aktion.art === 'spiel' && s.sicht(platz).spieler === platz;

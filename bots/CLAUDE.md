@@ -37,7 +37,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 
 7. **Stärkere Bots** – jeder Schritt braucht ein Okay:
    a. **Denk-Bot** – umgesetzt, wartet auf Okay; gemessen +4,5 Cent je Spiel und Bot (±1,5) gegen Regel-Bots, +4,3 (±3,3) gegen schlampige Gegner. Verteilt vor jeder Karte die unbekannten Karten viele Male neu, spielt jede Möglichkeit durch und nimmt die beste. Sieht wie alle nur seine `sicht`. Einstellung „Mitspieler: normal/stark“, Standard normal
-   b. **Varianten**: verschiedene Charaktere (vorsichtig, mutig, streng nach Faustregeln) treten gegeneinander an, die besten werden leicht verändert und treten wieder an. Dienen auch als Gegner beim Training und sorgen für Abwechslung am Tisch
+   b. **Varianten** – umgesetzt, wartet auf Okay. Einstellung „Mitspieler: verschieden“: Resi vorsichtig, Xaver mutig, Vroni schmiert gern (`RUNDE`). Rückblick und „Wie gut ist mein Blatt?“ kennen ihre Art (`partie.stile`). Die Zucht (`npm run zucht`) fand nach acht Generationen nur +0,5 Cent (±0,2): Mit Stellschrauben ist der Regel-Bot fast ausgereizt, mehr bringt das Vorausdenken. Der normale Bot bleibt unverändert, sonst müssten alle Rätsel neu gezählt werden
    c. **Selbstspiel**: lernt aus Partien des Denk-Bots gegen sich und die Varianten. Trainiert wird nicht am Handy
    d. **Prüfung** für alles: gleiche Karten zweimal, neue Blätter, verschiedene Gegner. Nur was messbar besser ist, kommt rein
 
@@ -69,6 +69,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/bots/blatt.js` | Blattpunkte: Wie gut ist meine Hand für ein Spiel? |
 | `src/bots/regel.js` | Regel-Bot mit Spielweise und Charakteren |
 | `src/bots/denk.js`, `src/ui/denken.js` | Denk-Bot und sein Überlegen im Hintergrund. Ansagen und Stoß macht er wie der Regel-Bot. `zuEnde` spielt ohne den echten Tisch nach, weil es schnell gehen muss: Ändert sich das Regelwerk, muss der Vergleichstest grün bleiben |
+| `zucht.js` | `npm run zucht`: verändert Spielweisen, behält die besten, prüft sie mit neuen Blättern (etwa 15 Minuten) |
 | `src/turnier.js` | Viele Spiele mit vier Bots; `vergleich` misst Sorte A gegen B fair |
 | `src/auswertung.js` | Solo-Auswertung: jedes Blatt mit und ohne Solo gespielt; einzelnes Blatt prüfen |
 | `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |

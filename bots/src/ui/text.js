@@ -126,7 +126,7 @@ export function rechenweg(sicht) {
     if (e.stoss) mal('Stoß', 2);
     if (e.stoss && e.retour) mal('Retour', 2);
   }
-  if (Math.abs(e.betraege[0]) === 3 * e.wert) mal('allein gegen drei', 3);
+  if (Math.abs(e.betraege[0]) === 3 * e.wert) mal(e.betraege[0] > 0 ? 'von jedem der drei' : 'an jeden der drei', 3);
   return z;
 }
 

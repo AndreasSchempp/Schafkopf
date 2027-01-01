@@ -116,3 +116,4 @@
 .rkarten{display:flex;gap:12px}.rkarten figure{margin:0;width:64px;text-align:center;font-size:15px;font-weight:700}.rkarten .karte,.rwahl .karte{display:block;width:100%;height:auto;border-radius:5px;box-shadow:0 1px 5px #0005}
 .rwahl{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-weight:700}.rwahl+p{margin-top:12px}.rwahl small{display:block;font-size:15px;font-weight:400;color:var(--mut)}.rwahl strong{font-size:27px;font-variant-numeric:lining-nums}.rwahl.gut strong{color:var(--pos)}.rwahl.schlecht strong{color:var(--neg)}
 .rueck .akt{display:grid;gap:9px}
+#menue small{display:block;font-size:14px;line-height:1.3;color:#d9c3a6;padding-bottom:8px}

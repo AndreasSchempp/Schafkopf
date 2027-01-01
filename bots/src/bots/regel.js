@@ -18,14 +18,27 @@ export const REGEL_SPIELWEISE = {
     blankeAbwerfen: true,                                   // Gegner lässt einen billigen Stich weg und macht sich dafür eine Farbe frei
     spatzZuerst: true,                                      // Alleinspiel, das kaum zu verlieren ist: den einzigen Spatz gleich anbieten
   },
+  legen: {                                                  // wie jemand seine Karten legt (Varianten unterscheiden sich hier)
+    vertrauen: 0,                                           // schmiert auch, wenn noch so viele fremde Karten den Stich des Partners überbieten könnten
+    wagen: 10,                                              // ab so vielen Augen im Stich mit mittlerer Karte stechen, obwohl es nicht sicher ist
+    sparen: 4,                                              // unter so vielen Augen keinen Ober (Unter) opfern
+    farbeAb: 3,                                             // sichere Farbkarte ausspielen, solange noch so viele Karten der Farbe draußen sind
+    zehnAngst: 5,                                           // so ungern wird eine Zehn ausgespielt
+    trumpfAb: 1,                                            // als Spieler oder Partner Trumpf anspielen ab so vielen eigenen Trümpfen
+    gegnerTrumpf: 9,                                        // als Gegner Trumpf anspielen ab so vielen eigenen Trümpfen (9 = nie)
+  },
 };
 
 /** Fertige Charaktere zum Auswählen. */
-export const CHARAKTERE = { vorsichtig: { mut: -1 }, normal: {}, mutig: { mut: 1 } };
+export const CHARAKTERE = {
+  vorsichtig: { mut: -1 }, normal: {}, mutig: { mut: 1 },
+  // Ergebnis von zucht.js: +0,5 Cent je Spiel (±0,2) gegenüber normal, geprüft mit neuen Blättern. Noch nirgends im Einsatz.
+  gezuechtet: { schwellen: { sau: 6, stoss: 8.5, retour: 12.5 }, legen: { vertrauen: 1, sparen: 8, farbeAb: 1, zehnAngst: 7 } },
+};
 
 export function regelBot({ spielweise = {} } = {}) {
   const w = pruefe(spielweise);
-  return (sicht, optionen) => {
+  const bot = (sicht, optionen) => {
     if (optionen.length === 1) return optionen[0];
     if (sicht.phase === 'karte') {
       const karte = waehleKarte(sicht, optionen.map((o) => o.karte), w);
@@ -37,6 +50,8 @@ export function regelBot({ spielweise = {} } = {}) {
     const ja = blattpunkte(sicht.hand, spiel) >= w.schwellen[art] - w.mut;
     return optionen.find((o) => o.art === (ja ? art : 'weiter'));
   };
+  bot.spielweise = spielweise;                              // am Tisch kein Geheimnis: Man kennt seine Leute
+  return bot;
 }
 
 function pruefe(neu) {
@@ -50,7 +65,8 @@ function pruefe(neu) {
   kontrolle(std, neu, '');
   kontrolle(std.schwellen, neu.schwellen ?? {}, 'schwellen.');
   kontrolle(std.kniffe, neu.kniffe ?? {}, 'kniffe.');
-  return { ...std, ...neu, schwellen: { ...std.schwellen, ...neu.schwellen }, kniffe: { ...std.kniffe, ...neu.kniffe } };
+  kontrolle(std.legen, neu.legen ?? {}, 'legen.');
+  return { ...std, ...neu, schwellen: { ...std.schwellen, ...neu.schwellen }, kniffe: { ...std.kniffe, ...neu.kniffe }, legen: { ...std.legen, ...neu.legen } };
 }
 
 /* ---------- Ansagen ---------- */
@@ -140,7 +156,8 @@ function ausspielen(x) {
   }
   const greiftAn = spiel.art === 'kreuz' ? truempf.length >= 4 : sicht.binPartei;
 
-  if (greiftAn && truempf.length && trumpfDraussen) {
+  if (!greiftAn && truempf.length >= w.legen.gegnerTrumpf && trumpfDraussen) return beste(truempf, (k) => (x.hoch(k) ? 20 : 0) - x.wert(k));
+  if (greiftAn && truempf.length >= w.legen.trumpfAb && trumpfDraussen) {
     // Spielerseite zieht Trumpf: die höchste, wenn sie sicher sticht. Sonst spielt der Rufer klein an und hofft
     // auf seinen Partner, der Partner spielt hoch an. Gemessen über 90 000 Spiele: 0,1 Cent je Spiel besser.
     const sicher = truempf.filter(x.hoch);
@@ -162,9 +179,9 @@ function ausspielen(x) {
   const draussen = (k) => fremd.filter((f) => gruppe(f, spiel) === k[0]).length;
   if (sicher.length) {
     const k = beste(sicher, draussen);
-    if (!trumpfDraussen || draussen(k) >= 3) return k;
+    if (!trumpfDraussen || draussen(k) >= w.legen.farbeAb) return k;
   }
-  if (farben.length) return beste(farben, (k) => -AUGEN[k[1]] - (k[1] === 'Z' ? 5 : 0));
+  if (farben.length) return beste(farben, (k) => -AUGEN[k[1]] - (k[1] === 'Z' ? w.legen.zehnAngst : 0));
   return beste(truempf, (k) => -x.wert(k));
 }
 
@@ -195,7 +212,9 @@ function zugeben(x) {
     return x.hoch(k) && (rest >= 3 || !x.fremd.some(x.istTrumpf));
   };
 
-  if (vornFreund === true && haelt(vorn)) return w.schmieren ? schmieren(x) : billig(x);
+  // Wer seinem Partner mehr zutraut, schmiert auch, wenn der Stich noch wackelt
+  const wackelt = () => x.fremd.filter((f) => x.schlaegt(f, vorn) && (gruppe(f, spiel) === angespielt || x.istTrumpf(f))).length;
+  if (vornFreund === true && (haelt(vorn) || (w.legen.vertrauen > 0 && wackelt() <= w.legen.vertrauen))) return w.schmieren ? schmieren(x) : billig(x);
 
   const stechen = erlaubt.filter((k) => x.schlaegt(k, vorn));
   if (w.kniffe.blankeAbwerfen && spiel.art === 'sau' && !sicht.binPartei && !sicht.partei && nachMir.length === 0
@@ -209,9 +228,9 @@ function zugeben(x) {
     const beute = augen(stich.karten);
     // So viele Augen wie möglich mitnehmen, aber keine starken Trümpfe verschwenden.
     const k = beste(sicher, (c) => AUGEN[c[1]] - (x.istTrumpf(c) ? x.tr.length - x.tr.indexOf(c) : 0));
-    const teuer = x.istTrumpf(k) && k[1] === (spiel.art === 'fwenz' ? 'U' : 'O') && beute < 4 && erlaubt.length > stechen.length;
+    const teuer = x.istTrumpf(k) && k[1] === (spiel.art === 'fwenz' ? 'U' : 'O') && beute < w.legen.sparen && erlaubt.length > stechen.length;
     if (!teuer) return k;
-  } else if (stechen.length && vornFreund !== true && augen(stich.karten) >= 10) {
+  } else if (stechen.length && vornFreund !== true && augen(stich.karten) >= w.legen.wagen) {
     // Viele Augen liegen: mit einer mittleren Karte versuchen
     const k = beste(stechen, (c) => (x.istTrumpf(c) ? -AUGEN[c[1]] : -20));
     if (AUGEN[k[1]] < 10) return k;

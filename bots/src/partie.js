@@ -12,7 +12,7 @@ export class Partie {
   #saldo = [0, 0, 0, 0]; #zettel = []; #aktionen = []; #gebucht = false;
   #seit = 0;                     // sichtbare Bot-Schritte seit der letzten eigenen Aktion
   #protokoll = []; #hand = [];   // was am Tisch zu sehen und zu hören war, für den Rückblick
-  #gedacht = new Map();          // Karten der Bots in diesem Spiel: Lage -> Karte. So spielen sie nach "Zurück" wieder dasselbe
+  #gedacht = new Map();          // Ansagen und Karten der Bots in diesem Spiel: Lage -> Aktion. So spielen sie nach "Zurück" wieder dasselbe
   #denkt = null;                 // läuft gerade: { lage, gedacht, fertig }
   #erster = null;                // nur beim Wiederholen: das Ergebnis des ersten Versuchs, das zählt
 
@@ -37,17 +37,22 @@ export class Partie {
   /** Andere Bots an den Tisch setzen. Was im laufenden Spiel schon lag, bleibt auch nach "Zurück" so. */
   setzeBots(bots) { this.#bots = [null, ...bots]; }
 
+  /** Spielweise je Platz, soweit bekannt: Seine Mitspieler kennt man. */
+  get stile() { return this.#bots.map((b) => b?.spielweise ?? null); }
+
   /** Eine Lage ist, was offen liegt, dazu Stoß und Retour: Davon hängt ab, welche Karte ein Bot legt. */
-  #lage({ platz, stiche, stich, stoss, retour }) { return [platz, stoss ?? '-', retour ?? '-', ...stiche.flatMap((s) => s.karten), ...stich.karten].join(' '); }
+  #lage({ platz, phase, klopfer, ansagen, stiche, stich, stoss, retour }) {
+    if (phase === 'klopfen' || phase === 'ansage') return [platz, phase, klopfer ?? '-', ...ansagen.map((a) => a.platz + a.art + a.zusatz)].join(' ');
+    return [platz, ...(phase === 'karte' ? [] : [phase]), stoss ?? '-', retour ?? '-', ...stiche.flatMap((s) => s.karten), ...stich.karten].join(' ');
+  }
 
   #botAktion(platz) {
     const sicht = this.#spiel.sicht(platz);
     const optionen = this.#spiel.optionen();
-    if (sicht.phase !== 'karte') return this.#bots[platz](sicht, optionen);
     const lage = this.#lage(sicht);
-    const karte = this.#gedacht.get(lage);
-    const aktion = karte ? { art: 'karte', karte } : this.#bots[platz](sicht, optionen);
-    this.#gedacht.set(lage, aktion.karte);
+    const war = this.#gedacht.get(lage);                    // eine Karte als Text, alles andere als ganze Aktion
+    const aktion = !war ? this.#bots[platz](sicht, optionen) : typeof war === 'string' ? { art: 'karte', karte: war } : war;
+    this.#gedacht.set(lage, aktion.karte ?? aktion);
     return aktion;
   }
 
@@ -96,7 +101,7 @@ export class Partie {
     if (!this.fertig) return null;
     const { spiel, spieler, vorhand, regeln, stiche } = this.#spiel.sicht(0);
     if (!spiel || !stiche.length) return null;
-    return structuredClone({ geber: (vorhand + 3) % 4, regeln, hand: this.#hand, spiel, spieler, zuege: this.#protokoll });
+    return structuredClone({ geber: (vorhand + 3) % 4, regeln, hand: this.#hand, spiel, spieler, stile: this.stile, zuege: this.#protokoll });
   }
 
   #vorEigenerKarte() {
@@ -227,7 +232,7 @@ export class Partie {
   speichern() {
     const fertigGebucht = this.#gebucht ? 1 : 0;
     return {
-      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit, gedacht: [...this.#gedacht], ...(this.#erster && { erster: structuredClone(this.#erster) }),
+      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit, gedacht: structuredClone([...this.#gedacht]), ...(this.#erster && { erster: structuredClone(this.#erster) }),
       zettel: structuredClone(this.#zettel.slice(0, this.#zettel.length - fertigGebucht)),
     };
   }
@@ -242,7 +247,7 @@ export class Partie {
     p.#saldo = [0, 1, 2, 3].map((i) => p.#zettel.reduce((s, z) => s + z.betraege[i], 0));
     if (!p.#saldo.every(Number.isFinite)) throw new Error('Unbekannter Spielstand');
     if (Array.isArray(d.erster?.betraege) && d.erster.betraege.length === 4 && d.erster.betraege.every(Number.isFinite)) p.#erster = structuredClone(d.erster);
-    if (Array.isArray(d.gedacht)) p.#gedacht = new Map(d.gedacht.filter((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string')));
+    if (Array.isArray(d.gedacht)) p.#gedacht = new Map(d.gedacht.filter((x) => Array.isArray(x) && x.length === 2 && typeof x[0] === 'string' && (typeof x[1] === 'string' || typeof x[1]?.art === 'string')));
     p.#gib();
     try {
       for (const a of d.kreuz ? [] : d.aktionen) {       // Über Kreuz gibt es nicht mehr: neu geben

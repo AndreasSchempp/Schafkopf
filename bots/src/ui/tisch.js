@@ -1,6 +1,6 @@
 // Reiter "Spielen": du gegen drei Regel-Bots. Zeigt nur an, was partie.stand() hergibt.
 import { FARBEN } from '../karten.js';
-import { BOTS } from '../bots/auswahl.js';
+import { BOTS, RUNDE, runde } from '../bots/auswahl.js';
 import { Partie } from '../partie.js';
 import { abgleich, setze } from './abgleich.js';
 import { karte } from './kartenbild.js';
@@ -19,8 +19,13 @@ const RUHE = 6;                                 // so viele Karten lang redet da
 const SPEICHER = 'sk-partie';
 const TIPPEN = 'sk-tippen';
 
-let stark = false;      // Mitspieler denken vor jeder Karte nach
-try { stark = localStorage.getItem('sk-stark') === '1'; } catch { /* dann normal */ }
+const STAERKEN = ['normal', 'verschieden', 'stark'];      // stark: Die Mitspieler denken vor jeder Karte nach
+let staerke = 'normal';
+try {
+  const alt = localStorage.getItem('sk-stark') === '1' ? 'stark' : 'normal';
+  const neu = localStorage.getItem('sk-mitspieler') ?? alt;
+  if (STAERKEN.includes(neu)) staerke = neu;
+} catch { /* dann normal */ }
 let wieder = false;     // Es gab schon einen Spielstand
 let partie = lade();
 let auto = null;        // Bot auf deinem Platz: { id, name, bot } oder null, wenn du selbst spielst
@@ -55,7 +60,7 @@ let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
 }
 
 // Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
-function mitspieler() { return [1, 2, 3].map(() => (stark ? starkerBot() : regelBot())); }
+function mitspieler() { return staerke === 'verschieden' ? runde() : [1, 2, 3].map(() => (staerke === 'stark' ? starkerBot() : regelBot())); }
 function frisch() { return new Partie({ start: Math.floor(Math.random() * 2 ** 32), bots: mitspieler() }); }
 function lade() {
   try { const p = Partie.laden(JSON.parse(localStorage.getItem(SPEICHER)), { bots: mitspieler() }); wieder = true; return p; } catch { return frisch(); }
@@ -212,7 +217,7 @@ function checkAuf() {
   const { platz, hand, vorhand, klopfer, ansagen, regeln } = partie.stand().sicht;
   check = { stand: null, halt: null };
   const meiner = check;
-  check.halt = rechneLos({ sicht: { platz, hand, vorhand, klopfer, ansagen, regeln }, runden: CHECK_RUNDEN }, (stand) => {
+  check.halt = rechneLos({ sicht: { platz, hand, vorhand, klopfer, ansagen, regeln, stile: partie.stile }, runden: CHECK_RUNDEN }, (stand) => {
     if (check !== meiner) return;
     check.stand = stand;
     if (stand.fertig) check.halt();
@@ -323,7 +328,7 @@ function zeige() {
   setze($('sprueche'), `Sprüche: <b>${stumm ? 'aus' : 'an'}</b>`);
   setze($('tippen'), `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`);
   setze($('look'), `Look: <b>${lookName()}</b>`);
-  setze($('staerke'), `Mitspieler: <b>${stark ? 'stark' : 'normal'}</b>`);
+  setze($('staerke'), `Mitspieler: <b>${staerke}</b>${staerke === 'verschieden' ? `<small>${RUNDE.map((b) => `${b.name} ${b.art}`).join(', ')}</small>` : ''}`);
   setze($('tempo'), `Tempo: <b>${tempoName()}</b>`);
   $('raum').classList.toggle('pause', pausiert);           // Der Knopf ersetzt solange die Meldung, die Karten bleiben frei
   $('aktion').dataset.phase = s.sicht.phase;
@@ -475,8 +480,8 @@ $('sprueche').onclick = () => {
 };
 $('look').onclick = () => { naechsterLook(); $('szene').innerHTML = szene(); zeige(); };
 $('staerke').onclick = () => {
-  stark = !stark;
-  try { localStorage.setItem('sk-stark', stark ? '1' : '0'); } catch { /* gilt dann nur bis zum Schließen */ }
+  staerke = STAERKEN[(STAERKEN.indexOf(staerke) + 1) % 3];
+  try { localStorage.setItem('sk-mitspieler', staerke); localStorage.removeItem('sk-stark'); } catch { /* gilt dann nur bis zum Schließen */ }
   partie.setzeBots(mitspieler());
   zeige();
 };
