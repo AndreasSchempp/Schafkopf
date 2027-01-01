@@ -22,6 +22,15 @@ Ramsch und Durchmarsch, „Über Kreuz“, Strafen. Abrechnung je Runde: Saldo, 
 
 `python3 dev/build.py --release`, dann committen und auf `main` pushen (GitHub Pages).
 
+## Mitentwickeln
+
+- `main` ist sofort live: Jeder Push erscheint nach etwa einer Minute auf allen Handys. Mitentwickler arbeiten deshalb auf einem eigenen Branch (`name/thema`) und stellen einen Pull Request. Andi prüft und führt zusammen.
+- Vor dem Pull Request: `node dev/run-tests.js` komplett grün, im Pull Request kurz beschreiben, was sich ändert und wie man es ausprobiert.
+- Versionsnummer: `APP_V` erst kurz vor dem Zusammenführen festlegen, auf die nächste freie Nummer nach dem aktuellen `main`. Haben zwei Branches dieselbe Nummer, zählt der spätere hoch und benennt RELNOTES-Eintrag und Test `test_vNN.js` passend um.
+- `index.html` und `sw.js` im Branch nicht mitbauen. Das Release (`build.py --release`) entsteht erst nach dem Zusammenführen auf `main`, sonst gibt es Konflikte in der erzeugten Datei.
+- Vor Arbeitsbeginn den Branch auf den neuesten `main` bringen, damit sich Änderungen an der einen großen `app.html` nicht überschneiden.
+- Firebase-Zugangsdaten und Kalender-Lösungen gehören nie ins Repo, auch nicht in Pull Requests oder Kommentare. Die Tests laufen ohne Firebase. Änderungen an `firestore.rules` überträgt Andi von Hand in die Firebase-Konsole.
+
 ## Schafkopf-Kalender (`kalender/`)
 
 - 31 Türchen für Januar 2027, Spieler Alex, Patrick, Thomas, Andi. Die Rätsel steigen von mittel (1 bis 10) über schwer (bis 21) bis sehr schwer. Je Rätsel zählt die erste Antwort, verpasste Türchen bleiben offen.
