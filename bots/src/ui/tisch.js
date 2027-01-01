@@ -35,6 +35,7 @@ let pausiert = false;   // Seite verlassen: Die Bots warten, bis du auf "Weiters
 let uhr = null;
 let gang = 0;           // zählt bei jedem Anhalten hoch: Ein Bot, der noch nachdenkt, merkt so, dass er nicht mehr gefragt ist
 let sagt = {};          // Sprechblasen: Platz -> Text
+let ton = {};           // dazu: 'spielt' (golden), 'passt' (klein und blass) oder '' (Klopfen, Stoß)
 let blase = null;       // Stammtisch-Spruch: { platz, text, rest }, bleibt für "rest" weitere Karten stehen
 const schon = [];       // zuletzt gesagte Sprüche, damit sich nichts gleich wiederholt
 let pause = 0;          // einmalige Lesepause nach einem neuen Spruch
@@ -56,7 +57,10 @@ let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
   pausiert = wieder;
   // Wieder geöffnet mitten in der Ansage: Die Sprechblasen sagen, was schon gefallen ist
   const { sicht } = partie.stand();
-  if (sicht.phase === 'ansage') for (const { platz, art, zusatz } of sicht.ansagen) sagt[platz] = art === 'weiter' ? 'Weiter' : `${spielName({ art, zusatz })}!`;
+  if (sicht.phase === 'ansage') for (const { platz, art, zusatz } of sicht.ansagen) {
+    sagt[platz] = art === 'weiter' ? 'Weiter' : `${spielName({ art, zusatz })}!`;
+    ton[platz] = art === 'weiter' ? 'passt' : 'spielt';
+  }
 }
 
 // Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
@@ -169,6 +173,7 @@ function melde({ platz, aktion }) {
   if (klopfrunde) sagt = {};
   if (klopfrunde && aktion.art === 'weiter') return;
   const bunt = (art, schlicht) => (platz === 0 ? schlicht : satz(art, { schon }));
+  ton[platz] = { weiter: 'passt', spiel: 'spielt' }[aktion.art] ?? '';
   sagt[platz] = { weiter: () => bunt('weiter', 'Weiter'), klopfen: () => bunt('klopfen', 'Ich klopfe!'), stoss: () => 'Stoß!', retour: () => 'Retour!', spiel: () => '' }[aktion.art]()
     || `${spielName(aktion.spiel)}!`;
 }
@@ -275,7 +280,7 @@ function rueckAuf(s) {
   rueck.halt = rechneLos({ protokoll }, (stand) => {
     if (rueck !== meiner || rueck.stand?.fertig) return;
     rueck.stand = stand;
-    if (!stand.fertig) return;
+    if (!stand.fertig) { zeigeRueck(partie.stand()); return; }
     rueck.halt();
     const m = merkzettel();
     if (stand.geprueft && m.letztes !== rueck.schluessel) merke({ ...m, spiele: m.spiele + 1, hinweise: m.hinweise + (stand.hinweis ? 1 : 0), letztes: rueck.schluessel });
@@ -361,7 +366,7 @@ function zeigeFilz(s) {
     teile.push({ id: k, attr: { class: `lage l${p}${voll && stich.gewinner === p ? ' gewinnt' : ''}`, role: 'img', 'aria-label': `${SPIELER[p]}: ${kartenName(k)}` }, innen: karte(k) });
   });
   for (const [p, t] of Object.entries(sagt)) {
-    if (p !== '0' && Number(p) !== blase?.platz) teile.push({ id: `b${p}`, attr: { class: `blase b${p}` }, innen: t });
+    if (p !== '0' && Number(p) !== blase?.platz) teile.push({ id: `b${p}`, attr: { class: `blase b${p} ${ton[p] ?? ''}` }, innen: t });
   }
   if (blase && !sicht.ergebnis?.neuGeben) teile.push({ id: `b${blase.platz}`, attr: { class: `blase b${blase.platz}` }, innen: blase.text });
   abgleich($('filz'), teile);

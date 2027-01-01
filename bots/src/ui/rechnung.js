@@ -8,7 +8,7 @@ import { ueberlege } from '../bots/denk.js';
 import { rueckblick } from '../rueckblick.js';
 
 export function rechnung({ hand, sitz, sicht, runden, protokoll }) {
-  if (protokoll) return rueckblick(protokoll);
+  if (protokoll) return rueckblick(protokoll, { geduld: 9000 });
   const p = sicht ? chancen(sicht) : blattPruefer(hand, { sitz, start: 1, kurz: true });
   const ruf = sicht ? null : besterRuf(hand);
   let n = 0;

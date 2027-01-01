@@ -2,11 +2,12 @@
 // Grundlage ist nur, was Platz 0 in diesem Moment wissen konnte (partie.protokoll()). Die echten Karten der anderen
 // kommen hier nie an: Sie werden immer wieder neu verteilt, passend zu Ansagen, Stoß und gelegten Karten.
 //
-// Lieber schweigen als falsch kritisieren. Ein Hinweis muss drei Prüfungen bestehen:
+// Lieber schweigen als falsch kritisieren. Ein Hinweis muss vier Prüfungen bestehen:
 // 1. grob zählen, 2. mit neuen Verteilungen nachzählen, 3. noch einmal gegen Mitspieler, die anders spielen als unsere
-// Bots.
+// Bots, 4. mit Denk-Bots auf allen Plätzen, auch auf dem eigenen. Die Zahlen der letzten Prüfung stehen im Hinweis.
 import { DECK, augen, zufall } from './karten.js';
 import { ansagbar, gruppe, rang, stichGewinner } from './regeln.js';
+import { denkBot } from './bots/denk.js';
 import { regelBot } from './bots/regel.js';
 import { Spiel } from './spiel.js';
 
@@ -14,9 +15,9 @@ const WEITER = { art: 'weiter' };
 const normal = regelBot();
 /** Ein Regel-Bot je Platz, jeder in seiner Spielweise (stile aus dem Protokoll). Auf dem eigenen Platz der normale. */
 const botsAus = (stile) => [0, 1, 2, 3].map((p) => (stile?.[p] && p ? regelBot({ spielweise: stile[p] }) : normal));
-export const STUFEN = { grob: 60, genau: 200, fremd: 160 };
+export const STUFEN = { grob: 60, genau: 200, fremd: 160, stark: 100, starkMin: 40 };
 /** Ab wann ist es ein Hinweis? sieg = so viel öfter gewonnen, sicher = Vielfaches des Zufallsfehlers. */
-const KLAR = { sieg: 0.1, sicher: 2.5, fremd: 0.05 };
+const KLAR = { sieg: 0.1, sicher: 2.5, fremd: 0.05, stark: 0.06 };
 /** Auch in einem verlorenen Spiel kann man Augen verschenken. Zählt nur, wo sie etwas wert sind (siehe augenKlar). */
 const VERSCHENKT = { augen: 5, sicher: 2.5, fremd: 3 };
 const mittel = (l) => l.reduce((a, b) => a + b, 0) / l.length;
@@ -99,11 +100,11 @@ function stelle(lage, { haende, gesagt }, pruefen = false) {
 }
 
 /** Legt eine Karte, spielt zu Ende und merkt sich, was sie gebracht hat. */
-function ausspielen(lage, verteilung, karte, andere) {
+function ausspielen(lage, verteilung, karte, andere, ich = normal) {
   const s = stelle(lage, verteilung);
   const nr = s.sicht(0).stiche.length;
   s.zug(0, { art: 'karte', karte });
-  while (!s.fertig) { const p = s.amZug; const x = s.sicht(p); s.zug(p, p === 0 ? normal(x, s.optionen()) : (andere ?? lage.bots[p])(x, s.optionen())); }
+  while (!s.fertig) { const p = s.amZug; const x = s.sicht(p); s.zug(p, p === 0 ? ich(x, s.optionen()) : (andere ?? lage.bots[p])(x, s.optionen())); }
   const { ergebnis: e, stiche, spiel } = s.sicht(0);
   const sieg = spiel.art === 'ramsch' ? e.betraege[0] > 0 : e.gewinner.includes(0);
   const wir = spiel.art === 'ramsch' ? [0] : sieg ? e.gewinner : [0, 1, 2, 3].filter((p) => !e.gewinner.includes(p));
@@ -157,12 +158,13 @@ function gezaehlt(lage, karte, sicht) {
  * Prüft alle eigenen Karten eines fertigen Spiels. schritt(ms) rechnet etwa so lange, stand() zeigt { fertig, anteil, hinweis }.
  * hinweis = null oder die eine Stelle, an der am meisten drin war.
  */
-export function rueckblick(protokoll, { start = 1 } = {}) {
+export function rueckblick(protokoll, { start = 1, geduld = Infinity } = {}) {      // geduld: etwa so viele ms für die vierte Prüfung einer Stelle, doppelt so viele für alle zusammen
   const arbeit = ablauf();
   let fertig = false;
   let hinweis = null;
   let anteil = 0;
   let geprueft = 0;
+  let schluss = null;                                   // dann ist die Geduld für die vierte Prüfung zu Ende
   let chance = null;                                    // Gewinnchance der besten Karte bei der ersten eigenen Wahl
 
   function* ablauf() {
@@ -205,14 +207,14 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
     anteil = 1;
   }
 
-  function* zaehle({ z, lage, best }, n, saat, andere) {
+  function* zaehle({ z, lage, best }, n, saat, andere, ich, genug = () => false) {
     const zieh = zieher(lage, saat);
     const l = { gut: [], wahl: [] };
-    for (let r = 0; r < n; r++) {
+    for (let r = 0; r < n && !genug(l); r++) {
       const v = zieh();
       if (!v) return null;
-      l.gut.push(ausspielen(lage, v, best, andere));
-      l.wahl.push(ausspielen(lage, v, z.a.karte, andere));
+      l.gut.push(ausspielen(lage, v, best, andere, ich));
+      l.wahl.push(ausspielen(lage, v, z.a.karte, andere, ich));
       yield;
     }
     return l;
@@ -231,10 +233,19 @@ export function rueckblick(protokoll, { start = 1 } = {}) {
     if (!f) return null;
     const g = vergleiche(f.gut, f.wahl);
     if (art === 'sieg' ? g.sieg < KLAR.fremd : g.ende < VERSCHENKT.fremd || g.cent < 0) return null;
+    // Jetzt denken alle mit. Aus meinen Ansagen schließen sie nichts: Menschen sagen anders an als Bots.
+    const denker = denkBot({ runden: 10, sieben: 99, bots: lage.bots, frei: [0] });
+    const ende = performance.now() + geduld;
+    schluss ??= ende + geduld;
+    const klar = (v, faktor) => (art === 'sieg' ? v.sieg >= KLAR.stark * faktor && v.cent > faktor * v.fehler : v.ende >= VERSCHENKT.fremd * faktor && v.cent >= 0);
+    const k = yield* zaehle(x, STUFEN.stark, saat + 3, denker, denker, ({ gut, wahl }) => performance.now() > schluss || gut.length >= STUFEN.starkMin && (performance.now() > ende || (gut.length === STUFEN.starkMin && !klar(vergleiche(gut, wahl), 0.5))));
+    if (!k || k.gut.length < STUFEN.starkMin) return null;       // nicht fertig geworden: lieber schweigen
+    const s = vergleiche(k.gut, k.wahl);
+    if (!klar(s, 1)) return null;
     const sicht = stelle(lage, zieher(lage, saat)()).sicht(0);
     return {
       art, nr: z.nr, stich: sicht.stiche.length + 1, spiel: lage.spiel, spieler: lage.spieler, binPartei: sicht.binPartei, tisch: { von: sicht.stich.von, karten: [...sicht.stich.karten] },
-      hand: [...sicht.hand], wahl: z.a.karte, best, cent: d.cent, bild: { wahl: bild(l.wahl, best), best: bild(l.gut, z.a.karte) },
+      hand: [...sicht.hand], wahl: z.a.karte, best, cent: s.cent, bild: { wahl: bild(k.wahl, best), best: bild(k.gut, z.a.karte) },
       zaehlen: gezaehlt(lage, z.a.karte, sicht),
     };
   }

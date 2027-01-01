@@ -38,7 +38,7 @@ const wahlZeile = (k, text, zahl, klasse) => `<div class="rwahl ${klasse}">${kar
 /** st: { stand, offen, anders, verloren, zweiter, summe }. stand kommt aus rueckblick().stand() oder ist null. */
 export function rueckblickHtml({ stand, offen, anders, verloren, zweiter, summe }) {
   if (zweiter !== null && zweiter !== undefined) return `<p><b>Zweiter Versuch.</b> Auf dem Zettel bleibt der erste mit ${zweiter > 0 ? '+' : zweiter < 0 ? '−' : ''}${Math.abs(zweiter)} Cent.</p>`;
-  if (!stand?.fertig) return '<p><b>Rückblick:</b> Ich gehe deine Karten durch …</p>';
+  if (!stand?.fertig) return `<p><b>Rückblick:</b> ${stand?.anteil >= 0.6 ? 'Eine Stelle prüfe ich genauer …' : 'Ich gehe deine Karten durch …'}</p>`;
   const h = stand.hinweis;
   const bisher = summe?.spiele > 1 ? `<p class="mut">Bisher: ${summe.spiele} Spiele, ${summe.hinweise} ${summe.hinweise === 1 ? 'Hinweis' : 'Hinweise'}, ${summe.anders}-mal siehst du es anders.</p>` : '';
   if (!h) return `<p><b>Rückblick:</b> ${!stand.geprueft ? 'Das Spiel lief zu ungewöhnlich. Da sage ich lieber nichts.' : `Beim Kartenlegen kein klarer Fehler${verloren ? ', trotz der Niederlage' : ''}.${verloren && stand.chance !== null && stand.chance < 0.1 ? ' Zu gewinnen war es aus deiner Sicht kaum.' : ''}`}</p>${bisher}`;
@@ -49,6 +49,6 @@ export function rueckblickHtml({ stand, offen, anders, verloren, zweiter, summe 
   return `<h3>Rückblick: der ${h.stich}. Stich</h3><p>${wer(h)}. ${da.length ? `${da.length === 3 ? 'Du bist zuletzt dran, das liegt schon' : 'Das liegt schon'}:` : 'Du spielst aus.'}</p>
 ${da.length ? `<div class="rkarten">${da.map((k, i) => `<figure>${karte(k)}<figcaption>${SPIELER[(h.tisch.von + i) % 4]}</figcaption></figure>`).join('')}</div>` : ''}
 <h4>${h.art === 'augen' ? `Augen, die ${allein ? 'du' : 'ihr'} am Ende im Schnitt ${allein ? 'hast' : 'habt'}` : 'So oft gewinnst du'}</h4>${wahlZeile(h.best, 'Besser', zahl(h.bild.best), 'gut')}${wahlZeile(h.wahl, 'Deine Karte', zahl(h.bild.wahl), 'schlecht')}
-<p>${warum(h).join(' ')}</p><p class="mut">Gezählt in ausgedachten Verteilungen, die zu allem passen, was du sehen konntest.</p>
+<p>${warum(h).join(' ')}</p><p class="mut">Gezählt in ausgedachten Verteilungen, die zu allem passen, was du sehen konntest. Alle spielen dabei so gut weiter wie die starken Bots, auch du.</p>
 <div class="akt"><button id="f-nochmal" class="haupt">Ab hier nochmal spielen</button><button id="f-anders" aria-pressed="${!!anders}">${anders ? '✓ Gemerkt: Siehst du anders' : 'Sehe ich anders'}</button></div>${bisher}`;
 }

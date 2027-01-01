@@ -9,11 +9,15 @@ import { regelBot } from './regel.js';
 
 const WEITER = { art: 'weiter' };
 const regel = regelBot();
+const ALLE = [regel, regel, regel, regel];
 const reihum = (von) => [0, 1, 2, 3].map((i) => (von + i) % 4);
 export const DENK = { runden: 60, ms: Infinity, sieben: 15 };
 
-/** Alles Feste aus der eigenen Sicht: wer was gelegt hat, wem welche Farbe fehlt, wie die Ansagen liefen. */
-function lageAus(sicht) {
+/**
+ * Alles Feste aus der eigenen Sicht: wer was gelegt hat, wem welche Farbe fehlt, wie die Ansagen liefen.
+ * bots: wie die anderen vermutlich spielen, je Platz. frei: Plätze, aus deren Ansagen und Stößen nichts geschlossen wird (Menschen).
+ */
+function lageAus(sicht, bots, frei) {
   const { platz, hand, spiel, stiche, stich, ansagen, klopfer, vorhand, regeln } = sicht;
   const gelegt = [[], [], [], []];
   const leer = [0, 1, 2, 3].map(() => new Set());
@@ -36,25 +40,25 @@ function lageAus(sicht) {
       muss: klopfer === a.platz && !gespielt.length && davor.filter((x) => x.platz !== a.platz).length === 3,
       sicht: { platz: a.platz, vorhand, regeln, phase: 'ansage', klopfer, ansagen: davor, spiel: null, spieler: null, binPartei: false, partei: null, stoss: null, retour: null, stiche: [], stich: null, ergebnis: null },
     };
-  }).filter((f) => f.p !== platz).sort((x, y) => (x.a.art === 'weiter') - (y.a.art === 'weiter'));      // Seltenes zuerst: scheitert früh
-  return { sicht, gelegt, leer, fremd, grp: new Map(fremd.map((k) => [k, gruppe(k, spiel)])), fragen };
+  }).filter((f) => f.p !== platz && !frei.includes(f.p)).sort((x, y) => (x.a.art === 'weiter') - (y.a.art === 'weiter'));      // Seltenes zuerst: scheitert früh
+  return { sicht, bots, frei, gelegt, leer, fremd, grp: new Map(fremd.map((k) => [k, gruppe(k, spiel)])), fragen };
 }
 
-function sagtSo({ a, p, letzte, hoch, muss, sicht }, hand, { spiel, spieler }) {
+function sagtSo({ a, p, letzte, hoch, muss, sicht }, hand, { spiel, spieler }, bots) {
   const spiele = ansagbar(hand, sicht.regeln).filter((y) => rang(y, sicht.regeln) > hoch).map((x) => ({ art: 'spiel', spiel: x }));
-  const b = regel({ ...sicht, hand }, muss && spiele.length ? spiele : [WEITER, ...spiele]);
+  const b = bots[p]({ ...sicht, hand }, muss && spiele.length ? spiele : [WEITER, ...spiele]);
   if (b.art === 'weiter' || a.art === 'weiter') return b.art === a.art;
   if (b.spiel.art !== a.art || b.spiel.zusatz !== a.zusatz) return false;
   return !(p === spieler && letzte) || b.spiel.farbe === spiel.farbe;
 }
 
 /** Hätten alle mit diesen Blättern genauso gestoßen oder geschwiegen? Gefragt wird reihum vor der ersten Karte. */
-function stoesstSo({ platz, spiel, spieler, regeln, stoss, retour, vorhand }, haende, partei) {
+function stoesstSo({ platz, spiel, spieler, regeln, stoss, retour, vorhand }, haende, partei, bots, frei) {
   if (!regeln.stoss.an || spieler === null) return true;
   const passt = (wer, art, gegeben) => {
     for (const p of reihum(vorhand)) {
       if (!wer(p)) continue;
-      if (p !== platz && (regel({ phase: 'stoss', platz: p, hand: haende[p], spiel }, [WEITER, { art }]).art === art) !== (p === gegeben)) return false;
+      if (p !== platz && !frei.includes(p) && (bots[p]({ phase: 'stoss', platz: p, hand: haende[p], spiel }, [WEITER, { art }]).art === art) !== (p === gegeben)) return false;
       if (p === gegeben) return true;
     }
     return gegeben === null;
@@ -85,7 +89,7 @@ function nachgelegt({ spiel, stiche, stich, regeln }, haende) {
  * (Menschen!), zählen erst die Stöße und das Passen nicht mehr, dann auch die Ansagen nicht.
  */
 function verteiler(lage, rnd) {
-  const { sicht, gelegt, leer, fremd, grp, fragen } = lage;
+  const { sicht, bots, frei, gelegt, leer, fremd, grp, fragen } = lage;
   let stufe = 0;
   const versuch = () => {
     for (let i = fremd.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [fremd[i], fremd[j]] = [fremd[j], fremd[i]]; }
@@ -97,12 +101,12 @@ function verteiler(lage, rnd) {
       if (leer[p].size && teil.some((k) => leer[p].has(grp.get(k)))) return null;
       haende.push([...gelegt[p], ...teil]);
     }
-    for (const f of fragen) if ((stufe === 0 || (stufe === 1 && f.a.art !== 'weiter')) && !sagtSo(f, haende[f.p], sicht)) return null;
+    for (const f of fragen) if ((stufe === 0 || (stufe === 1 && f.a.art !== 'weiter')) && !sagtSo(f, haende[f.p], sicht, bots)) return null;
     const partei = parteiVon(sicht, haende);
     if (sicht.spiel.art === 'sau' && (new Set(partei).size < 2 || !rufbarVon(haende[sicht.spieler], sicht.spiel))) return null;
     // Ob ich zur Partei gehöre und wer sonst, weiß ich teils sicher
     if (sicht.binPartei !== partei.includes(sicht.platz) || (sicht.partei && !partei.every((p) => sicht.partei.includes(p)))) return null;
-    if (stufe === 0 && !stoesstSo(sicht, haende, partei)) return null;
+    if (stufe === 0 && !stoesstSo(sicht, haende, partei, bots, frei)) return null;
     const n = nachgelegt(sicht, haende);
     return n && { haende, partei, ...n };
   };
@@ -114,7 +118,7 @@ function verteiler(lage, rnd) {
 const rufbarVon = (hand, { farbe }) => !hand.includes(`${farbe}A`) && hand.some((k) => k[0] === farbe && !['O', 'U'].includes(k[1]));
 
 /** Legt karte und spielt mit Regel-Bots zu Ende. Ohne den echten Tisch, damit es schnell geht (Test vergleicht beide). */
-export function zuEnde(sicht, { haende, partei, rest, davon }, karte) {
+export function zuEnde(sicht, { haende, partei, rest, davon }, karte, bots = ALLE) {
   const { spiel, regeln, spieler } = sicht;
   const ruf = spiel.art === 'sau' ? `${spiel.farbe}A` : null;
   const hand = [...rest];
@@ -129,7 +133,7 @@ export function zuEnde(sicht, { haende, partei, rest, davon }, karte) {
     naechste = null;
     if (!k) {
       const darf = erlaubteKarten(hand[p], stich.karten, spiel, regeln, lief);
-      k = darf.length === 1 ? darf[0] : regel({
+      k = darf.length === 1 ? darf[0] : bots[p]({
         platz: p, vorhand: sicht.vorhand, regeln, phase: 'karte', hand: hand[p], klopfer: sicht.klopfer, ansagen: sicht.ansagen, spiel, spieler,
         binPartei: partei.includes(p), partei: offen ? partei : null, stoss: sicht.stoss, retour: sicht.retour, stiche, stich, ergebnis: null,
       }, darf.map((x) => ({ art: 'karte', karte: x }))).karte;
@@ -155,11 +159,11 @@ function saatAus({ platz, hand, stiche, stich }) {
 }
 
 /** Überlegt eine Karte. Liefert { karte, n, werte: { Karte: Cent im Schnitt } }. */
-export function ueberlege(sicht, karten, { runden = DENK.runden, ms = DENK.ms, sieben = DENK.sieben, start = 0 } = {}) {
+export function ueberlege(sicht, karten, { runden = DENK.runden, ms = DENK.ms, sieben = DENK.sieben, start = 0, bots = ALLE, frei = [] } = {}) {
   const vorgabe = regel(sicht, karten.map((karte) => ({ art: 'karte', karte }))).karte;
   if (karten.length === 1) return { karte: karten[0], n: 0, werte: {} };
   const ende = performance.now() + ms;
-  const zieh = verteiler(lageAus(sicht), zufall((saatAus(sicht) + start) >>> 0));
+  const zieh = verteiler(lageAus(sicht, bots, frei), zufall((saatAus(sicht) + start) >>> 0));
   const liste = Object.fromEntries(karten.map((k) => [k, []]));
   let drin = [...karten];
   let n = 0;
@@ -167,7 +171,7 @@ export function ueberlege(sicht, karten, { runden = DENK.runden, ms = DENK.ms, s
   while (n < runden && drin.length > 1 && (n < 8 || performance.now() < ende)) {
     const v = zieh();
     if (!v) break;
-    for (const k of drin) liste[k].push(zuEnde(sicht, v, k).betraege[sicht.platz]);
+    for (const k of drin) liste[k].push(zuEnde(sicht, v, k, bots).betraege[sicht.platz]);
     n++;
     // Was klar schlechter ist, nicht weiter mitrechnen. Die gesparte Zeit fehlt am Handy sonst.
     if (n % sieben) continue;

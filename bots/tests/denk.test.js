@@ -101,3 +101,19 @@ test('Partie mit Denk-Bots: vorab denken, zurück, speichern und laden ergeben d
     assert.equal(z.n, gezaehlt);
   }
 });
+
+test('Denk-Bot: kennt fremde Spielweisen und schließt aus Ansagen von Menschen nichts', () => {
+  const mutig = regelBot({ spielweise: { mut: 1 } });
+  let art = 0; let mensch = 0;
+  lagen(900, 940, (s, x, o) => {
+    if (x.stiche.length !== 1 || x.spieler === null || x.platz === x.spieler || o.length < 3) return x.stiche.length < 2;
+    const k = o.map((a) => a.karte);
+    const cent = (wie) => JSON.stringify(ueberlege(x, k, { runden: 20, ...wie }));
+    const basis = cent({});
+    assert.equal(cent({ bots: [regel, regel, regel, regel] }), basis);
+    art += cent({ bots: [0, 1, 2, 3].map(() => mutig) }) !== basis;
+    mensch += cent({ frei: [x.spieler] }) !== basis;
+    return false;
+  });
+  assert.ok(art > 5 && mensch > 5, `${art} ${mensch}`);
+});

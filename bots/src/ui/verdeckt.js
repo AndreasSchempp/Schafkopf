@@ -28,7 +28,7 @@ export const ansageName = (a) => {
 /** Bierdeckel und liegende Karten, gleiche Klassen wie am Spieltisch. */
 export function filz(x) {
   const team = seiten(x.sicht);
-  const gesagt = x.kapitel === 'ansage' ? x.ansagen.map((a) => `<div class="blase b${a.platz}">${a.art === 'weiter' ? 'Weiter' : spielName({ art: a.art })}</div>`).join('') : '';
+  const gesagt = x.kapitel === 'ansage' ? x.ansagen.map((a) => `<div class="blase b${a.platz} ${a.art === 'weiter' ? 'passt' : 'spielt'}">${a.art === 'weiter' ? 'Weiter' : spielName({ art: a.art })}</div>`).join('') : '';
   const deckel = SPIELER.map((n, p) => {
     const f = team[p] === null ? '' : team[p] ? ' mit' : ' gegen';
     return `<div class="deckel d${p}${f}${p === 0 ? ' am' : ''}"><svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${n}</b></div>`;
