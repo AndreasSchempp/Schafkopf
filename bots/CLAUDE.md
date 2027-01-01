@@ -35,9 +35,15 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 
 6. **Trainer** – erster Schritt umgesetzt, wartet auf Okay: der **Rückblick** nach jedem Spiel. Andi spielt etwa 20 Spiele und tippt „Sehe ich anders“, wenn er anderer Meinung ist. Erst wenn die Hinweise taugen, kommen Üben eigener Fehler und Mitzählen dazu. Ansagen beurteilt er nicht: Dort war kein Vorteil messbar.
 
+7. **Stärkere Bots** – geplant, noch nichts gebaut, jeder Schritt braucht ein Okay:
+   a. **Denk-Bot**: verteilt vor jeder Karte die unbekannten Karten viele Male neu, spielt jede Möglichkeit durch und nimmt die beste. Sieht wie alle nur seine `sicht`. In den Einstellungen ein- und ausschaltbar
+   b. **Varianten**: verschiedene Charaktere (vorsichtig, mutig, streng nach Faustregeln) treten gegeneinander an, die besten werden leicht verändert und treten wieder an. Dienen auch als Gegner beim Training und sorgen für Abwechslung am Tisch
+   c. **Selbstspiel**: lernt aus Partien des Denk-Bots gegen sich und die Varianten. Trainiert wird nicht am Handy
+   d. **Prüfung** für alles: gleiche Karten zweimal, neue Blätter, verschiedene Gegner. Nur was messbar besser ist, kommt rein
+
 **Merkliste (von Andi zurückgestellt):** Über Kreuz wieder ins Spiel nehmen. Das Regelwerk kann es noch (`erlaubt.kreuz: true`), es fehlen Knopf und `Partie`.
 
-Ideen für später: Tarif-Labor, Vergleich mit echten Stammtisch-Quoten, Denk-Bot.
+Ideen für später: Tarif-Labor, Vergleich mit echten Stammtisch-Quoten.
 
 ## Konfigurierbar
 
