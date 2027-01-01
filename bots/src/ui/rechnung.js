@@ -1,8 +1,10 @@
 // Lange Rechnungen: als Hintergrundprozess (Worker), damit die Seite flüssig bleibt, oder in kleinen Häppchen
 // direkt in der Seite, wenn das nicht geht. Auftrag: { hand, sitz, runden } für den Blatt-Prüfer
 // { sicht, runden } für die Frage am Spieltisch oder { protokoll } für den Rückblick nach dem Spiel.
+// Der Denk-Bot schickt { denke: { sicht, karten, wie }, id } und bekommt { id, karte } (siehe denken.js).
 import { besterRuf, blattPruefer } from '../auswertung.js';
 import { chancen } from '../chancen.js';
+import { ueberlege } from '../bots/denk.js';
 import { rueckblick } from '../rueckblick.js';
 
 export function rechnung({ hand, sitz, sicht, runden, protokoll }) {
@@ -54,6 +56,11 @@ export function rechneLos(auftrag, melde) {
 
 if (typeof WorkerGlobalScope !== 'undefined') {
   self.onmessage = ({ data }) => {
+    if (data.denke) {
+      const { sicht, karten, wie } = data.denke;
+      self.postMessage({ id: data.id, karte: ueberlege(sicht, karten, wie).karte });
+      return;
+    }
     const r = rechnung(data);
     let fertig = false;
     while (!fertig) { fertig = r.schritt(250); self.postMessage(r.stand()); }

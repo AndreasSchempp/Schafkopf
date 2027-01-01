@@ -6,6 +6,8 @@ import { abgleich, setze } from './abgleich.js';
 import { karte } from './kartenbild.js';
 import { szene } from './szene.js';
 import { lookName, naechsterLook } from './looks.js';
+import { regelBot } from '../bots/regel.js';
+import { starkerBot } from './denken.js';
 import { rechneLos } from './rechnung.js';
 import { rueckblickHtml } from './rueckblick.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
@@ -17,6 +19,8 @@ const RUHE = 6;                                 // so viele Karten lang redet da
 const SPEICHER = 'sk-partie';
 const TIPPEN = 'sk-tippen';
 
+let stark = false;      // Mitspieler denken vor jeder Karte nach
+try { stark = localStorage.getItem('sk-stark') === '1'; } catch { /* dann normal */ }
 let wieder = false;     // Es gab schon einen Spielstand
 let partie = lade();
 let auto = null;        // Bot auf deinem Platz: { id, name, bot } oder null, wenn du selbst spielst
@@ -24,6 +28,7 @@ try { nimmBot(localStorage.getItem('sk-bot')); } catch { /* dann spielst du selb
 let offen = false;
 let pausiert = false;   // Seite verlassen: Die Bots warten, bis du auf "Weiterspielen" tippst
 let uhr = null;
+let gang = 0;           // zählt bei jedem Anhalten hoch: Ein Bot, der noch nachdenkt, merkt so, dass er nicht mehr gefragt ist
 let sagt = {};          // Sprechblasen: Platz -> Text
 let blase = null;       // Stammtisch-Spruch: { platz, text, rest }, bleibt für "rest" weitere Karten stehen
 const schon = [];       // zuletzt gesagte Sprüche, damit sich nichts gleich wiederholt
@@ -50,9 +55,10 @@ let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
 }
 
 // Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
-function frisch() { return new Partie({ start: Math.floor(Math.random() * 2 ** 32) }); }
+function mitspieler() { return [1, 2, 3].map(() => (stark ? starkerBot() : regelBot())); }
+function frisch() { return new Partie({ start: Math.floor(Math.random() * 2 ** 32), bots: mitspieler() }); }
 function lade() {
-  try { const p = Partie.laden(JSON.parse(localStorage.getItem(SPEICHER))); wieder = true; return p; } catch { return frisch(); }
+  try { const p = Partie.laden(JSON.parse(localStorage.getItem(SPEICHER)), { bots: mitspieler() }); wieder = true; return p; } catch { return frisch(); }
 }
 function sichere() {
   try { localStorage.setItem(SPEICHER, JSON.stringify(partie.speichern())); } catch { /* ohne Speicher geht es auch */ }
@@ -78,26 +84,32 @@ function stand() {
 }
 
 export function oeffne() { offen = true; sichere(); $('raum').prepend($('szene')); weiter(); }
-export function schliesse() { offen = false; pausiert = true; clearTimeout(uhr); checkZu(); }
+export function schliesse() { offen = false; pausiert = true; halteAn(); checkZu(); }
 document.addEventListener('visibilitychange', () => {
   if (!offen) return;
-  if (document.hidden) { pausiert = true; clearTimeout(uhr); } else weiter();
+  if (document.hidden) { pausiert = true; halteAn(); } else weiter();
 });
 
 /* ---------- Ablauf ---------- */
 
+function halteAn() { clearTimeout(uhr); gang++; }
+
 function weiter() {
-  clearTimeout(uhr);
+  halteAn();
   delete $('raum').dataset.weg;
   if (partie.fertig || (partie.dran && !auto)) pausiert = false;      // Du bist selbst dran: kein Knopf nötig
   zeige();
   if (!offen || pausiert) return;
   const extra = pause;
   pause = 0;
+  if (halt) partie.denke();                                 // schon überlegen, während der Stich noch liegt
   if (halt) { uhr = setTimeout(raeumeStich, tempo().stich + extra); return; }
   if (partie.fertig || (partie.dran && !auto)) return;
-  uhr = setTimeout(() => {
+  const meiner = gang;
+  const gedanke = partie.dran ? null : partie.denke();      // überlegt, während die letzte Karte noch wirkt
+  uhr = setTimeout(async () => {
     if (partie.dran) { handle(); return; }
+    if (gedanke) { await gedanke; if (gang !== meiner) return; }
     const davor = partie.stand().sicht;
     const vorher = davor.stiche.length;
     const e = partie.schritt();
@@ -177,7 +189,7 @@ function handle(meine) {
 /** Letzten eigenen Zug zurücknehmen: Der Tisch steht wieder so da wie vor deiner Entscheidung. */
 function zurueck() {
   if (!partie.kannZurueck) return;
-  clearTimeout(uhr);
+  halteAn();
   setzeBot(null);                                // Wer zurückgeht, will selbst entscheiden
   aufraeumen();
   partie.zurueck((e) => { if (e.aktion.art !== 'karte' || Object.keys(sagt).length) melde(e); });
@@ -285,7 +297,7 @@ function widersprich() {
 }
 function abHier() {
   const { nr } = rueck.stand.hinweis;
-  clearTimeout(uhr);
+  halteAn();
   setzeBot(null);
   aufraeumen();
   partie.wiederhole(nr, (e) => { if (e.aktion.art !== 'karte' || Object.keys(sagt).length) melde(e); });
@@ -311,6 +323,7 @@ function zeige() {
   setze($('sprueche'), `Sprüche: <b>${stumm ? 'aus' : 'an'}</b>`);
   setze($('tippen'), `Legen: <b>${zweimal ? '2x' : '1x'} tippen</b>`);
   setze($('look'), `Look: <b>${lookName()}</b>`);
+  setze($('staerke'), `Mitspieler: <b>${stark ? 'stark' : 'normal'}</b>`);
   setze($('tempo'), `Tempo: <b>${tempoName()}</b>`);
   $('raum').classList.toggle('pause', pausiert);           // Der Knopf ersetzt solange die Meldung, die Karten bleiben frei
   $('aktion').dataset.phase = s.sicht.phase;
@@ -461,6 +474,12 @@ $('sprueche').onclick = () => {
   zeige();
 };
 $('look').onclick = () => { naechsterLook(); $('szene').innerHTML = szene(); zeige(); };
+$('staerke').onclick = () => {
+  stark = !stark;
+  try { localStorage.setItem('sk-stark', stark ? '1' : '0'); } catch { /* gilt dann nur bis zum Schließen */ }
+  partie.setzeBots(mitspieler());
+  zeige();
+};
 $('tempo').onclick = () => { naechstesTempo(); zeige(); };
 
 $('tippen').onclick = () => {

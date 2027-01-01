@@ -12,6 +12,8 @@ export class Partie {
   #saldo = [0, 0, 0, 0]; #zettel = []; #aktionen = []; #gebucht = false;
   #seit = 0;                     // sichtbare Bot-Schritte seit der letzten eigenen Aktion
   #protokoll = []; #hand = [];   // was am Tisch zu sehen und zu hören war, für den Rückblick
+  #gedacht = new Map();          // Karten der Bots in diesem Spiel: Lage -> Karte. So spielen sie nach "Zurück" wieder dasselbe
+  #denkt = null;                 // läuft gerade: { lage, gedacht, fertig }
   #erster = null;                // nur beim Wiederholen: das Ergebnis des ersten Versuchs, das zählt
 
   constructor({ start = 1, regeln = {}, bots = [regelBot(), regelBot(), regelBot()] } = {}) {
@@ -30,6 +32,47 @@ export class Partie {
     this.#seit = 0;
     this.#protokoll = [];
     this.#hand = [];
+  }
+
+  /** Andere Bots an den Tisch setzen. Was im laufenden Spiel schon lag, bleibt auch nach "Zurück" so. */
+  setzeBots(bots) { this.#bots = [null, ...bots]; }
+
+  /** Eine Lage ist, was offen liegt, dazu Stoß und Retour: Davon hängt ab, welche Karte ein Bot legt. */
+  #lage({ platz, stiche, stich, stoss, retour }) { return [platz, stoss ?? '-', retour ?? '-', ...stiche.flatMap((s) => s.karten), ...stich.karten].join(' '); }
+
+  #botAktion(platz) {
+    const sicht = this.#spiel.sicht(platz);
+    const optionen = this.#spiel.optionen();
+    if (sicht.phase !== 'karte') return this.#bots[platz](sicht, optionen);
+    const lage = this.#lage(sicht);
+    const karte = this.#gedacht.get(lage);
+    const aktion = karte ? { art: 'karte', karte } : this.#bots[platz](sicht, optionen);
+    this.#gedacht.set(lage, aktion.karte);
+    return aktion;
+  }
+
+  /**
+   * Lässt den nächsten Bot vorab überlegen, falls er das im Hintergrund kann (bot.denke). Liefert ein Versprechen oder null.
+   * Danach legt schritt() die gefundene Karte. Nach außen dringt nichts: weder die Karte noch ein stilles "Weiter" auf die Stoßfrage.
+   */
+  denke() {
+    const s = this.#spiel;
+    while (!s.fertig && !this.dran && s.sicht(s.amZug).phase === 'stoss') {
+      const p = s.amZug;
+      if (p !== 0 && this.#botAktion(p).art !== 'weiter') return null;
+      s.zug(p, WEITER);
+    }
+    if (s.fertig || this.dran || s.sicht(s.amZug).phase !== 'karte') return null;
+    const p = s.amZug;
+    const sicht = s.sicht(p);
+    const karten = s.optionen().map((o) => o.karte);
+    const lage = this.#lage(sicht);
+    const gedacht = this.#gedacht;
+    if (!this.#bots[p].denke || karten.length === 1 || gedacht.has(lage)) return null;
+    if (this.#denkt?.lage !== lage || this.#denkt.gedacht !== gedacht) {
+      this.#denkt = { lage, gedacht, fertig: this.#bots[p].denke(sicht, karten).then((karte) => { if (!gedacht.has(lage)) gedacht.set(lage, karte); }) };
+    }
+    return this.#denkt.fertig;
   }
 
   /** Vor dem Zug aufrufen. Schreibt nur auf, was Platz 0 mitbekommt; fremde Blätter kommen hier nie hinein. */
@@ -91,7 +134,7 @@ export class Partie {
     while (!s.fertig && !this.dran) {
       const platz = s.amZug;
       const sicht = s.sicht(platz);
-      const aktion = platz === 0 ? WEITER : this.#bots[platz](sicht, s.optionen());
+      const aktion = platz === 0 ? WEITER : this.#botAktion(platz);
       if (platz !== 0) this.#notiere(platz, aktion);
       s.zug(platz, aktion);
       this.#buche();
@@ -176,6 +219,7 @@ export class Partie {
     if (!this.fertig) throw new Error('Das Spiel läuft noch');
     this.#nr++;
     this.#erster = null;
+    this.#gedacht = new Map();
     this.#gib();
   }
 
@@ -183,7 +227,7 @@ export class Partie {
   speichern() {
     const fertigGebucht = this.#gebucht ? 1 : 0;
     return {
-      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit, ...(this.#erster && { erster: structuredClone(this.#erster) }),
+      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit, gedacht: [...this.#gedacht], ...(this.#erster && { erster: structuredClone(this.#erster) }),
       zettel: structuredClone(this.#zettel.slice(0, this.#zettel.length - fertigGebucht)),
     };
   }
@@ -198,6 +242,7 @@ export class Partie {
     p.#saldo = [0, 1, 2, 3].map((i) => p.#zettel.reduce((s, z) => s + z.betraege[i], 0));
     if (!p.#saldo.every(Number.isFinite)) throw new Error('Unbekannter Spielstand');
     if (Array.isArray(d.erster?.betraege) && d.erster.betraege.length === 4 && d.erster.betraege.every(Number.isFinite)) p.#erster = structuredClone(d.erster);
+    if (Array.isArray(d.gedacht)) p.#gedacht = new Map(d.gedacht.filter((x) => Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === 'string')));
     p.#gib();
     try {
       for (const a of d.kreuz ? [] : d.aktionen) {       // Über Kreuz gibt es nicht mehr: neu geben
@@ -210,6 +255,7 @@ export class Partie {
       for (let i = 0; i < seit && p.schritt(); i++);
     } catch {
       if (p.#gebucht) { const z = p.#zettel.pop(); z.betraege.forEach((b, i) => { p.#saldo[i] -= b; }); }
+      p.#gedacht = new Map();
       p.#gib();
     }
     return p;

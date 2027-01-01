@@ -35,8 +35,8 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
 
 6. **Trainer** – erster Schritt umgesetzt, wartet auf Okay: der **Rückblick** nach jedem Spiel. Andi spielt etwa 20 Spiele und tippt „Sehe ich anders“, wenn er anderer Meinung ist. Erst wenn die Hinweise taugen, kommen Üben eigener Fehler und Mitzählen dazu. Ansagen beurteilt er nicht: Dort war kein Vorteil messbar.
 
-7. **Stärkere Bots** – geplant, noch nichts gebaut, jeder Schritt braucht ein Okay:
-   a. **Denk-Bot**: verteilt vor jeder Karte die unbekannten Karten viele Male neu, spielt jede Möglichkeit durch und nimmt die beste. Sieht wie alle nur seine `sicht`. In den Einstellungen ein- und ausschaltbar
+7. **Stärkere Bots** – jeder Schritt braucht ein Okay:
+   a. **Denk-Bot** – umgesetzt, wartet auf Okay; gemessen +4,5 Cent je Spiel und Bot (±1,5) gegen Regel-Bots, +4,3 (±3,3) gegen schlampige Gegner. Verteilt vor jeder Karte die unbekannten Karten viele Male neu, spielt jede Möglichkeit durch und nimmt die beste. Sieht wie alle nur seine `sicht`. Einstellung „Mitspieler: normal/stark“, Standard normal
    b. **Varianten**: verschiedene Charaktere (vorsichtig, mutig, streng nach Faustregeln) treten gegeneinander an, die besten werden leicht verändert und treten wieder an. Dienen auch als Gegner beim Training und sorgen für Abwechslung am Tisch
    c. **Selbstspiel**: lernt aus Partien des Denk-Bots gegen sich und die Varianten. Trainiert wird nicht am Handy
    d. **Prüfung** für alles: gleiche Karten zweimal, neue Blätter, verschiedene Gegner. Nur was messbar besser ist, kommt rein
@@ -68,11 +68,12 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/bots/zufall.js` | Zufalls-Bot mit Spielweise (Wahrscheinlichkeiten) |
 | `src/bots/blatt.js` | Blattpunkte: Wie gut ist meine Hand für ein Spiel? |
 | `src/bots/regel.js` | Regel-Bot mit Spielweise und Charakteren |
+| `src/bots/denk.js`, `src/ui/denken.js` | Denk-Bot und sein Überlegen im Hintergrund. Ansagen und Stoß macht er wie der Regel-Bot. `zuEnde` spielt ohne den echten Tisch nach, weil es schnell gehen muss: Ändert sich das Regelwerk, muss der Vergleichstest grün bleiben |
 | `src/turnier.js` | Viele Spiele mit vier Bots; `vergleich` misst Sorte A gegen B fair |
 | `src/auswertung.js` | Solo-Auswertung: jedes Blatt mit und ohne Solo gespielt; einzelnes Blatt prüfen |
 | `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
-| `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden |
+| `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden. Merkt sich je Spiel die Karten der Bots, damit sie nach „Zurück“ und Neuladen dasselbe spielen |
 | `src/rueckblick.js`, `src/ui/rueckblick.js` | Rückblick nach dem Spiel: Rechnung und Anzeige. Kennt nur `partie.protokoll()` (was Platz 0 sah und hörte), nie die echten Karten der anderen. Lieber schweigen als falsch kritisieren: Ein Hinweis braucht drei Prüfungen. Zwei Sorten: Gewinnchance verschenkt, oder Augen verschenkt in einem Spiel, das eher verloren geht (nach einem Spiel von Andi ergänzt). Der Löser bleibt draußen |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
 | `src/ui/abgleich.js` | Ändert am Tisch nur, was sich wirklich geändert hat (sonst ruckelt es am Handy). Keine CSS-Filter auf Karten verwenden |
