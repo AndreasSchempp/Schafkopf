@@ -33,7 +33,7 @@ Aus `dev/src/app.html` lesen nur die Tests, um Tarife und Rechnung abzugleichen.
    c. **Rätsel** – umgesetzt, wartet auf Okay; nur verdeckt und nur aus der ersten Runde, drei Kapitel: Was sagst du an?, Du spielst, Du spielst dagegen. Offene Endspiele und ganze Spiele hat Andi verworfen (bis Commit 486bfa7 vorhanden)
    d. Regeln und Spielweisen einstellen
 
-6. **Trainer** – erster Schritt umgesetzt, wartet auf Okay: der **Rückblick** nach jedem Spiel. Andi spielt etwa 20 Spiele und tippt „Sehe ich anders“, wenn er anderer Meinung ist. Erst wenn die Hinweise taugen, kommen Üben eigener Fehler und Mitzählen dazu. Ansagen beurteilt er nicht: Dort war kein Vorteil messbar. Seit der vierten Prüfung mit den starken Bots (206 Testspiele, unabhängig nachgerechnet): 42 statt 61 Hinweise, alle 42 hielten stand, vorher 47 von 61.
+6. **Trainer** – erster Schritt umgesetzt, wartet auf Okay: der **Rückblick** nach jedem Spiel. Andi spielt etwa 20 Spiele und tippt „Sehe ich anders“, wenn er anderer Meinung ist. Danach, mit Andis Okay, umgesetzt: **Deine Fehler** im Reiter Rätsel. Mitzählen und Selbstspiel sind offen. Ansagen beurteilt er nicht: Dort war kein Vorteil messbar. Seit der vierten Prüfung mit den starken Bots (206 Testspiele, unabhängig nachgerechnet): 42 statt 61 Hinweise, alle 42 hielten stand, vorher 47 von 61.
 
 7. **Stärkere Bots** – jeder Schritt braucht ein Okay:
    a. **Denk-Bot** – umgesetzt, wartet auf Okay; gemessen +4,5 Cent je Spiel und Bot (±1,5) gegen Regel-Bots, +4,3 (±3,3) gegen schlampige Gegner. Verteilt vor jeder Karte die unbekannten Karten viele Male neu, spielt jede Möglichkeit durch und nimmt die beste. Sieht wie alle nur seine `sicht`. Einstellung „Mitspieler: normal/stark“, Standard normal
@@ -75,6 +75,7 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `auswerten.js` | `npm run auswerten` (neue Daten), `npm run blatt "EO GO …"` |
 | `auswertung/` | Ergebnisse als JSON und Grafikseite `index.html` |
 | `src/partie.js` | Ein Abend: Mensch gegen drei Bots, Punktestand, Speichern und Laden. Merkt sich je Spiel die Karten der Bots, damit sie nach „Zurück“ und Neuladen dasselbe spielen |
+| `src/ui/fehler.js`, `src/ui/ueben.js` | „Deine Fehler“: Jeder Hinweis des Rückblicks wird auf dem Gerät gemerkt (`sk-fehler`, höchstens 60) und nach 1, 3 und 7 Tagen wieder gefragt, viermal richtig ist gelernt. Gespeichert ist nur die eigene Sicht bis zu dieser Karte. Karten, die der Hinweis nicht nennt, zählt `nachzaehlen()` beim Üben mit denselben starken Bots nach; fast gleich gute gelten als richtig |
 | `src/rueckblick.js`, `src/ui/rueckblick.js` | Rückblick nach dem Spiel: Rechnung und Anzeige. Kennt nur `partie.protokoll()` (was Platz 0 sah und hörte), nie die echten Karten der anderen. Lieber schweigen als falsch kritisieren: Ein Hinweis braucht vier Prüfungen, die letzte mit Denk-Bots auf allen Plätzen (höchstens etwa 18 Sekunden je Spiel). Zwei Sorten: Gewinnchance verschenkt, oder Augen verschenkt in einem Spiel, das eher verloren geht (nach einem Spiel von Andi ergänzt). Der Löser bleibt draußen |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
 | `src/ui/abgleich.js` | Ändert am Tisch nur, was sich wirklich geändert hat (sonst ruckelt es am Handy). Keine CSS-Filter auf Karten verwenden |

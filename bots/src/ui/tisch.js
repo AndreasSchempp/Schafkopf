@@ -9,6 +9,7 @@ import { lookName, naechsterLook } from './looks.js';
 import { bietstand } from '../bieten.js';
 import { regelBot } from '../bots/regel.js';
 import { starkerBot } from './denken.js';
+import { aufnehmen, entferne, lies, schreibe } from './fehler.js';
 import { rechneLos } from './rechnung.js';
 import { rueckblickHtml } from './rueckblick.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
@@ -285,6 +286,8 @@ function rueckAuf(s) {
     rueck.halt();
     const m = merkzettel();
     if (stand.geprueft && m.letztes !== rueck.schluessel) merke({ ...m, spiele: m.spiele + 1, hinweise: m.hinweise + (stand.hinweis ? 1 : 0), letztes: rueck.schluessel });
+    rueck.protokoll = protokoll;
+    if (stand.hinweis && !m.anders.some((x) => x.schluessel === rueck.schluessel)) lerne();
     zeigeRueck(partie.stand());
   });
 }
@@ -299,10 +302,13 @@ function zeigeRueck(s) {
     zweiter: s.wiederholung, summe: { spiele: m.spiele, hinweise: m.hinweise, anders: m.anders.length },
   }));
 }
-/** "Sehe ich anders" an- und ausschalten. */
+/** Den Hinweis zum Üben merken (Reiter Rätsel, "Deine Fehler"). */
+const lerne = () => schreibe(aufnehmen(lies(), { schluessel: rueck.schluessel, hinweis: rueck.stand.hinweis, protokoll: rueck.protokoll }));
+/** "Sehe ich anders" an- und ausschalten. Was du anders siehst, musst du auch nicht üben. */
 function widersprich() {
   const m = merkzettel();
   const ohne = m.anders.filter((x) => x.schluessel !== rueck.schluessel);
+  if (ohne.length < m.anders.length) lerne(); else schreibe(entferne(lies(), rueck.schluessel));
   merke({ ...m, anders: ohne.length < m.anders.length ? ohne : [...ohne, { schluessel: rueck.schluessel, hinweis: rueck.stand.hinweis }].slice(-60) });
   zeigeRueck(partie.stand());
 }
@@ -340,7 +346,8 @@ function zeige() {
   $('aktion').dataset.phase = s.sicht.phase;
   setze($('aktion'), pausiert ? knopf('los', 'Weiterspielen', { haupt: true, klasse: 'los' }) : s.dran && !halt ? aktionen(s) : '');
   if (fertig) { zeigeErgebnis(s); return; }
-  setze($('meldung'), meldung(s));
+  const mal2 = s.sicht.phase === 'ansage' && s.sicht.klopfer !== null && !pausiert;      // Geklopft: das ×2 steht vom ersten Wort an da
+  setze($('meldung'), !mal2 ? meldung(s) : `<span>${meldung(s)} <b class="mal" aria-label="${s.sicht.klopfer === 0 ? 'Du hast' : `${SPIELER[s.sicht.klopfer]} hat`} geklopft, doppelt">×2</b></span>`);
   zeigeCheck();
   zeigeHand(s);
 }
@@ -360,7 +367,7 @@ function zeigeFilz(s) {
     const neu = f && deckel[p] === '' ? ' dreh' : '';      // Der Deckel wird umgedreht, sobald klar ist, zu wem jemand gehört
     deckel[p] = f;
     const sagen = f === ' mit' ? (p ? 'spielt mit dir' : '') : f ? 'spielt gegen dich' : '';
-    teile.push({ id: `d${p}`, attr: { class: `deckel d${p}${f}${neu}${am === p ? ' am' : ''}` }, innen: `<svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${p === 0 && auto ? 'Bot' : n}</b><span class="nurvor">${sagen}</span>${!sicht.spiel && p === s.geber ? '<small>gibt</small>' : ''}` });
+    teile.push({ id: `d${p}`, attr: { class: `deckel d${p}${f}${neu}${am === p ? ' am' : ''}` }, innen: `<svg viewBox="0 0 76 40" aria-hidden="true"><ellipse class="kante" cx="38" cy="22" rx="37" ry="17.500"/><ellipse class="pappe" cx="38" cy="19" rx="37" ry="17.500"/><ellipse class="rand" cx="38" cy="19" rx="32.500" ry="14"/></svg><b>${p === 0 && auto ? 'Bot' : n}</b><span class="nurvor">${sagen}</span>${!sicht.spiel && p === s.geber ? '<small>gibt</small>' : ''}${!sicht.spiel && p === sicht.klopfer ? '<small class="klopft">klopft ×2</small>' : ''}` });
   });
   stich.karten.forEach((k, i) => {
     const p = (stich.von + i) % 4;

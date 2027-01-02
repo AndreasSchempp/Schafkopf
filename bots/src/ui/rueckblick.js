@@ -18,7 +18,7 @@ export function warum(h) {
   if (h.zaehlen && h.zaehlen.nachher < h.zaehlen.noetig && spart && b.stich < 0.5) {
     g.push(`Auch mit diesem Stich ${ich ? 'hast du' : 'habt ihr'} erst ${h.zaehlen.nachher} Augen, nötig sind ${h.zaehlen.noetig}.`);
   } else if (b.stich - w.stich >= 0.15) g.push(`Den Stich ${ich ? 'bekommst du' : 'bekommt ihr'} dann in ${pz(b.stich)} der Fälle statt in ${pz(w.stich)}.`);
-  else if (neu - alt >= 4 && b.stich >= 0.5) g.push(`Der Stich geht in ${pz(b.stich)} der Fälle an ${ich ? 'dich' : 'euch'}. Da ${ich ? 'bringst du' : 'bringt'} ${ich ? `mit ${WN[h.best[1]]}` : `die ${WN[h.best[1]]}`} ${neu - alt} Augen mehr${ich ? ' heim' : ''}.`);
+  else if (neu - alt >= 4 && b.stich >= 0.5) g.push(`Der Stich geht in ${pz(b.stich)} der Fälle an ${ich ? 'dich' : 'euch'}. Da ${ich ? 'bringst du' : 'bringt'} ${ich ? `mit ${WN[h.best[1]]}` : `${['A', 'Z'].includes(h.best[1]) ? 'die' : 'der'} ${WN[h.best[1]]}`} ${neu - alt} Augen mehr${ich ? ' heim' : ''}.`);
   else if (alt - neu >= 4 && b.stich < 0.5) g.push(`Der Stich geht meist an die anderen. So schenkst du ihnen ${alt - neu} Augen weniger.`);
   if (spart) g.push(`${mitArtikel(h.wahl).replace(/^d/, 'D')} behältst du: Damit machst du später in ${pz(b.spaeter)} der Fälle noch einen Stich, im Schnitt mit ${Math.round(b.spaeterAugen)} Augen.`);
   if (h.art === 'augen') {
@@ -49,6 +49,6 @@ export function rueckblickHtml({ stand, offen, anders, verloren, zweiter, summe 
   return `<h3>Rückblick: der ${h.stich}. Stich</h3><p>${wer(h)}. ${da.length ? `${da.length === 3 ? 'Du bist zuletzt dran, das liegt schon' : 'Das liegt schon'}:` : 'Du spielst aus.'}</p>
 ${da.length ? `<div class="rkarten">${da.map((k, i) => `<figure>${karte(k)}<figcaption>${SPIELER[(h.tisch.von + i) % 4]}</figcaption></figure>`).join('')}</div>` : ''}
 <h4>${h.art === 'augen' ? `Augen, die ${allein ? 'du' : 'ihr'} am Ende im Schnitt ${allein ? 'hast' : 'habt'}` : 'So oft gewinnst du'}</h4>${wahlZeile(h.best, 'Besser', zahl(h.bild.best), 'gut')}${wahlZeile(h.wahl, 'Deine Karte', zahl(h.bild.wahl), 'schlecht')}
-<p>${warum(h).join(' ')}</p><p class="mut">Gezählt in ausgedachten Verteilungen, die zu allem passen, was du sehen konntest. Alle spielen dabei so gut weiter wie die starken Bots, auch du.</p>
+<p>${warum(h).join(' ')}</p><p class="mut">Gezählt in ausgedachten Verteilungen, die zu allem passen, was du sehen konntest. Alle spielen dabei so gut weiter wie die starken Bots, auch du.</p>${anders ? '' : '<p class="mut">Zum Üben gemerkt: Reiter „Rätsel“, „Deine Fehler“.</p>'}
 <div class="akt"><button id="f-nochmal" class="haupt">Ab hier nochmal spielen</button><button id="f-anders" aria-pressed="${!!anders}">${anders ? '✓ Gemerkt: Siehst du anders' : 'Sehe ich anders'}</button></div>${bisher}`;
 }

@@ -149,6 +149,41 @@ function gezaehlt(lage, karte, sicht) {
   return { nachher: sicht.stiche.filter((x) => wir.includes(x.gewinner)).reduce((a, x) => a + augen(x.karten), 0) + augen(t), noetig: sicht.binPartei ? 61 : 60 };
 }
 
+/** Die Mitspieler der vierten Prüfung und ihre Verteilungen: gleich für Hinweis und Nachzählen. */
+const starke = (lage) => denkBot({ runden: 10, sieben: 99, bots: lage.bots, frei: [0] });
+const saatStark = (start, i) => start + 5003 + i * 101;
+
+/**
+ * Was hätten die übrigen Karten gebracht, die der Hinweis nicht nennt? Dieselben Verteilungen, dieselben starken Bots.
+ * stand() = { fertig, andere: { karte: bild } | null }. Nach geduld ms zählt, was bis dahin fertig ist, ab starkMin Runden.
+ */
+export function nachzaehlen(protokoll, hinweis, { start = 1, geduld = Infinity } = {}) {
+  const i = protokoll.zuege.findIndex((z) => z.p === 0 && z.nr === hinweis.nr);
+  const lage = lageVor(protokoll, i, botsAus(protokoll.stile));
+  const karten = hinweis.darf.filter((k) => k !== hinweis.best && k !== hinweis.wahl);
+  const zieh = zieher(lage, saatStark(start, i));
+  const denker = starke(lage);
+  const l = Object.fromEntries(karten.map((k) => [k, []]));
+  let n = 0;
+  let fertig = !karten.length;
+  let schluss = null;
+  return {
+    schritt(ms) {
+      const ende = performance.now() + ms;
+      schluss ??= performance.now() + geduld;
+      while (!fertig && performance.now() < ende) {
+        const v = zieh();
+        if (!v) { fertig = true; break; }
+        for (const k of karten) l[k].push(ausspielen(lage, v, k, denker, denker));
+        n++;
+        fertig = n >= hinweis.runden || performance.now() > schluss;
+      }
+      return fertig;
+    },
+    stand: () => ({ fertig, andere: fertig && (!karten.length || n >= Math.min(STUFEN.starkMin, hinweis.runden)) ? Object.fromEntries(karten.map((k) => [k, bild(l[k], hinweis.best)])) : null }),
+  };
+}
+
 /**
  * Prüft alle eigenen Karten eines fertigen Spiels. schritt(ms) rechnet etwa so lange, stand() zeigt { fertig, anteil, hinweis }.
  * hinweis = null oder die eine Stelle, an der am meisten drin war.
@@ -229,19 +264,19 @@ export function rueckblick(protokoll, { start = 1, geduld = Infinity } = {}) {  
     const g = vergleiche(f.gut, f.wahl);
     if (art === 'sieg' ? g.sieg < KLAR.fremd : g.ende < VERSCHENKT.fremd || g.cent < 0) return null;
     // Jetzt denken alle mit. Aus meinen Ansagen schließen sie nichts: Menschen sagen anders an als Bots.
-    const denker = denkBot({ runden: 10, sieben: 99, bots: lage.bots, frei: [0] });
+    const denker = starke(lage);
     const ende = performance.now() + geduld;
     schluss ??= ende + geduld;
     const klar = (v, faktor) => (art === 'sieg' ? v.sieg >= KLAR.stark * faktor && v.cent > faktor * v.fehler : v.ende >= VERSCHENKT.fremd * faktor && v.cent >= 0);
-    const k = yield* zaehle(x, STUFEN.stark, saat + 3, denker, denker, ({ gut, wahl }) => performance.now() > schluss || gut.length >= STUFEN.starkMin && (performance.now() > ende || (gut.length === STUFEN.starkMin && !klar(vergleiche(gut, wahl), 0.5))));
+    const k = yield* zaehle(x, STUFEN.stark, saatStark(start, z.i), denker, denker, ({ gut, wahl }) => performance.now() > schluss || gut.length >= STUFEN.starkMin && (performance.now() > ende || (gut.length === STUFEN.starkMin && !klar(vergleiche(gut, wahl), 0.5))));
     if (!k || k.gut.length < STUFEN.starkMin) return null;       // nicht fertig geworden: lieber schweigen
     const s = vergleiche(k.gut, k.wahl);
     if (!klar(s, 1)) return null;
-    const sicht = stelle(lage, zieher(lage, saat)()).sicht(0);
+    const { regeln, ...sicht } = stelle(lage, zieher(lage, saat)()).sicht(0);      // nur das eigene Blatt und was offen lag
     return {
       art, nr: z.nr, stich: sicht.stiche.length + 1, spiel: lage.spiel, spieler: lage.spieler, binPartei: sicht.binPartei, tisch: { von: sicht.stich.von, karten: [...sicht.stich.karten] },
       hand: [...sicht.hand], wahl: z.a.karte, best, cent: s.cent, bild: { wahl: bild(k.wahl, best), best: bild(k.gut, z.a.karte) },
-      zaehlen: gezaehlt(lage, z.a.karte, sicht),
+      zaehlen: gezaehlt(lage, z.a.karte, sicht), sicht: structuredClone(sicht), darf: [...z.darf], runden: k.gut.length,
     };
   }
 
