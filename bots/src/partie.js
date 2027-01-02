@@ -247,6 +247,7 @@ export class Partie {
     if (!p.#saldo.every(Number.isFinite)) throw new Error('Unbekannter Spielstand');
     if (Array.isArray(d.erster?.betraege) && d.erster.betraege.length === 4 && d.erster.betraege.every(Number.isFinite)) p.#erster = structuredClone(d.erster);
     if (Array.isArray(d.gedacht)) p.#gedacht = new Map(d.gedacht.filter((x) => Array.isArray(x) && x.length === 2 && typeof x[0] === 'string' && (typeof x[1] === 'string' || typeof x[1]?.art === 'string')));
+    if (d.v === 1) for (const [lage, x] of p.#gedacht) if (x?.art === 'spiel' || lage.includes('ansage')) p.#gedacht.delete(lage);      // Ansagen von früher gelten nicht mehr
     p.#gib();
     const alt = d.v === 1 && wunschVon(d.aktionen.map((a) => [0, a]), 0);      // früher nannte jeder sein Spiel sofort
     const bots = () => {

@@ -105,6 +105,6 @@ test('Alte Spielstände und Rätsel: Das Spiel bleibt dasselbe, nur der Ablauf i
   while (!p.fertig && !p.stand().sicht.stiche.length) if (!p.schritt() && !p.fertig) p.botZug(regelBot());
   const d = p.speichern();
   const wollte = d.aktionen.findLast((a) => a.art === 'spiel');
-  const alt = { ...d, v: 1, gedacht: [], aktionen: [...d.aktionen.filter((a) => a.art === 'klopfen'), ...(p.stand().sicht.klopfer === null ? [W] : []), wollte ?? W, ...d.aktionen.filter((a) => a.karte)].map(({ bot, ...a }) => a) };
+  const alt = { ...d, v: 1, gedacht: [0, 1, 2, 3].flatMap((i) => ['-', 0, 1, 2, 3].map((k) => [`${i} ansage ${k}`, spiel('solo', '', 'E')])), aktionen: [...d.aktionen.filter((a) => a.art === 'klopfen'), ...(p.stand().sicht.klopfer === null ? [W] : []), wollte ?? W, ...d.aktionen.filter((a) => a.karte)].map(({ bot, ...a }) => a) };
   assert.deepEqual(Partie.laden(alt).stand().sicht, p.stand().sicht);
 });
