@@ -41,8 +41,9 @@ test('Protokoll: nur was am Tisch zu sehen und zu hören war', () => {
       assert.deepEqual(Object.keys(z).filter((k) => !['p', 'a', 'frage'].includes(k)), []);
       if (!z.frage) continue;
       ansagen++;
-      // Weder ein Blatt noch die Farbe einer Ansage: erst recht keine einzelne Karte
-      assert.doesNotMatch(JSON.stringify([z.frage.sicht, z.a]), /"hand"|"farbe":"[EGHS]"|"[EGHS][OUAZK987]"/);
+      // Kein Blatt, keine einzelne Karte, und die Farbe erst, wenn das Spiel feststeht
+      assert.doesNotMatch(JSON.stringify([z.frage.sicht, z.a]), /"hand"|"[EGHS][OUAZK987]"/);
+      if (z.a.art !== 'spiel') assert.doesNotMatch(JSON.stringify([z.frage.sicht, z.a]), /"farbe":"[EGHS]"/);
     }
   }
   assert.ok(ansagen > 50);
@@ -117,7 +118,7 @@ test('Rückblick: verschenkte Augen fallen auch in einem verlorenen Spiel auf', 
     const p = s.amZug; const x = s.sicht(p); const o = s.optionen();
     const a = x.phase === 'karte' ? { art: 'karte', karte: karten.shift() } : p === 0 ? { art: 'weiter' } : ich(x, o);
     const { hand, ...sicht } = x;
-    if (x.phase !== 'stoss') zuege.push({ p, a: { ...a, ...(a.spiel && { spiel: { ...a.spiel, farbe: undefined } }) }, ...(p === 0 ? { nr: zuege.length, darf: x.phase === 'karte' ? o.map((y) => y.karte) : undefined } : x.phase === 'ansage' ? { frage: { sicht, muss: !o.some((y) => y.art === 'weiter') } } : {}) });
+    if (x.phase !== 'stoss') zuege.push({ p, a, ...(p === 0 ? { nr: zuege.length, darf: x.phase === 'karte' ? o.map((y) => y.karte) : undefined } : x.phase === 'ansage' ? { frage: { sicht } } : {}) });
     s.zug(p, a);
   }
   const { spiel, spieler, regeln, ergebnis } = s.sicht(0);

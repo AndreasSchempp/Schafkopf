@@ -30,6 +30,10 @@ test('Ansage: starkes Blatt spielt, schwaches passt', () => {
   const sagtAn = (karten) => {
     const uebrig = DECK.filter((k) => !w(karten).includes(k));
     const sp = new Spiel({ haende: [w(karten), uebrig.slice(0, 8), uebrig.slice(8, 16), uebrig.slice(16)], regeln: { klopfen: { an: false } } });
+    const a = bot(sp.sicht(0), sp.optionen());
+    if (a.art === 'weiter') return a;
+    sp.zug(0, a);
+    for (const p of [1, 2, 3]) sp.zug(p, { art: 'weiter' });
     return bot(sp.sicht(0), sp.optionen());
   };
   assert.deepEqual(sagtAn('EO GO HU EU EA EZ EK GA').spiel, solo);

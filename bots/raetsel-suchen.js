@@ -11,7 +11,8 @@ import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { DECK, augen, zufall } from './src/karten.js';
-import { gruppe } from './src/regeln.js';
+import { bietstand, gleicheAnsage } from './src/bieten.js';
+import { ansagbar, gruppe, rang } from './src/regeln.js';
 import { blattpunkte } from './src/bots/blatt.js';
 import { REGEL_SPIELWEISE, regelBot } from './src/bots/regel.js';
 import { chancen } from './src/chancen.js';
@@ -20,7 +21,6 @@ import { lege, loeser } from './src/loeser.js';
 
 const REGELN = { klopfen: { an: false }, stoss: { an: false } };
 const bot = regelBot();
-const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Lage aus Sicht von platz: { geber, zuege: [[platz, aktion]], platz, hand (Rest), spiel }. Liefert passende Verteilungen. */
 export function verteiler({ geber, zuege, platz, hand, spiel }, start = 1) {
@@ -58,7 +58,7 @@ export function verteiler({ geber, zuege, platz, hand, spiel }, start = 1) {
 function passt(haende, geber, zuege, platz) {
   const s = new Spiel({ haende, geber, regeln: REGELN });
   for (const [p, a] of zuege) {
-    if (a.art !== 'karte' && p !== platz && !gleich(bot(s.sicht(p), s.optionen()), a)) return false;
+    if (a.art !== 'karte' && p !== platz && !gleicheAnsage(bot(s.sicht(p), s.optionen()), a)) return false;
     try { s.zug(p, a); } catch { return false; }
   }
   return true;
@@ -195,6 +195,12 @@ function sucheKarten(start, funde) {
   return gesehen;
 }
 
+/** Welches Spiel hat der Bot im Sinn, wenn er erst nur "I dad spuin" sagt? Als Aktion mit spiel oder "weiter". */
+export function botWunsch(sicht) {
+  const { ab } = bietstand(sicht.ansagen, sicht);
+  const spiele = ab ? ansagbar(sicht.hand, sicht.regeln).filter((s) => rang(s, sicht.regeln) >= rang(ab, sicht.regeln)) : [];
+  return bot({ ...sicht, phase: 'ansage' }, [{ art: 'weiter' }, ...spiele.map((spiel) => ({ art: 'spiel', spiel }))]);
+}
 export const spielKennung = (a) => (a.art === 'weiter' ? 'weiter' : a.spiel.art + a.spiel.farbe);
 /** Ansage bewerten: { kennung: { cent, quote, ich } }, gezählt wie beim Knopf "Wie gut ist mein Blatt?". */
 export function bewerteAnsage(sicht, runden, start = 1) {
@@ -219,13 +225,13 @@ function sucheAnsagen(start, funde) {
     const o = s.optionen();
     const a = bot(x, o);
     // Nur Blätter, bei denen man überlegen muss: mindestens ein Spiel ist nah an der Schwelle oder darüber
-    const nah = o.filter((y) => y.spiel && !y.spiel.zusatz && blattpunkte(x.hand, y.spiel) >= REGEL_SPIELWEISE.schwellen[y.spiel.art] - 1.5);
-    if (o.length > 2 && nah.length && (nah.some((y) => y.spiel.art !== 'sau') || start % 5 === 0)) {
+    const nah = ansagbar(x.hand, x.regeln).filter((y) => !y.zusatz && blattpunkte(x.hand, y) >= REGEL_SPIELWEISE.schwellen[y.art] - 1.5);
+    if (bietstand(x.ansagen, x).schritt === 'frage' && nah.length && (nah.some((y) => y.art !== 'sau') || start % 5 === 0)) {
       gesehen++;
       const sicht = { platz: p, hand: x.hand, vorhand: x.vorhand, klopfer: null, ansagen: x.ansagen, regeln: REGELN };
       const w = bewerteAnsage(sicht, 150) && bewerteAnsage(sicht, 600, 2);
       if (w && urteilAnsage(w).abstand >= 2.5) {
-        funde.push({ kapitel: 'ansage', start, geber: start % 4, zuege: structuredClone(zuege), platz: p, hand: [...x.hand], ansagen: x.ansagen, bot: spielKennung(a), w, ...urteilAnsage(w), haende: [0, 1, 2, 3].map((q) => [...s.sicht(q).hand]) });
+        funde.push({ kapitel: 'ansage', start, geber: start % 4, zuege: structuredClone(zuege), platz: p, hand: [...x.hand], ansagen: x.ansagen, bot: spielKennung(botWunsch(x)), w, ...urteilAnsage(w), haende: [0, 1, 2, 3].map((q) => [...s.sicht(q).hand]) });
         return gesehen;
       }
     }

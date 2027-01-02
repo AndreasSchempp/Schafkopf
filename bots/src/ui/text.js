@@ -23,6 +23,18 @@ export function spielName({ art, farbe = '', zusatz = '' }) {
   return ARTEN[art] + tout;
 }
 
+/** "ein Solo", "einen Wenz", "eine Sau" */
+export const einSpiel = (s) => (s.art === 'sau' ? 'eine Sau' : `${['solo'].includes(s.art) || s.zusatz === 'sie' ? 'ein' : 'einen'} ${spielName(s)}`);
+
+/** Was jemand beim Ansagen sagt. ansagen = alles davor, denn der Zweite sagt "I a". */
+export function ansageText({ art, spiel }, ansagen = []) {
+  if (art === 'will') return ansagen.some((a) => a.art === 'will') ? 'I a!' : 'I dad spuin';
+  if (art === 'selber') return 'I spui selber!';
+  if (art === 'hoeher') return `I hätt ${spiel.art === 'solo' || spiel.zusatz === 'sie' ? 'a' : 'an'} ${spielName(spiel)}!`;
+  if (art === 'spiel') return spiel.art === 'sau' ? `Auf die ${FN[spiel.farbe]}-Sau!` : `${spielName(spiel)}!`;
+  return 'Weiter';
+}
+
 /** Trümpfe zuerst, dann die Farben. Ohne Spiel gilt Herz als Trumpf. */
 export function ordneHand(hand, spiel) {
   const tr = truempfe(spiel ?? { art: 'ramsch' });

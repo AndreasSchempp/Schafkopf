@@ -21,6 +21,7 @@ export function zufallsBot({ start = 1, spielweise = {} } = {}) {
     if (sicht.phase !== 'ansage') return rnd() < w[aktiv[0].art] ? aktiv[0] : weiter;
 
     if (!aktiv.length || (weiter && rnd() >= w.spielen)) return weiter;
+    if (!aktiv[0].spiel) return aktiv[0];                          // "will" oder "selber"
     // Erst Tout oder nicht, dann die Spielart, dann die Farbe. Sonst käme Solo viermal so oft wie Wenz.
     const touts = aktiv.filter((o) => o.spiel.zusatz === 'tout');
     const normale = aktiv.filter((o) => o.spiel.zusatz !== 'tout');

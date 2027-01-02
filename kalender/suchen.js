@@ -8,15 +8,17 @@ import { fork } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DECK, zufall } from '../bots/src/karten.js';
-import { ansagbar, gruppe, rang } from '../bots/src/regeln.js';
+import { bietOptionen, bietstand, gleicheAnsage } from '../bots/src/bieten.js';
+import { gruppe } from '../bots/src/regeln.js';
 import { regelBot } from '../bots/src/bots/regel.js';
 import { Spiel } from '../bots/src/spiel.js';
-import { bewerte, bewerteAnsage, spielKennung, urteil, urteilAnsage } from '../bots/raetsel-suchen.js';
+import { bewerte, bewerteAnsage, botWunsch, spielKennung, urteil, urteilAnsage } from '../bots/raetsel-suchen.js';
 
 const REGELN = { klopfen: { an: false }, stoss: { an: false } };
 const bot = regelBot();
 const kopie = structuredClone;
 const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const gleicht = (a, b) => a.karte === b.karte && gleicheAnsage(a, b);
 
 /**
  * Wie verteiler() in raetsel-suchen.js, nur viel schneller: Was jemand ansagt, hängt allein an seinem eigenen Blatt.
@@ -37,8 +39,7 @@ export function zieher(lage, start, streng) {
   }
   const fremd = DECK.filter((k) => !lage.hand.includes(k) && !gelegt.flat().includes(k));
   const grp = new Map(fremd.map((k) => [k, gruppe(k, lage.spiel)]));
-  const hoch = (sicht) => Math.max(-1, ...sicht.ansagen.filter((y) => y.art !== 'weiter').map((y) => rang({ art: y.art, farbe: 'E', zusatz: y.zusatz }, sicht.regeln)));
-  const fragen = lage.gesagt.filter(([p]) => p !== lage.platz).map(([p, sicht, a]) => ({ p, sicht, a, hoch: hoch(sicht) })).sort((a, b) => (a.a.art === 'weiter') - (b.a.art === 'weiter'));
+  const fragen = lage.gesagt.filter(([p]) => p !== lage.platz).map(([p, sicht, a]) => ({ p, sicht, a, stand: bietstand(sicht.ansagen, sicht) })).sort((a, b) => (a.a.art === 'weiter') - (b.a.art === 'weiter'));
   return (max = 60000) => {
     versuch: for (let v = 0; v < max; v++) {
       for (let i = fremd.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [fremd[i], fremd[j]] = [fremd[j], fremd[i]]; }
@@ -51,8 +52,7 @@ export function zieher(lage, start, streng) {
         haende.push([...gelegt[p], ...teil]);
       }
       for (const f of fragen) {
-        const spiele = ansagbar(haende[f.p], f.sicht.regeln).filter((y) => rang(y, f.sicht.regeln) > f.hoch).map((spiel) => ({ art: 'spiel', spiel }));
-        if (!gleich(bot({ ...f.sicht, hand: haende[f.p] }, [{ art: 'weiter' }, ...spiele]), f.a)) continue versuch;
+        if (!gleicheAnsage(bot({ ...f.sicht, hand: haende[f.p] }, bietOptionen(f.stand, haende[f.p], f.sicht.regeln)), f.a)) continue versuch;
       }
       if (!erlaubtSo(haende, lage, streng)) continue;
       return haende;
@@ -131,11 +131,12 @@ function ansagen(start, melde) {
     const x = s.sicht(p);
     const o = s.optionen();
     const a = bot(x, o);
-    if (o.length > 2) {
+    if (o.length > 1 && bietstand(x.ansagen, x).schritt === 'frage') {
+      const meins = spielKennung(botWunsch(x));
       const sicht = { platz: p, hand: x.hand, vorhand: x.vorhand, klopfer: null, ansagen: x.ansagen, regeln: REGELN };
-      const daneben = (n, st, luecke) => { const w = bewerteAnsage(sicht, n, st); if (!w) return null; const u = urteilAnsage(w); const b = w[spielKennung(a)]; return b && !u.gut.includes(spielKennung(a)) && Math.max(...Object.values(w).map((y) => y.cent)) - b.cent >= luecke ? { w, u } : null; };
+      const daneben = (n, st, luecke) => { const w = bewerteAnsage(sicht, n, st); if (!w) return null; const u = urteilAnsage(w); const b = w[meins]; return b && !u.gut.includes(meins) && Math.max(...Object.values(w).map((y) => y.cent)) - b.cent >= luecke ? { w, u } : null; };
       const r = daneben(30, 1, 6) && daneben(150, 2, 5) && daneben(400, 3, 4);
-      if (r && r.u.abstand >= 3) { melde({ kapitel: 'ansage', start, geber: start % 4, zuege: kopie(zuege), platz: p, hand: [...x.hand], ansagen: x.ansagen, bot: spielKennung(a), w: r.w, ...r.u, haende: [0, 1, 2, 3].map((q) => [...s.sicht(q).hand]) }); return; }
+      if (r && r.u.abstand >= 3) { melde({ kapitel: 'ansage', start, geber: start % 4, zuege: kopie(zuege), platz: p, hand: [...x.hand], ansagen: x.ansagen, bot: meins, w: r.w, ...r.u, haende: [0, 1, 2, 3].map((q) => [...s.sicht(q).hand]) }); return; }
     }
     zuege.push([p, kopie(a)]);
     s.zug(p, a);
@@ -161,7 +162,7 @@ export function stossWert(lage, n, start) {
       };
       for (const [p, a] of lage.zuege) {
         if (!frage(false) || s.amZug !== p) return null;
-        if (p !== lage.platz && JSON.stringify(bot(s.sicht(p), s.optionen())) !== JSON.stringify(a)) return null;
+        if (p !== lage.platz && !gleicht(bot(s.sicht(p), s.optionen()), a)) return null;
         try { s.zug(p, a); } catch { return null; }
       }
       if (!frage(true) || s.amZug !== lage.platz || s.sicht(lage.platz).phase !== 'stoss') return null;

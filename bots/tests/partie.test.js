@@ -42,7 +42,8 @@ test('Ereignisse verraten nichts: kein Weiter auf die Stoßfrage, keine Farbe be
     const p = new Partie({ start });
     spiele(p, (e, s) => {
       if (e.aktion.art === 'weiter') assert.ok(!s.sicht.stich?.karten.length && !s.sicht.stiche.length);
-      if (e.aktion.art === 'spiel') assert.ok(!('farbe' in e.aktion.spiel));
+      if (e.aktion.art === 'will' || e.aktion.art === 'selber') assert.ok(!e.aktion.spiel);
+      if (e.aktion.art === 'hoeher') assert.equal(e.aktion.spiel.farbe, '');
       if (!s.fertig && s.sicht.spiel?.art === 'sau' && s.sicht.partei) assert.ok(JSON.stringify([s.sicht.stiche, s.sicht.stich]).includes(`${s.sicht.spiel.farbe}A`));
     });
   }

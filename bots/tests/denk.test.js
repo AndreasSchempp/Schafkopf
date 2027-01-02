@@ -64,7 +64,7 @@ test('Denk-Bot: kommt auch mit Ansagen zurecht, die kein Regel-Bot machen würde
 test('Denk-Bot: klar stärker als der Regel-Bot, wo es darauf ankommt', () => {
   // Andis Spiel: Der Stich gehört dem Partner. Eine Zehn dazu, keine leere Karte.
   const hinten = { platz: 0, vorhand: 2, regeln: new Spiel().sicht(0).regeln, phase: 'karte', hand: ['E9', 'EZ', 'GZ', 'G9', 'G8'], klopfer: 1,
-    ansagen: [{ platz: 2, art: 'weiter', zusatz: '' }, { platz: 3, art: 'sau', zusatz: '' }, { platz: 0, art: 'weiter', zusatz: '' }, { platz: 1, art: 'weiter', zusatz: '' }],
+    ansagen: [{ platz: 2, art: 'weiter' }, { platz: 3, art: 'will' }, { platz: 0, art: 'weiter' }, { platz: 1, art: 'weiter' }, { platz: 3, art: 'spiel', spiel: { art: 'sau', farbe: 'S', zusatz: '' } }],
     spiel: { art: 'sau', farbe: 'S', zusatz: '' }, spieler: 3, binPartei: false, partei: [3, 1], stoss: null, retour: null,
     stiche: [{ von: 2, karten: ['S7', 'S8', 'SZ', 'SA'], gewinner: 1 }, { von: 1, karten: ['EO', 'H7', 'HZ', 'HA'], gewinner: 1 }, { von: 1, karten: ['HO', 'HK', 'H9', 'GA'], gewinner: 1 }],
     stich: { von: 1, karten: ['H8', 'SO', 'SU'] }, ergebnis: null };

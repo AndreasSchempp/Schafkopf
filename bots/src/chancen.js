@@ -2,13 +2,14 @@
 // wer geklopft hat und was schon angesagt wurde. Die fremden Karten werden immer wieder neu verteilt, und es zählen
 // nur Verteilungen, bei denen die anderen genau so angesagt hätten. Danach wird jede meiner Möglichkeiten ausgespielt.
 import { DECK, zufall } from './karten.js';
+import { fuerSpiel, gleicheAnsage } from './bieten.js';
+import { ansagbar } from './regeln.js';
 import { Spiel } from './spiel.js';
 import { regelBot } from './bots/regel.js';
 import { besterRuf, bestesSpiel } from './auswertung.js';
 
 const normal = regelBot();
 const PROBE = 80;               // nach so vielen Runden fallen hoffnungslose Spiele weg
-const name = (a) => (a.art === 'spiel' ? a.spiel.art : 'weiter');
 
 export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln, stile = [] }, { start = 1, gruendlich = false } = {}) {   // gruendlich (für Rätsel): jede rufbare Sau, und nichts fällt vorzeitig weg
   const geber = (vorhand + 3) % 4;
@@ -32,12 +33,11 @@ export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln, stile 
     const zug = (a) => { zuege.push([s.amZug, a]); s.zug(s.amZug, a); };
     while (s.sicht(platz).phase === 'klopfen') zug({ art: s.amZug === klopfer ? 'klopfen' : 'weiter' });
     for (const x of ansagen) {
-      const passt = (a) => name(a) === x.art && (a.spiel?.zusatz ?? '') === (x.zusatz ?? '');
       const o = s.optionen();
       let a = s.amZug === platz ? null : bots[s.amZug](s.sicht(s.amZug), o);
-      if (!a || !passt(a)) {
+      if (!a || !gleicheAnsage(a, x)) {
         if (a && streng) return null;
-        a = o.find(passt);
+        a = o.find((y) => gleicheAnsage(y, x));
         if (!a) return null;
       }
       zug(a);
@@ -47,20 +47,22 @@ export function chancen({ platz, hand, vorhand, klopfer, ansagen, regeln, stile 
   /** Meine Möglichkeiten: weiter und je Spielart das beste Spiel, soweit gerade noch erlaubt. */
   const auswahl = (optionen) => {
     const wunsch = [besterRuf(hand), ...['wenz', 'geier', 'solo'].map((art) => bestesSpiel(hand, art))].filter(Boolean);
-    return optionen.filter((o) => o.art === 'weiter' || o.spiel?.zusatz === 'sie' || (gruendlich && o.spiel.art === 'sau')
-      || wunsch.some((w) => o.spiel.art === w.art && o.spiel.farbe === w.farbe && !o.spiel.zusatz))
+    const alle = ansagbar(hand, regeln).filter((s) => fuerSpiel(s, optionen, regeln)?.art !== 'weiter' && fuerSpiel(s, optionen, regeln));
+    const passt = (s) => s.zusatz === 'sie' || (gruendlich && s.art === 'sau') || wunsch.some((w) => s.art === w.art && s.farbe === w.farbe);
+    const spiele = alle.filter((s) => s.zusatz !== 'tout' && passt(s));
+    if (!spiele.length) spiele.push(...alle.filter(passt));                 // so hoch geboten, dass nur noch Tout reicht
+    return [...optionen.filter((o) => o.art === 'weiter'), ...spiele.map((spiel) => ({ art: 'spiel', spiel }))]
       .map((aktion) => ({ aktion, n: 0, cent: 0, ich: 0, gewonnen: 0, plus: 0, quadrat: 0, weg: false }));
   };
   const ausspielen = (haende, zuege, aktion) => {
     const s = new Spiel({ haende, geber, regeln });
     for (const [p, a] of zuege) s.zug(p, a);
-    s.zug(platz, aktion);
     while (!s.fertig) {
       const p = s.amZug;
       const o = s.optionen();
       const sicht = s.sicht(p);
-      // Einmal überboten, bleibe ich bei "weiter"
-      const a = p === platz && sicht.phase === 'ansage' ? o.find((x) => x.art === 'weiter') : null;
+      // Ich bleibe bei meinem Spiel, solange es hoch genug ist, sonst "weiter"
+      const a = p === platz && sicht.phase === 'ansage' ? fuerSpiel(aktion.spiel ?? null, o, regeln) : null;
       s.zug(p, a ?? bots[p](sicht, o));
     }
     const e = s.ergebnis;

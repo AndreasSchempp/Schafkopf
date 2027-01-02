@@ -34,12 +34,12 @@ export function rolle({ kapitel, sicht: { spiel, spieler, stich, binPartei } }) 
 /** Wer spielen wollte und wer darüber ging. Wer sofort gepasst hat, wird zusammengefasst. Das Spiel selbst steht schon in der Überschrift. */
 function ansage({ ansagen, spiel, spieler }) {
   if (spiel.art === 'ramsch') return ['Alle vier sagen weiter'];
-  const will = ansagen.filter((a) => a.art !== 'weiter');
+  const will = [...ansagen.filter((a) => a.art === 'will' && a.platz !== spieler), { platz: spieler }];
   const nur = [...new Set(ansagen.map((a) => a.platz))].filter((p) => !will.some((a) => a.platz === p));
   const andere = nur.filter((p) => p);
-  const vorher = will.slice(0, -1).map(({ platz, art }) => tut(platz, 'willst', 'will') + (art === 'sau' ? ' eine Sau rufen' : ` ${einSpiel({ art })} spielen`));
+  const vorher = will.slice(0, -1).map(({ platz }) => tut(platz, 'willst', 'will'));
   return [
-    ...(vorher.length ? [`${gross(vorher.join(', '))}, ${tut(spieler, 'gehst', 'geht')} mit einem ${spielName(spiel)} darüber`] : []),
+    ...(vorher.length ? [`${gross(und(vorher))} auch spielen, aber ${tut(spieler, 'bekommst', 'bekommt')} das Spiel`] : []),
     ...(nur.length === 3 ? ['Alle anderen sagen weiter'] : !nur.length ? [] : !andere.length ? ['Du sagst weiter']
       : [`${namen(andere)} ${andere.length > 1 ? 'sagen' : 'sagt'} weiter${nur.includes(0) ? ', du auch' : ''}`]),
   ];
@@ -69,7 +69,7 @@ export function geschehen({ kapitel, sicht }) {
   if (kapitel === 'ansage') {
     return {
       vorweg: ansagen.length ? [] : ['Noch hat niemand etwas angesagt'],
-      nacheinander: ansagen.map((a) => `${wer(a.platz)} ${a.art === 'weiter' ? 'sagt weiter' : a.art === 'sau' ? 'will eine Sau rufen' : `will ${einSpiel({ art: a.art })} spielen`}`),
+      nacheinander: ansagen.map((a) => `${wer(a.platz)} ${a.art === 'weiter' ? 'sagt weiter' : 'will spielen'}`),
       jetzt: `Jetzt du. ${nachDir(3 - ansagen.length)} ${gross(tut(vorhand, 'spielst', 'spielt'))} nachher aus.`,
     };
   }

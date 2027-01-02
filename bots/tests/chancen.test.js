@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { chancen } from '../src/chancen.js';
+import { fuerSpiel } from '../src/bieten.js';
 import { regelnMit } from '../src/konfig.js';
 import { Partie } from '../src/partie.js';
 
@@ -17,8 +18,8 @@ test('Starkes Blatt soll spielen, schwaches weiter sagen', () => {
   assert.ok(schwach.zeilen.filter((z) => z.weg).length >= 2);
 });
 
-test('Gehörte Ansagen zählen: nach einem Solo vor mir ist kein Sauspiel mehr erlaubt', () => {
-  const st = rechne(sicht({ hand: 'EO HU HA HK H7 G9 S7 S8', vorhand: 2, ansagen: [{ platz: 2, art: 'solo', zusatz: '' }, { platz: 3, art: 'weiter', zusatz: '' }] }), 40);
+test('Gehörte Ansagen zählen: will vor mir schon jemand spielen, ist kein Sauspiel mehr erlaubt', () => {
+  const st = rechne(sicht({ hand: 'EO HU HA HK H7 G9 S7 S8', vorhand: 2, ansagen: [{ platz: 2, art: 'will' }, { platz: 3, art: 'weiter' }] }), 40);
   assert.ok(st.streng && !st.zeilen.some((z) => art(z) === 'sau') && st.zeilen.some((z) => art(z) === 'weiter'));
 });
 
@@ -35,7 +36,7 @@ test('Geht an jeder Stelle, an der die Seite fragen kann, und braucht nur die ei
         const { platz, hand, vorhand, klopfer, ansagen, regeln } = s.sicht;
         const st = rechne(structuredClone({ platz, hand, vorhand, klopfer, ansagen, regeln }), 6);
         assert.ok(st.zeilen.length >= 1);
-        for (const z of st.zeilen) assert.ok(s.optionen.some((o) => JSON.stringify(o) === JSON.stringify(z.aktion)));
+        for (const z of st.zeilen) assert.ok(s.optionen.includes(fuerSpiel(z.aktion.spiel ?? null, s.optionen, regeln)));
         if (!s.optionen.some((o) => o.art === 'weiter')) { pflicht++; assert.ok(!st.zeilen.some((z) => art(z) === 'weiter')); }
       }
       // Auch einmal klopfen, damit die Pflicht vorkommt

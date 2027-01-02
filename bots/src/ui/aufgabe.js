@@ -39,11 +39,11 @@ function stichText({ stich }) {
 /** { lage: [Sätze], aufgabe, so } */
 export function aufgabeText(r) {
   if (r.kapitel === 'ansage') {
-    const gesagt = r.ansagen.map((a) => `${SPIELER[a.platz]} ${a.art === 'weiter' ? 'sagt weiter' : a.art === 'sau' ? 'will eine Sau rufen' : `will ${spielName({ art: a.art })} spielen`}`);
+    const gesagt = r.ansagen.map((a) => `${SPIELER[a.platz]} ${a.art === 'weiter' ? 'sagt weiter' : 'will spielen'}`);
     const nach = [1, 2, 3].slice(0, 3 - gesagt.length);
     return {
       lage: ['Die Karten sind frisch gegeben.', gesagt.length ? `${und(gesagt)}. Jetzt bist du dran.` : 'Du bist Vorhand: Du sagst als Erster an und spielst nachher aus.', nach.length ? `Nach dir ${nach.length === 1 ? 'kommt' : 'kommen'} noch ${namen(nach)}.` : 'Nach dir kommt niemand mehr.'],
-      aufgabe: 'Was sagst du an, damit auf Dauer am meisten Geld hereinkommt?',
+      aufgabe: `Was spielst du, damit auf Dauer am meisten Geld hereinkommt?${r.ansagen.some((a) => a.art === 'will') ? ' Mit einem Sauspiel kommst du nicht mehr dran.' : ''}`,
       so: 'Schau dein Blatt an und tippe auf deine Ansage. Danach siehst du, wie oft du damit gewinnst und was sie im Schnitt bringt.',
     };
   }

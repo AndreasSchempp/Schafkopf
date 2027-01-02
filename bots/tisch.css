@@ -117,9 +117,10 @@
 .rwahl{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-weight:700}.rwahl+p{margin-top:12px}.rwahl small{display:block;font-size:15px;font-weight:400;color:var(--mut)}.rwahl strong{font-size:27px;font-variant-numeric:lining-nums}.rwahl.gut strong{color:var(--pos)}.rwahl.schlecht strong{color:var(--neg)}
 .rueck .akt{display:grid;gap:9px}
 #menue small{display:block;font-size:14px;line-height:1.3;color:#d9c3a6;padding-bottom:8px}
-/* Ansagen: Wer spielt, fällt auf. Wer passt, hält sich zurück */
-.blase.spielt{z-index:7;background:#ffc93c;color:#2a1a00;font:700 23px/1.05 Titel,Georgia,serif;padding:8px 14px 9px;box-shadow:0 0 0 3px #7a1f17,0 4px 14px #000a;max-width:170px;animation:ansage .35s ease-out}
-.blase.spielt::after{bottom:-8px;box-shadow:3px 3px 0 #7a1f17}
+/* Ansagen: Wer spielt, fällt auf, aber dezent. Wer passt, hält sich zurück */
+.blase.spielt{z-index:7;background:#ffe3a0;color:#2a1a00;box-shadow:0 0 0 1.5px #c8922b,0 2px 6px #0006;animation:ansage .25s ease-out}
+.blase.spielt::after{bottom:-6px;box-shadow:1.5px 1.5px 0 #c8922b}
 .blase.passt{background:#d8c8ac;color:#4a3623;font-size:14px;font-weight:400;padding:3px 9px 4px;box-shadow:none}.blase.passt::after{bottom:-4px;width:9px;height:9px;background:linear-gradient(135deg,#0000 50%,#d8c8ac 50%)}
-@keyframes ansage{0%{scale:.6;opacity:0}70%{scale:1.1}}@media(prefers-reduced-motion:reduce){.blase.spielt{animation:none}}
+@keyframes ansage{0%{scale:.85;opacity:0}}@media(prefers-reduced-motion:reduce){.blase.spielt{animation:none}}
 .b2.passt{top:48px}
+.blaetter{display:grid;gap:10px;margin:14px 0}.blaetter b{font-size:15px}.blaetter b small{font-weight:400;color:var(--mut);font-size:13px;margin-left:4px}#fertig .blaetter p{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:4px 0 0;padding:0;max-width:420px}.blaetter svg{display:block;width:100%;height:auto}

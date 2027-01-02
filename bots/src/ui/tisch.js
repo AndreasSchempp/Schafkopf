@@ -6,13 +6,14 @@ import { abgleich, setze } from './abgleich.js';
 import { karte } from './kartenbild.js';
 import { szene } from './szene.js';
 import { lookName, naechsterLook } from './looks.js';
+import { bietstand } from '../bieten.js';
 import { regelBot } from '../bots/regel.js';
 import { starkerBot } from './denken.js';
 import { rechneLos } from './rechnung.js';
 import { rueckblickHtml } from './rueckblick.js';
 import { naechstesTempo, tempo, tempoName } from './tempo.js';
 import { satz, spruch } from './sprueche.js';
-import { FN, SPIELER, empfehlung, endstand, ergebnisText, kartenName, ordneHand, prozent, rechenweg, seiten, sg, spielName, teams } from './text.js';
+import { ansageText, einSpiel, FN, SPIELER, empfehlung, endstand, ergebnisText, kartenName, ordneHand, prozent, rechenweg, seiten, sg, spielName, teams } from './text.js';
 
 const $ = (i) => document.getElementById(i);
 const RUHE = 6;                                 // so viele Karten lang redet danach niemand
@@ -57,10 +58,10 @@ let check = null;       // "Blatt prüfen" beim Ansagen: { stand, halt }
   pausiert = wieder;
   // Wieder geöffnet mitten in der Ansage: Die Sprechblasen sagen, was schon gefallen ist
   const { sicht } = partie.stand();
-  if (sicht.phase === 'ansage') for (const { platz, art, zusatz } of sicht.ansagen) {
-    sagt[platz] = art === 'weiter' ? 'Weiter' : `${spielName({ art, zusatz })}!`;
-    ton[platz] = art === 'weiter' ? 'passt' : 'spielt';
-  }
+  if (sicht.phase === 'ansage') sicht.ansagen.forEach((a, i) => {
+    sagt[a.platz] = ansageText(a, sicht.ansagen.slice(0, i));
+    ton[a.platz] = a.art === 'weiter' ? 'passt' : 'spielt';
+  });
 }
 
 // Als function, nicht const: lade() braucht sie schon beim allerersten Öffnen weiter oben.
@@ -173,9 +174,9 @@ function melde({ platz, aktion }) {
   if (klopfrunde) sagt = {};
   if (klopfrunde && aktion.art === 'weiter') return;
   const bunt = (art, schlicht) => (platz === 0 ? schlicht : satz(art, { schon }));
-  ton[platz] = { weiter: 'passt', spiel: 'spielt' }[aktion.art] ?? '';
-  sagt[platz] = { weiter: () => bunt('weiter', 'Weiter'), klopfen: () => bunt('klopfen', 'Ich klopfe!'), stoss: () => 'Stoß!', retour: () => 'Retour!', spiel: () => '' }[aktion.art]()
-    || `${spielName(aktion.spiel)}!`;
+  ton[platz] = { weiter: 'passt', klopfen: '', stoss: '', retour: '' }[aktion.art] ?? 'spielt';
+  sagt[platz] = { weiter: () => bunt('weiter', 'Weiter'), klopfen: () => bunt('klopfen', 'Ich klopfe!'), stoss: () => 'Stoß!', retour: () => 'Retour!' }[aktion.art]?.()
+    ?? ansageText(aktion, sicht.ansagen.slice(0, -1));
 }
 
 /** Deine Aktion. Ohne Angabe entscheidet der Bot auf deinem Platz. */
@@ -379,10 +380,16 @@ function meldung(s) {
   if (auto && ['klopfen', 'ansage'].includes(sicht.phase)) return sagt[0] ? `Dein Bot: ${sagt[0]}` : `${auto.name} spielt für dich.`;
   if (sicht.phase === 'klopfen') return s.dran ? 'Klopfen verdoppelt. Passen alle, musst du ran.' : 'Wer klopft?';
   if (sicht.phase === 'ansage') {
-    if (partie.kannZurueck && sicht.klopfer === null && !sicht.ansagen.length && !ansage.art) return s.dran ? 'Keiner klopft. Was spielst du?' : 'Keiner klopft.';
+    if (partie.kannZurueck && sicht.klopfer === null && !sicht.ansagen.length && !ansage.art) return s.dran ? 'Keiner klopft. Magst du spielen?' : 'Keiner klopft.';
     if (!s.dran) return 'Die anderen überlegen …';
+    const b = bietstand(sicht.ansagen, sicht);
+    const gegen = SPIELER[b.gegen];
+    const genannt = sicht.ansagen.at(-1);
+    if (b.schritt === 'frage') return b.gegen === null ? 'Magst du spielen?' : `${gegen} will spielen. Du auch? Ab ${spielName(b.ab)}.`;
+    if (b.schritt === 'vorne') return genannt.art === 'hoeher' ? `${gegen} hätte ${einSpiel(genannt.spiel)}. Spielst du selber?` : `${gegen} will auch, ab ${spielName(b.ab)}. Spielst du selber?`;
+    if (b.schritt === 'hinten') return b.muss ? `${gegen} spielt noch. Was hast du?` : `${gegen} spielt selber. Hast du mehr?`;
     if (ansage.art) return ansage.art === 'sau' ? 'Welche Sau rufst du?' : ansage.art === 'solo' ? 'Welche Farbe ist Trumpf?' : `${spielName({ art: ansage.art })}?`;
-    return s.optionen.some((o) => o.art === 'weiter') ? 'Was spielst du?' : 'Du hast geklopft: Jetzt musst du spielen.';
+    return b.pflicht ? 'Du hast geklopft: Jetzt musst du spielen.' : 'Du spielst! Was sagst du an?';
   }
   // Wer mit wem spielt, zeigen die Bierdeckel. Für Vorleseprogramme steht es unsichtbar dabei.
   const t = teams(sicht);
@@ -408,18 +415,27 @@ function zeigeHand(s) {
 const knopf = (id, text, { an = null, haupt = false, aus = false, klasse = '' } = {}) => `<button id="a-${id}" data-a="${id}" class="${haupt ? 'haupt' : ''} ${klasse}"${an === null ? '' : ` aria-pressed="${an}"`}${aus ? ' disabled' : ''}>${text}</button>`;
 
 function aktionen(s) {
-  const { phase } = s.sicht;
+  const { sicht } = s;
+  const { phase } = sicht;
   if (phase === 'klopfen') return `<div class="zeile gleich">${knopf('klopfen', 'Klopfen')}${knopf('weiter', 'Weiter', { haupt: true })}</div>`;
   if (phase === 'stoss') {
     return s.optionen.some((o) => o.art === 'retour') ? knopf('retour', 'Retour geben') : knopf('stoss', 'Stoß geben');
   }
   if (phase !== 'ansage') return '';
+  const pruefen = check ? '' : knopf('pruefen', 'Wie gut ist mein Blatt?', { klasse: 'frage' });
+  const erst = s.optionen.find((o) => o.art !== 'weiter');
+  if (erst?.art !== 'spiel') {
+    const passe = s.optionen.some((o) => o.art === 'weiter') ? knopf('weiter', 'Weiter', { haupt: true }) : '';
+    const reihe = (l) => (l.length ? `<div class="zeile gleich">${l.join('')}</div>` : '');
+    if (erst?.art !== 'hoeher') return reihe([...(erst ? [knopf(erst.art, erst.art === 'selber' ? 'Ich spiele selber' : sicht.ansagen.some((a) => a.art === 'will') ? 'Ich auch' : 'Ich spiele')] : []), passe]) + reihe(pruefen ? [pruefen] : []);
+    const nenne = (tout) => s.optionen.filter((o) => o.spiel && (o.spiel.zusatz !== '') === tout).map((o) => knopf(`hoeher-${o.spiel.art}-${o.spiel.zusatz}`, spielName(o.spiel)));
+    return reihe(nenne(false)) + reihe(nenne(true)) + reihe([pruefen, passe].filter(Boolean));
+  }
   const spiele = s.optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const arten = ['sau', 'wenz', 'geier', 'fwenz', 'solo'].filter((a) => spiele.some((x) => x.art === a && x.zusatz !== 'sie'));
   if (!ansage.art) {
     const sie = spiele.some((x) => x.zusatz === 'sie');
-    const unten = (check ? '' : knopf('pruefen', 'Wie gut ist mein Blatt?', { klasse: 'frage' })) + (s.optionen.some((o) => o.art === 'weiter') ? knopf('weiter', 'Weiter', { haupt: true }) : '');
-    return `<div class="zeile gleich">${arten.map((a) => knopf(`art-${a}`, spielName({ art: a }))).join('')}${sie ? knopf('sie', 'Sie', { haupt: true }) : ''}</div>${unten ? `<div class="zeile gleich">${unten}</div>` : ''}`;
+    return `<div class="zeile gleich">${arten.map((a) => knopf(`art-${a}`, spielName({ art: a }))).join('')}${sie ? knopf('sie', 'Sie', { haupt: true }) : ''}</div>${pruefen ? `<div class="zeile gleich">${pruefen}</div>` : ''}`;
   }
   // Zweiter Schritt: nur noch das gewählte Spiel, mit einem Weg zurück
   const passend = spiele.filter((x) => x.art === ansage.art && x.zusatz !== 'sie');
@@ -445,9 +461,10 @@ function zeigeErgebnis(s) {
     : stand.length ? `<div class="endstand">${stand.map((z) => `<div class="${z.wir ? 'wir' : ''}${z.sieg ? ' sieg' : ''}"><span>${z.name}</span><i style="--a:${z.augen / 1.2}%"></i><b>${z.augen}</b></div>`).join('')}</div>` : '';
   let h = `${blase ? `<div class="blase e${blase.platz}">${blase.text}</div>` : ''}<h2 class="${s.sicht.ergebnis.betraege[0] > 0 ? 'plus' : s.sicht.ergebnis.betraege[0] < 0 ? 'minus' : ''}">${t.titel}</h2><p>${t.text}</p>${augen}
 ${weg.length > 1 ? `<p class="weg">${weg.map((z, i) => `<span>${z.mal ? '×' : i ? '+' : ''} <b>${z.wert}</b> ${z.name}</span>`).join('')}<span>= <b>${Math.abs(s.sicht.ergebnis.betraege[0])} Cent</b></span></p>` : ''}<div id="rueck" class="rueck" aria-live="polite" hidden></div><div class="akt"><button id="f-naechstes" class="haupt">Nächstes Spiel</button></div>
-<div class="akt zweite"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Stiche</button><button id="f-bot">${auto ? 'Selbst spielen' : 'Bot spielen lassen'}</button></div>`;
+<div class="akt zweite"><button id="f-stiche" aria-pressed="${sichtTeil === 'stiche'}">Alle Karten</button><button id="f-bot">${auto ? 'Selbst spielen' : 'Bot spielen lassen'}</button></div>`;
   if (sichtTeil === 'stiche') {
-    h += `<div class="stiche">${s.sicht.stiche.map((x) => `<div>${x.karten.map((k, i) => `<span class="${(x.von + i) % 4 === x.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${SPIELER[x.von]} ${x.von === 0 ? 'spielst' : 'spielt'} aus, Stich: ${SPIELER[x.gewinner]}</span></div>`).join('') || '<p>Dieses Spiel wurde nicht ausgespielt.</p>'}</div>`;
+    h += `<div class="blaetter">${[0, 1, 2, 3].map((i) => `<div><b>${i === 0 ? 'Dein Blatt' : SPIELER[i]}${i === s.sicht.spieler ? ` <small>${i === 0 ? 'du hast gespielt' : 'hat gespielt'}</small>` : ''}</b><p>${ordneHand(s.blaetter[i], s.sicht.spiel).map((k) => `<span>${karte(k)}</span>`).join('')}</p></div>`).join('')}</div>
+<b>Die Stiche</b><div class="stiche">${s.sicht.stiche.map((x) => `<div>${x.karten.map((k, i) => `<span class="${(x.von + i) % 4 === x.gewinner ? 'g' : ''}">${karte(k)}</span>`).join('')}<span>${SPIELER[x.von]} ${x.von === 0 ? 'spielst' : 'spielt'} aus, Stich: ${SPIELER[x.gewinner]}</span></div>`).join('') || '<p>Dieses Spiel wurde nicht ausgespielt.</p>'}</div>`;
   }
   const letzte = s.zettel.slice(-8).reverse();
   h += `<table><thead><tr><th>Spiel</th>${SPIELER.map((n) => `<th>${n}</th>`).join('')}</tr></thead><tbody>${letzte.map((z) => `<tr><td>${z.nr}. ${z.art ? spielName({ ...z, farbe: '' }) : 'Neu geben'}${z.bot ? ' <small>Bot</small>' : ''}</td>${z.betraege.map((b) => `<td>${sg(b)}</td>`).join('')}</tr>`).join('')}</tbody>
@@ -506,6 +523,7 @@ $('aktion').onclick = (ev) => {
   const spiele = partie.stand().optionen.filter((o) => o.spiel).map((o) => o.spiel);
   const suche = (farbe) => spiele.find((x) => x.art === ansage.art && x.farbe === farbe && x.zusatz === (ansage.tout ? 'tout' : ''));
   if (a.startsWith('art-')) { ansage = { art: a.slice(4), tout: false, farbe: null }; zeige(); }
+  else if (a.startsWith('hoeher-')) { const [, art, zusatz] = a.split('-'); handle(partie.stand().optionen.find((o) => o.art === 'hoeher' && o.spiel.art === art && o.spiel.zusatz === zusatz)); }
   else if (a === 'pruefen') checkAuf();
   else if (a === 'auswahl') { ansage = { art: null, tout: false, farbe: null }; zeige(); }
   else if (a === 'tout') { ansage.tout = !ansage.tout; zeige(); }

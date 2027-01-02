@@ -1,7 +1,8 @@
 // Der Regel-Bot spielt nach Stammtisch-Faustregeln. Er merkt sich nichts selbst,
 // sondern liest alles aus seiner Sicht: eigene Hand, offene Karten, Ansagen.
 import { AUGEN, DECK, augen } from '../karten.js';
-import { gruppe, stichGewinner, truempfe } from '../regeln.js';
+import { fuerSpiel } from '../bieten.js';
+import { ansagbar, gruppe, rang, stichGewinner, truempfe } from '../regeln.js';
 import { blattpunkte } from './blatt.js';
 
 /**
@@ -72,6 +73,15 @@ function pruefe(neu) {
 /* ---------- Ansagen ---------- */
 
 function ansage(sicht, optionen, w) {
+  const frage = optionen.find((o) => o.art !== 'weiter');
+  if (frage.art !== 'spiel') {
+    // Noch geht es nur darum, ob ich spielen will. Was ich am Ende ansagen würde, weiß ich aber schon.
+    const spiele = ansagbar(sicht.hand, sicht.regeln);
+    const ab = frage.ab ? spiele.filter((s) => rang(s, sicht.regeln) >= rang(frage.ab, sicht.regeln)) : spiele.filter((s) => optionen.some((o) => o.spiel?.art === s.art && o.spiel.zusatz === s.zusatz));
+    const weiter = optionen.find((o) => o.art === 'weiter');
+    const wunsch = ansage(sicht, [...(weiter ? [weiter] : []), ...ab.map((spiel) => ({ art: 'spiel', spiel }))], w);
+    return fuerSpiel(wunsch.spiel ?? null, optionen, sicht.regeln);
+  }
   const sie = optionen.find((o) => o.spiel?.zusatz === 'sie');
   if (sie) return sie;
   const weiter = optionen.find((o) => o.art === 'weiter');

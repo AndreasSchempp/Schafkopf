@@ -1,7 +1,8 @@
 // Der Tisch: kennt alle Karten und führt durch ein Spiel. Bots bekommen nur sicht(platz).
 import { DECK, geben, zufall } from './karten.js';
 import { regelnMit } from './konfig.js';
-import { ansagbar, erlaubteKarten, gruppe, rang, stichGewinner } from './regeln.js';
+import { bietOptionen, bietstand } from './bieten.js';
+import { erlaubteKarten, gruppe, stichGewinner } from './regeln.js';
 import { auswerten } from './abrechnung.js';
 
 const WEITER = { art: 'weiter' };
@@ -24,7 +25,7 @@ export class Spiel {
   // Das # macht die Felder privat: Von außen kommt niemand an fremde Karten.
   #regeln; #start; #haende; #vorhand;
   #phase; #warten = [];                 // #warten: Plätze, die in dieser Phase noch gefragt werden
-  #klopfer = null; #ansagen = []; #hoechste = null;
+  #klopfer = null; #ansagen = []; #bieten = null;
   #spiel = null; #spieler = null; #partei = [];
   #stoss = null; #retour = null;
   #stiche = []; #stich = null; #davongelaufen = false; #rufsauGefallen = false;
@@ -74,17 +75,18 @@ export class Spiel {
     });
   }
 
+  /** Nach dem Spiel legen alle offen: die vier Blätter, wie sie gegeben wurden. Vorher gibt es hier nichts. */
+  blaetter() {
+    if (!this.fertig) throw new Error('Fremde Karten sieht man erst nach dem Spiel');
+    return fest(this.#start);
+  }
+
   /** Erlaubte Aktionen des Platzes, der dran ist. */
   optionen() {
     const p = this.amZug;
     if (p === null) return [];
     if (this.#phase === 'klopfen') return fest([WEITER, { art: 'klopfen' }]);
-    if (this.#phase === 'ansage') {
-      const spiele = ansagbar(this.#haende[p], this.#regeln)
-        .filter((s) => !this.#hoechste || rang(s, this.#regeln) > rang(this.#hoechste.spiel, this.#regeln))
-        .map((spiel) => ({ art: 'spiel', spiel }));
-      return fest(this.#mussSpielen(p) && spiele.length ? spiele : [WEITER, ...spiele]);
-    }
+    if (this.#phase === 'ansage') return fest(bietOptionen(this.#bieten, this.#haende[p], this.#regeln));
     if (this.#phase === 'stoss') return fest([WEITER, { art: this.#stoss === null ? 'stoss' : 'retour' }]);
     return fest(erlaubteKarten(this.#haende[p], this.#stich.karten, this.#spiel, this.#regeln, this.#davongelaufen)
       .map((karte) => ({ art: 'karte', karte })));
@@ -107,34 +109,20 @@ export class Spiel {
     if (this.#klopfer !== null || !this.#warten.length) this.#beginneAnsage();
   }
 
-  #beginneAnsage() { this.#phase = 'ansage'; this.#warten = reihum(this.#vorhand); }
-
-  // Alle anderen haben gepasst und niemand spielt: Dann ist der Klopfer in der Pflicht.
-  #mussSpielen(p) { return this.#klopfer === p && !this.#hoechste && this.#warten.length === 1; }
+  #beginneAnsage() { this.#phase = 'ansage'; this.#frage(); }
 
   #ansage(platz, a) {
-    this.#warten.shift();
-    if (a.art === 'spiel') {
-      this.#hoechste = { platz, spiel: a.spiel };
-      // Die Farbe bleibt geheim, bis feststeht, wer spielt.
-      this.#ansagen.push(fest({ platz, art: a.spiel.art, zusatz: a.spiel.zusatz }));
-      this.#warten.push(platz);
-    } else {
-      this.#ansagen.push(fest({ platz, art: 'weiter', zusatz: '' }));
-      // Der Klopfer wird am Ende noch einmal gefragt, falls sonst keiner spielt.
-      if (platz === this.#klopfer && !this.#hoechste && this.#warten.length) this.#warten.push(platz);
-    }
-    if (this.#hoechste) {
-      // Wer schon gepasst hat (auch der Klopfer), ist raus, sobald jemand spielt.
-      const gepasst = this.#ansagen.filter((x) => x.art === 'weiter').map((x) => x.platz);
-      this.#warten = this.#warten.filter((p) => p === this.#hoechste.platz || !gepasst.includes(p));
-      if (this.#warten.length === 1 && this.#warten[0] === this.#hoechste.platz) {
-        this.#beginne(this.#hoechste.spiel, this.#hoechste.platz);
-      }
-    } else if (!this.#warten.length) {
-      if (this.#regeln.erlaubt.ramsch) this.#beginne({ art: 'ramsch', farbe: '', zusatz: '' }, null);
-      else { this.#phase = 'ende'; this.#ergebnis = { neuGeben: true, betraege: [0, 0, 0, 0] }; }
-    }
+    this.#ansagen.push(fest({ platz, art: a.art, ...(a.spiel && { spiel: a.spiel }) }));
+    if (a.art === 'spiel') { this.#beginne(a.spiel, platz); return; }
+    this.#frage();
+  }
+
+  /** Wer wird beim Ansagen als Nächster gefragt? Den Ablauf kennt bieten.js. */
+  #frage() {
+    this.#bieten = bietstand(this.#ansagen, { vorhand: this.#vorhand, klopfer: this.#klopfer, regeln: this.#regeln });
+    if (this.#bieten.platz !== null) { this.#warten = [this.#bieten.platz]; return; }
+    if (this.#regeln.erlaubt.ramsch) this.#beginne({ art: 'ramsch', farbe: '', zusatz: '' }, null);
+    else { this.#phase = 'ende'; this.#ergebnis = { neuGeben: true, betraege: [0, 0, 0, 0] }; }
   }
 
   #beginne(spiel, spieler) {

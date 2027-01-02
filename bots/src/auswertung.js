@@ -4,6 +4,7 @@
 import { DECK, geben, zufall } from './karten.js';
 import { ansagbar, gruppe } from './regeln.js';
 import { regelnMit } from './konfig.js';
+import { fuerSpiel } from './bieten.js';
 import { Spiel, spieleDurch } from './spiel.js';
 import { REGEL_SPIELWEISE, regelBot } from './bots/regel.js';
 import { blattpunkte } from './bots/blatt.js';
@@ -21,7 +22,7 @@ const ausgang = (e, platz) => ({ cent: e.betraege[platz], gewonnen: e.gewinner.i
 
 /** Platz 0 bis 3 = Sitz ab Vorhand (Geber ist immer Platz 3). */
 function mitSpiel(haende, platz, spiel) {
-  const sagtAn = (s, o) => (s.phase === 'ansage' ? { art: 'spiel', spiel } : normal(s, o));
+  const sagtAn = (s, o) => (s.phase === 'ansage' ? fuerSpiel(spiel, o, s.regeln) : normal(s, o));
   const e = spieleDurch(new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN }), [0, 1, 2, 3].map((p) => (p === platz ? sagtAn : nurWeiter)));
   return ausgang(e, platz);
 }
@@ -35,24 +36,19 @@ function ohneSpiel(haende, platz, ich = ohneSolo) {
 
 /**
  * Nur die Ansagerunde: Komme ich mit diesem Spiel ans Spiel? Die anderen sagen an wie immer und kennen nur ihr Blatt.
- * 'ich' = ja, 'vorher' = vor mir hat schon jemand gleich hoch oder höher angesagt, 'nachher' = danach überboten.
+ * 'ich' = ja, 'vorher' = einer vor mir spielt gleich hoch oder höher, 'nachher' = einer nach mir spielt höher.
  * Ohne spiel sage ich weiter: 'vorher' / 'nachher' = wer dann spielt, sitzt vor oder nach mir, 'ramsch' = keiner spielt.
  */
 export function ansagerunde(haende, platz, spiel = null) {
   const s = new Spiel({ haende, geber: 3, regeln: OHNE_KLOPFEN });
-  let gesagt = false;
   while (s.sicht(platz).phase === 'ansage') {
     const p = s.amZug;
     const o = s.optionen();
-    let a = p === platz ? o.find((x) => x.art === 'weiter') : normal(s.sicht(p), o);
-    const meins = p === platz && spiel && o.find((x) => x.spiel && x.spiel.art === spiel.art && x.spiel.farbe === spiel.farbe && !x.spiel.zusatz);
-    if (meins) { a = meins; gesagt = true; }
-    s.zug(p, a);
+    s.zug(p, p === platz ? fuerSpiel(spiel, o, s.sicht(p).regeln) : normal(s.sicht(p), o));
   }
   const { spieler } = s.sicht(platz);
   if (spieler === null) return 'ramsch';
   if (spieler === platz) return 'ich';
-  if (spiel) return gesagt ? 'nachher' : 'vorher';
   return spieler < platz ? 'vorher' : 'nachher';
 }
 const leereWege = () => ({ ich: 0, vorher: 0, nachher: 0, ramsch: 0 });
@@ -132,7 +128,7 @@ export function besterRuf(hand) {
   const wert = (s) => blattpunkte(hand, s) - 0.01 * hand.filter((k) => gruppe(k, s) === s.farbe).length;
   return ohneAnsage(hand) ?? ansagbar(hand, regelnMit()).filter((s) => s.art === 'sau' && !s.zusatz).reduce((a, b) => (a && wert(a) >= wert(b) ? a : b), null);
 }
-const ruft = (ruf) => (s, o) => (s.phase === 'ansage' ? o.find((x) => x.spiel?.art === 'sau' && x.spiel.farbe === ruf.farbe && !x.spiel.zusatz) ?? o.find((x) => x.art === 'weiter') : normal(s, o));
+const ruft = (ruf) => (s, o) => (s.phase === 'ansage' ? fuerSpiel(ruf, o, s.regeln) : normal(s, o));
 
 /**
  * Prüft ein Blatt Runde für Runde. Die 24 fremden Karten werden jedes Mal neu verteilt: Es zählt nur,

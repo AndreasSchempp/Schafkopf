@@ -3,6 +3,9 @@ import { SPIELER, kartenName } from '../bots/src/ui/text.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Spiel } from '../bots/src/spiel.js';
+import { neueZuege } from '../bots/src/altformat.js';
+import { fuerSpiel } from '../bots/src/bieten.js';
+import { ansagbar } from '../bots/src/regeln.js';
 import { PAKET } from './raetsel.js';
 import { geschehen, rolle, titel } from './saetze.js';
 
@@ -19,13 +22,13 @@ test('Jede Lage ist aus der ersten Runde, lässt sich nachspielen, und genau die
     const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: x.kapitel === 'stoss' } } });
     // Gefragt wird vor der ersten eigenen Karte; vorher hat noch niemand gestoßen, du auch nicht.
     const weiter = (bisDu) => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && !(bisDu && s.amZug === 0)) s.zug(s.amZug, { art: 'weiter' }); };
-    for (const [p, a] of x.zuege) { weiter(); s.zug(p, a); }
+    for (const [p, a] of neueZuege(x, x.kapitel === 'ansage')) { weiter(); s.zug(p, a); }
     weiter(true);
     assert.equal(s.amZug, 0, `Nr. ${nr}: Du bist nicht dran`);
     const o = s.optionen();
     const wahl = Object.keys(x.wahl).sort();
     if (x.kapitel === 'stoss') assert.deepEqual(wahl, o.map((a) => a.art).sort(), `Nr. ${nr}`);
-    else if (x.kapitel === 'ansage') { const k = o.map((a) => (a.art === 'weiter' ? 'weiter' : a.spiel.art + a.spiel.farbe)); assert.ok(wahl.every((w) => k.includes(w)), `Nr. ${nr}`); }
+    else if (x.kapitel === 'ansage') { const y = s.sicht(0); const k = ansagbar(y.hand, y.regeln).filter((a) => fuerSpiel(a, o, y.regeln).art !== 'weiter').map((a) => a.art + a.farbe); assert.ok(wahl.every((w) => w === 'weiter' || k.includes(w)), `Nr. ${nr}`); }
     else assert.deepEqual(wahl, o.map((a) => a.karte).sort(), `Nr. ${nr}`);
     const sicht = s.sicht(0);
     assert.ok(!sicht.stiche?.length, `Nr. ${nr}: nicht aus der ersten Runde`);

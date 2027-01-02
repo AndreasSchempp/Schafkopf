@@ -2,6 +2,8 @@
 // Die Oberfläche bekommt nur stand(): dieselbe Sicht, die auch ein Bot auf Platz 0 hätte.
 import { Spiel } from './spiel.js';
 import { regelnMit } from './konfig.js';
+import { wunschVon } from './altformat.js';
+import { fuerSpiel } from './bieten.js';
 import { erlaubteKarten } from './regeln.js';
 import { regelBot } from './bots/regel.js';
 
@@ -42,7 +44,7 @@ export class Partie {
 
   /** Eine Lage ist, was offen liegt, dazu Stoß und Retour: Davon hängt ab, welche Karte ein Bot legt. */
   #lage({ platz, phase, klopfer, ansagen, stiche, stich, stoss, retour }) {
-    if (phase === 'klopfen' || phase === 'ansage') return [platz, phase, klopfer ?? '-', ...ansagen.map((a) => a.platz + a.art + a.zusatz)].join(' ');
+    if (phase === 'klopfen' || phase === 'ansage') return [platz, phase, klopfer ?? '-', ...ansagen.map((a) => a.platz + a.art + (a.spiel ? a.spiel.art + a.spiel.farbe + a.spiel.zusatz : ''))].join(' ');
     return [platz, ...(phase === 'karte' ? [] : [phase]), stoss ?? '-', retour ?? '-', ...stiche.flatMap((s) => s.karten), ...stich.karten].join(' ');
   }
 
@@ -89,8 +91,7 @@ export class Partie {
     if (p === 0) { z.nr = this.#aktionen.length; z.bot = bot; if (sicht.phase === 'karte') z.darf = o.map((x) => x.karte); }
     else if (sicht.phase === 'ansage') {
       const { hand, ...offen } = sicht;
-      z.frage = { sicht: structuredClone(offen), muss: !o.some((x) => x.art === 'weiter') };
-      if (a.spiel) delete z.a.spiel.farbe;
+      z.frage = { sicht: structuredClone(offen) };
     }
     if (sicht.phase !== 'klopfen' && !this.#hand.length) this.#hand = [...this.#spiel.sicht(0).hand];
     this.#protokoll.push(z);
@@ -125,7 +126,7 @@ export class Partie {
     if (dran && sicht.phase === 'karte') karten = optionen.map((o) => o.karte);
     if (dran && sicht.phase === 'stoss') karten = erlaubteKarten(sicht.hand, sicht.stich.karten, sicht.spiel, this.#regeln);
     return {
-      sicht, dran, optionen, karten, fertig: this.fertig, nr: this.#nr + 1, geber: (3 + this.#nr) % 4,
+      sicht, dran, optionen, karten, fertig: this.fertig, blaetter: this.fertig ? this.#spiel.blaetter() : null, nr: this.#nr + 1, geber: (3 + this.#nr) % 4,
       saldo: [...this.#saldo], zettel: structuredClone(this.#zettel), wiederholung: this.#erster ? this.#erster.betraege[0] : null,
     };
   }
@@ -144,10 +145,8 @@ export class Partie {
       s.zug(platz, aktion);
       this.#buche();
       if (sicht.phase === 'stoss' && aktion.art === 'weiter') continue;
-      // Die Farbe eines angesagten Spiels ist erst öffentlich, wenn feststeht, wer spielt.
-      const offen = aktion.art === 'spiel' ? { art: 'spiel', spiel: { art: aktion.spiel.art, zusatz: aktion.spiel.zusatz } } : aktion;
       this.#seit++;
-      return { platz, aktion: offen };
+      return { platz, aktion };
     }
     return null;
   }
@@ -232,14 +231,14 @@ export class Partie {
   speichern() {
     const fertigGebucht = this.#gebucht ? 1 : 0;
     return {
-      v: 1, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit, gedacht: structuredClone([...this.#gedacht]), ...(this.#erster && { erster: structuredClone(this.#erster) }),
+      v: 2, start: this.#start, nr: this.#nr, aktionen: structuredClone(this.#aktionen), seit: this.#seit, gedacht: structuredClone([...this.#gedacht]), ...(this.#erster && { erster: structuredClone(this.#erster) }),
       zettel: structuredClone(this.#zettel.slice(0, this.#zettel.length - fertigGebucht)),
     };
   }
 
   /** Spielt das angefangene Spiel bis zum gespeicherten Stand nach. Passt es nicht mehr, wird es neu gegeben. */
   static laden(d, optionen = {}) {
-    if (d?.v !== 1 || !Number.isInteger(d.start) || !Number.isInteger(d.nr) || d.nr < 0
+    if (![1, 2].includes(d?.v) || !Number.isInteger(d.start) || !Number.isInteger(d.nr) || d.nr < 0
       || !Array.isArray(d.zettel) || !Array.isArray(d.aktionen)) throw new Error('Unbekannter Spielstand');
     const p = new Partie({ ...optionen, start: d.start });
     p.#nr = d.nr;
@@ -249,9 +248,15 @@ export class Partie {
     if (Array.isArray(d.erster?.betraege) && d.erster.betraege.length === 4 && d.erster.betraege.every(Number.isFinite)) p.#erster = structuredClone(d.erster);
     if (Array.isArray(d.gedacht)) p.#gedacht = new Map(d.gedacht.filter((x) => Array.isArray(x) && x.length === 2 && typeof x[0] === 'string' && (typeof x[1] === 'string' || typeof x[1]?.art === 'string')));
     p.#gib();
+    const alt = d.v === 1 && wunschVon(d.aktionen.map((a) => [0, a]), 0);      // früher nannte jeder sein Spiel sofort
+    const bots = () => {
+      const s = () => p.#spiel.sicht(0).phase;
+      do { while (p.schritt()); } while (d.v === 1 && p.dran && s() === 'ansage' && p.zug(fuerSpiel(alt, p.#spiel.optionen(), p.#regeln)));
+    };
     try {
       for (const a of d.kreuz ? [] : d.aktionen) {       // Über Kreuz gibt es nicht mehr: neu geben
-        while (p.schritt()) { /* Bots sind berechenbar und spielen wieder dasselbe */ }
+        bots();                                          // Sie sind berechenbar und spielen wieder dasselbe
+        if (d.v === 1 && (a.art === 'spiel' || (a.art === 'weiter' && p.#spiel.sicht(0).phase !== 'klopfen'))) continue;      // schon erledigt
         if (p.fertig) break;                             // ältere Spielstände spielten einen verlorenen Tout noch zu Ende
         p.#nochmal(a);
       }

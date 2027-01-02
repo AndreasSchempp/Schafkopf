@@ -1,4 +1,5 @@
 // Der Kalender: 31 Türchen, dahinter je ein Rätsel mit genau einem Versuch, darunter die Rangliste.
+import { neueZuege } from '../bots/src/altformat.js';
 import { Spiel } from '../bots/src/spiel.js';
 import { karte, kleineKarte, symbole } from '../bots/src/ui/kartenbild.js';
 import { LOOKS } from '../bots/src/ui/looks.js';
@@ -147,7 +148,7 @@ function stelle(nr) {
   const s = new Spiel({ haende: x.haende, geber: x.geber, regeln: { klopfen: { an: false }, stoss: { an: x.kapitel === 'stoss' } } });
   // Gefragt wird vor der ersten eigenen Karte; vorher hat noch niemand gestoßen, du auch nicht.
   const weiter = (bisDu) => { while (x.kapitel === 'stoss' && s.sicht(s.amZug).phase === 'stoss' && !(bisDu && s.amZug === 0)) s.zug(s.amZug, { art: 'weiter' }); };
-  for (const [p, a] of x.zuege) { weiter(); s.zug(p, a); }
+  for (const [p, a] of neueZuege(x, x.kapitel === 'ansage')) { weiter(); s.zug(p, a); }
   weiter(true);
   const sicht = s.sicht(0);
   return { ...x, nr, sicht, darf: Object.keys(x.wahl), team: seiten(sicht) };
@@ -188,7 +189,7 @@ function tisch() {
   return `<div class="tisch">${stube}${PLATZ.map(([x, y, sx, sy], p) => {
     const ort = (a, b) => `left:${a}%;top:${b}%`;
     const i = ansagen.findIndex((a) => a.platz === p);
-    const gesagt = r.kapitel === 'ansage' && i >= 0 ? `<span style="--n:${vorweg + i}">: ${ansagen[i].art === 'weiter' ? 'weiter' : spielName({ art: ansagen[i].art })}</span>` : '';
+    const gesagt = r.kapitel === 'ansage' && i >= 0 ? `<span style="--n:${vorweg + i}">: ${ansagen[i].art === 'weiter' ? 'weiter' : 'will spielen'}</span>` : '';
     const seite = r.kapitel === 'ansage' || r.team[p] === null || spiel.art === 'ramsch' ? '' : r.team[p] ? ' mit' : ' gegen';
     const j = (p - st.von + 4) % 4;
     const k = st.karten[j];

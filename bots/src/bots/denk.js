@@ -3,7 +3,8 @@
 // Ansagen, Klopfen und Stoß macht er wie der Regel-Bot: Dort brachte das Durchrechnen keinen messbaren Vorteil.
 // Eisernes Gesetz: Auch er kennt nur seine sicht. Alle Verteilungen hier sind ausgedacht.
 import { DECK, zufall } from '../karten.js';
-import { ansagbar, erlaubteKarten, gruppe, rang, stichGewinner } from '../regeln.js';
+import { bietOptionen, bietstand, gleicheAnsage } from '../bieten.js';
+import { erlaubteKarten, gruppe, stichGewinner } from '../regeln.js';
 import { auswerten } from '../abrechnung.js';
 import { regelBot } from './regel.js';
 
@@ -33,23 +34,17 @@ function lageAus(sicht, bots, frei) {
   // Jede fremde Ansage noch einmal als Frage stellen: Hätte der Regel-Bot mit diesem Blatt genauso angesagt?
   const fragen = ansagen.map((a, i) => {
     const davor = ansagen.slice(0, i);
-    const gespielt = davor.filter((x) => x.art !== 'weiter');
     return {
-      a, p: a.platz, letzte: !ansagen.slice(i + 1).some((x) => x.platz === a.platz && x.art !== 'weiter'),
-      hoch: Math.max(-1, ...gespielt.map((x) => rang({ art: x.art, farbe: 'E', zusatz: x.zusatz }, regeln))),
-      muss: klopfer === a.platz && !gespielt.length && davor.filter((x) => x.platz !== a.platz).length === 3,
+      a, p: a.platz, selten: { spiel: 0, weiter: 2 }[a.art] ?? 1, stand: bietstand(davor, { vorhand, klopfer, regeln }),
       sicht: { platz: a.platz, vorhand, regeln, phase: 'ansage', klopfer, ansagen: davor, spiel: null, spieler: null, binPartei: false, partei: null, stoss: null, retour: null, stiche: [], stich: null, ergebnis: null },
     };
-  }).filter((f) => f.p !== platz && !frei.includes(f.p)).sort((x, y) => (x.a.art === 'weiter') - (y.a.art === 'weiter'));      // Seltenes zuerst: scheitert früh
+  }).filter((f) => f.p !== platz && !frei.includes(f.p)).sort((x, y) => x.selten - y.selten);      // Seltenes zuerst: scheitert früh
   return { sicht, bots, frei, gelegt, leer, fremd, grp: new Map(fremd.map((k) => [k, gruppe(k, spiel)])), fragen };
 }
 
-function sagtSo({ a, p, letzte, hoch, muss, sicht }, hand, { spiel, spieler }, bots) {
-  const spiele = ansagbar(hand, sicht.regeln).filter((y) => rang(y, sicht.regeln) > hoch).map((x) => ({ art: 'spiel', spiel: x }));
-  const b = bots[p]({ ...sicht, hand }, muss && spiele.length ? spiele : [WEITER, ...spiele]);
-  if (b.art === 'weiter' || a.art === 'weiter') return b.art === a.art;
-  if (b.spiel.art !== a.art || b.spiel.zusatz !== a.zusatz) return false;
-  return !(p === spieler && letzte) || b.spiel.farbe === spiel.farbe;
+function sagtSo({ a, p, stand, sicht }, hand, bots) {
+  const o = bietOptionen(stand, hand, sicht.regeln);
+  return gleicheAnsage(o.length === 1 ? o[0] : bots[p]({ ...sicht, hand }, o), a);
 }
 
 /** Hätten alle mit diesen Blättern genauso gestoßen oder geschwiegen? Gefragt wird reihum vor der ersten Karte. */
@@ -101,7 +96,7 @@ function verteiler(lage, rnd) {
       if (leer[p].size && teil.some((k) => leer[p].has(grp.get(k)))) return null;
       haende.push([...gelegt[p], ...teil]);
     }
-    for (const f of fragen) if ((stufe === 0 || (stufe === 1 && f.a.art !== 'weiter')) && !sagtSo(f, haende[f.p], sicht, bots)) return null;
+    for (const f of fragen) if ((stufe === 0 || (stufe === 1 && f.a.art !== 'weiter')) && !sagtSo(f, haende[f.p], bots)) return null;
     const partei = parteiVon(sicht, haende);
     if (sicht.spiel.art === 'sau' && (new Set(partei).size < 2 || !rufbarVon(haende[sicht.spieler], sicht.spiel))) return null;
     // Ob ich zur Partei gehöre und wer sonst, weiß ich teils sicher

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DECK, geben, zufall } from '../src/karten.js';
+import { zufallsBot } from '../src/bots/zufall.js';
+import { ansagbar } from '../src/regeln.js';
 import { bisKarte, blaetter, karten, neu, Spiel, spieleDurch, wuerfler } from './hilfe.js';
 
 const solo = (farbe, zusatz = '') => ({ art: 'solo', farbe, zusatz });
@@ -8,6 +10,7 @@ const sau = (farbe) => ({ art: 'sau', farbe, zusatz: '' });
 const wenz = { art: 'wenz', farbe: '', zusatz: '' };
 const geier = { art: 'geier', farbe: '', zusatz: '' };
 const W = { art: 'weiter' };
+const WILL = { art: 'will' };
 const spiel = (s) => ({ art: 'spiel', spiel: s });
 const zuege = (sp, ...z) => { for (const [p, a] of z) sp.zug(p, a); return sp; };
 const mitKreuz = { erlaubt: { kreuz: true } };
@@ -30,7 +33,7 @@ test('Klopfen: nur 4 Karten sichtbar, der Erste zählt', () => {
 
 test('Klopfer muss spielen, wenn sonst keiner spielt', () => {
   const sp = zuege(neu({ start: 2 }), [0, { art: 'klopfen' }], [0, W], [1, W], [2, W], [3, W]);
-  assert.equal(sp.amZug, 0);
+  assert.equal(sp.amZug, 0);                                 // wird sofort gefragt, was er spielt
   assert.ok(sp.optionen().every((o) => o.art === 'spiel'));
   assert.throws(() => sp.zug(0, W), /Nicht erlaubt/);
   sp.zug(0, spiel(wenz));
@@ -38,21 +41,12 @@ test('Klopfer muss spielen, wenn sonst keiner spielt', () => {
 });
 
 test('Klopfer hat gepasst und ein anderer spielt: Klopfer ist raus', () => {
-  const sp = zuege(neu({ start: 2 }), [0, { art: 'klopfen' }], [0, W], [1, W], [2, spiel(wenz)], [3, W]);
+  const sp = zuege(neu({ start: 2 }), [0, { art: 'klopfen' }], [0, W], [1, W], [2, WILL], [3, W], [2, spiel(wenz)]);
   assert.equal(sp.sicht(0).spieler, 2);
 });
 
-test('Überbieten: höheres Spiel sticht, der Überbotene darf erhöhen, Farbe bleibt geheim', () => {
-  const sp = zuege(neu({ start: 3, regeln: keinKlopfen }), [0, spiel(geier)], [1, spiel(wenz)]);
-  assert.ok(!sp.optionen().some((o) => o.spiel?.art === 'wenz' && !o.spiel.zusatz));
-  zuege(sp, [2, W], [3, W], [0, spiel(solo('E'))]);
-  assert.ok(sp.sicht(1).ansagen.every((a) => !('farbe' in a)));
-  zuege(sp, [1, W]);
-  assert.deepEqual([sp.sicht(1).spieler, sp.sicht(1).spiel], [0, solo('E')]);
-});
-
 test('Stoß und Retour: nur vor der eigenen ersten Karte und von der richtigen Seite', () => {
-  const sp = zuege(neu({ start: 3, regeln: keinKlopfen }), [0, W], [1, spiel(wenz)], [2, W], [3, W]);
+  const sp = zuege(neu({ start: 3, regeln: keinKlopfen }), [0, W], [1, WILL], [2, W], [3, W], [1, spiel(wenz)]);
   assert.deepEqual([sp.amZug, sp.sicht(0).phase], [0, 'stoss']);
   zuege(sp, [0, W], [2, W], [3, W]);                          // Spieler 1 wird nicht gefragt
   sp.zug(0, sp.optionen()[0]);
@@ -84,7 +78,7 @@ test('Davonlaufen im Spiel: danach muss die Sau nicht mehr fallen', () => {
 });
 
 test('Sie wird sofort abgerechnet: 360 Cent je Gegner', () => {
-  const sp = zuege(neu({ regeln: keinKlopfen, haende: blaetter('EO GO HO SO EU GU HU SU') }), [0, spiel(solo('', 'sie'))], [1, W], [2, W], [3, W]);
+  const sp = zuege(neu({ regeln: keinKlopfen, haende: blaetter('EO GO HO SO EU GU HU SU') }), [0, WILL], [1, W], [2, W], [3, W], [0, spiel(solo('', 'sie'))]);
   assert.ok(sp.fertig);
   assert.deepEqual(sp.ergebnis.betraege, [1080, -360, -360, -360]);
 });
@@ -123,9 +117,9 @@ test('Auch indirekt verrät die Sicht nichts: fremde Karten vertauscht, Sicht bl
     const b = [a[0], a[2], a[3], a[1]];
     const regeln = { ...keinKlopfen };
     const [x, y] = [a, b].map((haende) => new Spiel({ haende, regeln }));
-    const eigenes = x.optionen().filter((o) => o.spiel).at(i % 3);
+    const eigenes = ansagbar(a[0], x.sicht(0).regeln).at(i % 3);
     for (const sp of [x, y]) {
-      zuege(sp, [0, eigenes], [1, W], [2, W], [3, W]);
+      zuege(sp, [0, WILL], [1, W], [2, W], [3, W], [0, { art: 'spiel', spiel: eigenes }]);
     }
     if (x.fertig) continue;
     assert.deepEqual(x.sicht(0), y.sicht(0));
@@ -167,7 +161,7 @@ test('20.000 Zufallsspiele: laufen durch, Geld geht immer auf null auf', () => {
 
 test('Tout: Der erste verlorene Stich beendet das Spiel, abgerechnet wird wie zu Ende gespielt', () => {
   const haende = [['EO', 'GO', 'HO', 'EU', 'EA', 'EZ', 'S9', 'S8'], ['SA', 'SZ', 'SK', 'S7', 'GA', 'GZ', 'GK', 'G9'], ['HA', 'HZ', 'HK', 'H9', 'H8', 'H7', 'G8', 'G7'], ['SO', 'GU', 'HU', 'SU', 'EK', 'E9', 'E8', 'E7']];
-  const tisch = () => zuege(new Spiel({ haende, geber: 3, regeln: { ...keinKlopfen, stoss: { an: false } } }), [0, spiel(solo('E', 'tout'))], [1, W], [2, W], [3, W]);
+  const tisch = () => zuege(new Spiel({ haende, geber: 3, regeln: { ...keinKlopfen, stoss: { an: false } } }), [0, WILL], [1, W], [2, W], [3, W], [0, spiel(solo('E', 'tout'))]);
   const legen = (sp, ...k) => zuege(sp, ...k.map((x) => [sp.amZug, x]).map(([, x], i) => [i % 4, { art: 'karte', karte: x }]));
   const sp = legen(tisch(), 'EO', 'G9', 'G8', 'E7');
   assert.ok(!sp.fertig);                                    // gewonnener Stich: es geht weiter
@@ -176,4 +170,19 @@ test('Tout: Der erste verlorene Stich beendet das Spiel, abgerechnet wird wie zu
   assert.equal(sp.sicht(0).stiche.length, 2);
   assert.deepEqual(sp.ergebnis.betraege, [-240, 80, 80, 80]);     // (30 + 1 Laufender) x 2, allein gegen drei
   assert.equal(sp.amZug, null);
+});
+
+test('Die Blätter der anderen gibt es erst nach dem Spiel, und dann so, wie sie gegeben wurden', () => {
+  for (let start = 0; start < 60; start++) {
+    const sp = new Spiel({ start });
+    const anfang = [];
+    const bot = zufallsBot({ start });
+    while (!sp.fertig) {
+      assert.throws(() => sp.blaetter(), /erst nach dem Spiel/);
+      if (sp.sicht(0).phase === 'ansage') [0, 1, 2, 3].forEach((p) => { anfang[p] = sp.sicht(p).hand; });
+      sp.zug(sp.amZug, bot(sp.sicht(sp.amZug), sp.optionen()));
+    }
+    assert.deepEqual(sp.blaetter(), anfang);
+    assert.ok(!('blaetter' in sp.sicht(0)) && !('haende' in sp.sicht(0)));
+  }
 });

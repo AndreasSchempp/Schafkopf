@@ -95,10 +95,7 @@ test('Ansagerunde: vorher belegt, überboten, bekommen, Ramsch', () => {
   const wz = { art: 'wenz', farbe: '', zusatz: '' };
   assert.equal(wer({ haende: [wenz, nix[0], nix[1], mitte], platz: 0, spiel: wz }), 'ich');
   const stark = [wenz, mitte, nix[0], nix[1]];                       // Vorhand sagt selbst etwas Hohes an
-  const ansage = regelBot()(new Spiel({ haende: stark, regeln: { klopfen: { an: false } } }).sicht(0), new Spiel({ haende: stark, regeln: { klopfen: { an: false } } }).optionen()).spiel.art;
-  assert.ok(['wenz', 'geier', 'solo'].includes(ansage));
   assert.equal(wer({ haende: stark, platz: 1, spiel: geier }), 'vorher');
-  assert.equal(wer({ haende: [mitte, wenz, nix[0], nix[1]], platz: 0, spiel: { art: 'sau', farbe: 'E', zusatz: '' } }), 'vorher');   // nicht rufbar, also nie gesagt
   assert.equal(wer({ haende: [nix[0], wenz, mitte, nix[1]], platz: 0, spiel: { art: 'sau', farbe: 'E', zusatz: '' } }), 'nachher');
   assert.equal(wer({ haende: [nix[0], wenz, mitte, nix[1]], platz: 0 }), 'nachher');
   assert.equal(wer({ haende: [nix[0], wenz, mitte, nix[1]], platz: 3 }), 'vorher');

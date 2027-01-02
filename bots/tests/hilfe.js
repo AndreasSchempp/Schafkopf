@@ -1,4 +1,5 @@
 import { DECK, zufall } from '../src/karten.js';
+import { fuerSpiel } from '../src/bieten.js';
 import { Spiel, spieleDurch } from '../src/spiel.js';
 
 /** Testhilfe (kein Bot): wählt irgendeine erlaubte Aktion. */
@@ -20,7 +21,7 @@ export function bisKarte(sp, ansagen = {}) {
   while (!sp.fertig && sp.sicht(sp.amZug).phase !== 'karte') {
     const p = sp.amZug;
     const s = sp.sicht(p);
-    sp.zug(p, s.phase === 'ansage' && ansagen[p] ? { art: 'spiel', spiel: ansagen[p] } : { art: 'weiter' });
+    sp.zug(p, s.phase === 'ansage' ? fuerSpiel(ansagen[p] ?? null, sp.optionen(), s.regeln) : { art: 'weiter' });
   }
   return sp;
 }

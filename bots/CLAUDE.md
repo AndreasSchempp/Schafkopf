@@ -78,6 +78,8 @@ nicht bei GitHub Pages; dort bleibt der Knopf verborgen. Antworten immer durch `
 | `src/rueckblick.js`, `src/ui/rueckblick.js` | Rückblick nach dem Spiel: Rechnung und Anzeige. Kennt nur `partie.protokoll()` (was Platz 0 sah und hörte), nie die echten Karten der anderen. Lieber schweigen als falsch kritisieren: Ein Hinweis braucht vier Prüfungen, die letzte mit Denk-Bots auf allen Plätzen (höchstens etwa 18 Sekunden je Spiel). Zwei Sorten: Gewinnchance verschenkt, oder Augen verschenkt in einem Spiel, das eher verloren geht (nach einem Spiel von Andi ergänzt). Der Löser bleibt draußen |
 | `src/ui/kartenbild.js` | Selbst gezeichnetes Blatt als SVG (keine fremden Bilder verwenden) |
 | `src/ui/abgleich.js` | Ändert am Tisch nur, was sich wirklich geändert hat (sonst ruckelt es am Handy). Keine CSS-Filter auf Karten verwenden |
+| `src/bieten.js` | Ablauf beim Ansagen: Wer wird gefragt, was darf er sagen? Tisch, Bots, Rückblick und Blatt-Frage benutzen alle dieselben Funktionen |
+| `src/altformat.js` | Übersetzt Spielstände und Kalender-Rätsel aus der Zeit, als jeder sein Spiel sofort nannte. Die Zahlen der Kalender-Rätsel zum Ansagen sind noch nicht neu gezählt: vor dem Start des Kalenders nachholen |
 | `src/chancen.js` | "Wie gut ist mein Blatt?" beim Ansagen: nur eigene Sicht, zählt nur Verteilungen, die zu den gehörten Ansagen passen |
 | `src/ui/text.js`: `seiten`, `teams` | Wer spielt mit wem, nur aus der eigenen Sicht |
 | `src/ui/szene.js`, `src/ui/figuren.js`, `schrift/` | Wirtsstube und die drei Mitspieler (werden nur bei neuem Look neu gezeichnet; der Tisch liegt vor den Figuren), mitgelieferte Schriften (gehen auch ohne Netz) |
@@ -121,7 +123,7 @@ Mehr Augen gewinnt; bei 60:60 entscheidet dieselbe Reihenfolge wie beim Ramsch-G
 
 **Übliche Regeln (Vorschlag von Claude, von Andi bestätigt)**
 - Spielerseite gewinnt ab 61. Schneiderfrei: Spielerseite ab 31, Gegner ab 30, bei Über Kreuz beide Paare ab 30 Augen.
-- Beim Bieten sind Spielart und Tout öffentlich, die Farbe erst, wenn feststeht, wer spielt.
+- Ansagen wie im Regelwerk der Schafkopfschule (Abschnitt 4), von Andi bestätigt: Reihum sagt jeder nur „I dad spuin“ oder „weiter“; wer nach einem anderen auch will („I a“), braucht mindestens ein Alleinspiel. Wollen mehrere, bleibt der Vordere („I spui selber“) oder gibt auf, dann nennt der Hintere eine höhere Spielart („I hätt an Wenz“). Gleich hoch: Der Vordere hat Vorrang. Sein Spiel mit Farbe oder Sau sagt man erst ganz am Ende an. Der Ablauf steht nur in `src/bieten.js`.
 - Ein Sie wird sofort abgerechnet und nicht ausgespielt, daher auch kein Stoß.
 - Ramsch-Gleichstand ganz ohne Trümpfe: Wer von ihnen den letzten Stich machte, verliert.
 

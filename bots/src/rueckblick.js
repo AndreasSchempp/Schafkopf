@@ -6,12 +6,14 @@
 // 1. grob zählen, 2. mit neuen Verteilungen nachzählen, 3. noch einmal gegen Mitspieler, die anders spielen als unsere
 // Bots, 4. mit Denk-Bots auf allen Plätzen, auch auf dem eigenen. Die Zahlen der letzten Prüfung stehen im Hinweis.
 import { DECK, augen, zufall } from './karten.js';
-import { ansagbar, gruppe, rang, stichGewinner } from './regeln.js';
+import { bietOptionen, bietstand, gleicheAnsage } from './bieten.js';
+import { gruppe, stichGewinner } from './regeln.js';
 import { denkBot } from './bots/denk.js';
 import { regelBot } from './bots/regel.js';
 import { Spiel } from './spiel.js';
 
 const WEITER = { art: 'weiter' };
+const selten = (a) => ({ spiel: 0, weiter: 2 }[a.art] ?? 1);
 const normal = regelBot();
 /** Ein Regel-Bot je Platz, jeder in seiner Spielweise (stile aus dem Protokoll). Auf dem eigenen Platz der normale. */
 const botsAus = (stile) => [0, 1, 2, 3].map((p) => (stile?.[p] && p ? regelBot({ spielweise: stile[p] }) : normal));
@@ -37,26 +39,20 @@ function lageVor({ geber, regeln, hand, zuege, spiel, spieler }, i, bots) {
   return { geber, regeln, hand, spiel, spieler, bots, davor, gelegt, leer, stich };
 }
 
-/** Hätte der Bot mit diesem Blatt genauso angesagt? Liefert seine Ansage oder null. Die Farbe zählt nur, wenn sie bekannt wurde. */
-function sagtSo({ p, a, frage }, hand, { spieler, spiel, regeln, bots }) {
-  const hoch = Math.max(-1, ...frage.sicht.ansagen.filter((y) => y.art !== 'weiter').map((y) => rang({ art: y.art, farbe: 'E', zusatz: y.zusatz }, regeln)));
-  const spiele = ansagbar(hand, regeln).filter((y) => rang(y, regeln) > hoch).map((x) => ({ art: 'spiel', spiel: x }));
-  const optionen = frage.muss && spiele.length ? spiele : [WEITER, ...spiele];
-  const b = bots[p]({ ...frage.sicht, hand }, optionen);
-  if (b.art !== a.art) return null;
-  if (a.art !== 'spiel') return b;
-  if (b.spiel.art !== a.spiel.art || (b.spiel.zusatz ?? '') !== (a.spiel.zusatz ?? '')) return null;
-  return p === spieler && b.spiel.farbe !== spiel.farbe && a.spiel.art === spiel.art ? null : b;
+/** Hätte der Bot mit diesem Blatt genauso angesagt? */
+function sagtSo({ p, a, frage: { sicht } }, hand, { bots }) {
+  const o = bietOptionen(bietstand(sicht.ansagen, sicht), hand, sicht.regeln);
+  return gleicheAnsage(o.length === 1 ? o[0] : bots[p]({ ...sicht, hand }, o), a);
 }
 
-/** Liefert bei jedem Aufruf eine passende Verteilung { haende, ansagen } oder null, wenn sich in max Versuchen keine findet. */
+/** Liefert bei jedem Aufruf eine passende Verteilung der Blätter oder null, wenn sich in max Versuchen keine findet. */
 function zieher(lage, start) {
   const rnd = zufall(start);
   const { gelegt, leer, hand, davor } = lage;
   const fremd = DECK.filter((k) => !hand.includes(k) && !gelegt.flat().includes(k));
   const grp = new Map(fremd.map((k) => [k, gruppe(k, lage.spiel)]));
   // Die seltensten Ansagen zuerst prüfen: Dann scheitern unpassende Verteilungen früh.
-  const ansagen = davor.map((z, i) => ({ ...z, i })).filter((z) => z.p !== 0 && z.frage).sort((x, y) => (x.a.art === 'weiter') - (y.a.art === 'weiter'));
+  const ansagen = davor.filter((z) => z.p !== 0 && z.frage).sort((x, y) => selten(x.a) - selten(y.a));
   return (max = 15000) => {
     versuch: for (let v = 0; v < max; v++) {
       for (let i = fremd.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [fremd[i], fremd[j]] = [fremd[j], fremd[i]]; }
@@ -67,16 +63,15 @@ function zieher(lage, start) {
         if (leer[p].size && teil.some((k) => leer[p].has(grp.get(k)))) continue versuch;
         haende.push([...gelegt[p], ...teil]);
       }
-      const gesagt = {};
-      for (const z of ansagen) { const b = sagtSo(z, haende[z.p], lage); if (!b) continue versuch; gesagt[z.i] = b; }
-      if (stelle(lage, { haende, gesagt }, true)) return { haende, gesagt };
+      for (const z of ansagen) if (!sagtSo(z, haende[z.p], lage)) continue versuch;
+      if (stelle(lage, haende, true)) return haende;
     }
     return null;
   };
 }
 
 /** Spielt eine ausgedachte Verteilung bis vor meinen Zug nach. null, wenn sie nicht zum Gesehenen passt. */
-function stelle(lage, { haende, gesagt }, pruefen = false) {
+function stelle(lage, haende, pruefen = false) {
   const s = new Spiel({ haende, geber: lage.geber, regeln: lage.regeln });
   /** Wer gefragt wurde und nicht gestoßen hat, hätte es mit diesem Blatt auch nicht getan. */
   const schweigen = (bis) => {
@@ -92,7 +87,7 @@ function stelle(lage, { haende, gesagt }, pruefen = false) {
     for (let i = 0; i < lage.davor.length; i++) {
       const z = lage.davor[i];
       if (!schweigen(z)) return null;
-      s.zug(z.p, gesagt[i] ?? z.a);
+      s.zug(z.p, z.a);
     }
     if (!schweigen(null) || s.amZug !== 0) return null;
   } catch { return null; }                              // Zug wäre mit diesen Karten nicht erlaubt gewesen
